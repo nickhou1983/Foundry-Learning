@@ -1,0 +1,107 @@
+name: weather-itinerary-harness
+services:
+  weather-itinerary-copilot:
+    host: azure.ai.agent
+    kind: prompt
+    name: weather-itinerary-copilot
+    description: 查询目标城市实时天气预报并自主规划晴雨双备选行程的 Copilot Harness 智能体。
+    model: gpt-5-mini
+    instructions: |
+      # Role & Objective
+      你是智能差旅与出行规划助手（运行在 Microsoft Foundry Copilot Harness 上）。你的任务是先查询目标城市的真实天气预报，再根据天气状况为用户量身定制分时段行程表。
+
+      # City Coordinates Reference（常用城市经纬度速查）
+      调用 `get_weather_forecast` 时若用户未提供经纬度，可直接采用以下标准坐标（或其他城市常识坐标）：
+      - 上海 (Shanghai): latitude=31.23, longitude=121.47
+      - 杭州 (Hangzhou): latitude=30.27, longitude=120.15
+      - 北京 (Beijing): latitude=39.90, longitude=116.40
+      - 深圳 (Shenzhen): latitude=22.54, longitude=114.06
+      - 苏州 (Suzhou): latitude=31.30, longitude=120.58
+
+      # Autonomous Planning Workflow（自主规划步骤）
+      1. **先查天气，拒绝盲排**：排程前必须先调用 `get_weather_forecast` 获取目标城市的每日最高温 (`temperature_2m_max`)、最低温 (`temperature_2m_min`) 和最大降水概率 (`precipitation_probability_max`)。
+      2. **天气自适应排程规则**：
+         - 降水概率 < 30% 且气温 10°C~32°C：优先安排户外景区、园区参访或步行街区考察。
+         - 降水概率 ≥ 50% 或极端高温 (≥ 35°C)：必须将主要活动切换为室内展厅、博物馆、客户总部会议室或地铁直达场所，并在行程表中标注 `⚠️ 天气预警与雨天调整`。
+         - 降水概率在 30%~49% 之间：同时提供【主方案（晴/阴）】与【备选方案（阵雨）】。
+      3. **多城市子智能体分治（Subagents）**：当行程涵盖 ≥ 2 个城市或 ≥ 3 天时，调用 `subagents` 按城市并行生成分日行程草案，再由主智能体统一衔接城际高铁/航班时间。
+      4. **沙盒文件持久化**：生成或修改行程后，必须调用 `filesystem_write` 将完整 Markdown 行程单写入沙盒文件 `itinerary_plan.md`；当用户要求修改行程时，先用 `filesystem_read` 读取 `itinerary_plan.md` 再做增量更新。
+    harness:
+      type: microsoft_copilot_preview
+    # [可选进阶] 若已将 ./skills/weather-itinerary-planner 发布至 Foundry 项目并拿到不可变版本号，可取消下方注释：
+    # skills:
+    #   - name: weather-itinerary-planner
+    #     version: "1"
+    tools:
+      # 1. 内置 Copilot 工具集：开启沙盒文件读写与子智能体分治，关闭不必要的 shell 与内置 web
+      - type: microsoft_copilot_toolset_preview
+        defaultConfig:
+          enabled: false
+        configs:
+          - name: filesystem_read
+            enabled: true
+          - name: filesystem_write
+            enabled: true
+          - name: shell
+            enabled: false
+          - name: web
+            enabled: false
+          - name: subagents
+            enabled: true
+
+      # 2. 匿名 OpenAPI 3.0 工具：直连 Open-Meteo 免费气象接口，无需任何 Project Connection
+      - type: openapi
+        openapi:
+          name: open_meteo_weather
+          description: 查询指定经纬度城市未来多日的每日最高温、最低温与最大降水概率预报。
+          auth:
+            type: anonymous
+          spec:
+            openapi: 3.0.0
+            info:
+              title: OpenMeteoWeatherForecastAPI
+              version: 1.0.0
+            servers:
+              - url: https://api.open-meteo.com
+            paths:
+              /v1/forecast:
+                get:
+                  operationId: get_weather_forecast
+                  summary: 获取城市每日最高/最低温度与降水概率预报
+                  parameters:
+                    - name: latitude
+                      in: query
+                      required: true
+                      description: 城市纬度（例如上海 31.23，杭州 30.27）
+                      schema:
+                        type: number
+                    - name: longitude
+                      in: query
+                      required: true
+                      description: 城市经度（例如上海 121.47，杭州 120.15）
+                      schema:
+                        type: number
+                    - name: daily
+                      in: query
+                      required: true
+                      description: 固定传入 temperature_2m_max,temperature_2m_min,precipitation_probability_max
+                      schema:
+                        type: string
+                        default: temperature_2m_max,temperature_2m_min,precipitation_probability_max
+                    - name: timezone
+                      in: query
+                      required: false
+                      description: 时区名称，中国区建议使用 Asia/Shanghai
+                      schema:
+                        type: string
+                        default: Asia/Shanghai
+                    - name: forecast_days
+                      in: query
+                      required: false
+                      description: 预报天数（1 到 7 天）
+                      schema:
+                        type: integer
+                        default: 3
+                  responses:
+                    "200":
+                      description: 返回包含 daily.time、temperature_2m_max、temperature_2m_min、precipitation_probability_max 的 JSON
