@@ -13,7 +13,7 @@
 3. [Foundry Skills 编写、版本化与渐进式挂载 (`#skills`)](#skills)
 4. [企业级工具、连接与双 IQ 生态集成 (`#enterprise-tools`)](#enterprise-tools)
 5. [端到端实战：差旅批量单据自主核验数字员工 (`#end-to-end-case`)](#end-to-end-case)
-6. [部署验收、Responses API 调用与排障手册 (`#deploy-invoke-ops`)](#deploy-invoke-ops)
+6. [端到端部署指南、Responses API 调用与排障手册 (`#deploy-invoke-ops`)](#deploy-invoke-ops)
 
 ---
 
@@ -582,22 +582,98 @@ Copilot Harness 在云端运行时内部自动完成以下 5 步闭环：
 ---
 
 <a id="deploy-invoke-ops"></a>
-## 6. 部署验收、Responses API 调用与排障手册 (`#deploy-invoke-ops`)
+## 6. 端到端部署指南、Responses API 调用与排障手册 (`#deploy-invoke-ops`)
 
-### 6.1 部署与发布验收契约（Post-Deployment Verification）
+### 6.1 Copilot Harness 端到端声明式部署全流程（Step-by-Step Deployment Guide）
 
-Copilot Harness Agent 采用声明式部署（每次部署自动生成一个不可变的 Agent 版本，而不会触发源码压缩包上传或 Docker 镜像构建）。关于项目初始化、环境变量绑定与声明式部署流程，请参阅官方文档：
+与普通 Prompt Agent（通过 Portal / Foundry MCP 直接创建）和 Hosted Agent（需要打包代码 ZIP 或构建 Docker/ACR 镜像）不同，Copilot Harness 采用 **`azure.yaml` + Azure Developer CLI（`azd`）声明式发布流**。每次发布直接读取 `azure.yaml` 中的服务块并在云端注册一个**全新的不可变版本（Immutable Version）**，全程无需语言运行时、Dockerfile 或 ACR。
+
+关于底层运行时组件与 `azd` 部署机制的更多背景，可参阅官方文档：
 - [Microsoft Foundry Agent 运行时组件与概念](https://learn.microsoft.com/azure/ai-foundry/agents/concepts/runtime-components?view=foundry)
 - [使用 Azure Developer CLI (azd) 部署与管理 Foundry Agent](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/deploy-agents?view=foundry)
 
-**部署后必须执行的 6 项发布回读校验（Readback Verification）**：
-每次部署完成后，读取远端已发布的 Agent 版本定义 JSON，确认以下字段未被丢失或篡改（**若部署成功但远端定义丢失了 `harness` 字段，必须视为部署失败**）：
-1. `kind` 仍为 `"prompt"`，且状态为 `"active"`（或 `"deployed"`）。
-2. 新建 Agent 的 `harness.type` 为 `"microsoft_copilot_preview"`；存量 Agent 严格保持其原有的 `"microsoft_copilot_preview"` 或 `"github_copilot_preview"` 标识符，未发生静默更改。
-3. `microsoft_copilot_toolset_preview`（或存量 `github_copilot_toolset_preview`）标识符及 `configs[]` 开关状态与 `azure.yaml` 完全一致。
-4. 直接挂载的工具（`file_search`、`mcp`、`openapi`、`a2a_preview` 等）完整保留了其 REST 字段。
-5. 若配置了 Toolbox，其 `mcp` 条目中的版本化 `server_url`（含 `/versions/<ver>/mcp?api-version=v1`）与短连接名 `project_connection_id` 完整保留。
-6. 若配置了 `skills[]`，每个条目的 `name` 与不可变 `version` 均完整保留。
+```mermaid
+flowchart TD
+    Pre[阶段一：前置检查与外部依赖准备<br/>1. 校验 az / azd 登录与 azure.ai.agents 扩展<br/>2. 预先就绪 Vector Store / Project Connection / 版本化 Skill] --> Mode{阶段二：全新项目<br/>还是存量迭代?}
+    Mode -- 全新项目 --> Init[执行非交互初始化生成 azure.yaml<br/>指定 kind=prompt 与 harness=microsoft_copilot_preview<br/>进入生成的项目根目录]
+    Mode -- 存量项目迭代 --> EditInPlace[直接在现有 azure.yaml 服务块原地编辑<br/>严禁重复初始化生成 -2 冗余服务]
+    Init --> InfraGate{阶段三：是否复用<br/>已有 Foundry 项目与模型?}
+    EditInPlace --> InfraGate
+    InfraGate -- 复用已有项目与模型 --> BindEnv[在 azd 环境中绑定存量端点与 ARM ID<br/>跳过基础设施预配]
+    InfraGate -- 需新建项目或新部署模型 --> Provision[执行基础设施预配创建 Foundry 项目与模型<br/>回读确认 AZURE_AI_PROJECT_ENDPOINT 就绪]
+    BindEnv --> PreValidate[使用 2.4 节静态脚本校验 azure.yaml<br/>确认无 Hosted 字段且工具集布尔值合法]
+    Provision --> PreValidate
+    PreValidate --> Deploy[阶段四：执行声明式部署<br/>云端生成新的不可变 Agent 版本<br/>不触发代码压缩或容器镜像构建]
+    Deploy --> Readback[阶段五：发布后 6 项回读校验 + 远端冒烟测试<br/>确认 harness / skills / tools 未丢失并执行单次调用]
+```
+
+#### 阶段一：环境预检与前置依赖就绪（Prerequisites & Pre-checks）
+
+在部署 Copilot Harness Agent 之前，必须按以下清单确保本地工具链与云端被引用资源已就绪：
+
+1. **工具链与身份权限**：
+   - 本地已安装 Azure CLI（`az`）、Azure Developer CLI（`azd`）以及支持预览版 `--harness` 契约的 **`azure.ai.agents`** 扩展，并已完成登录（切勿在未授权情况下由自动化脚本代跑交互式登录）。
+   - 当前操作身份在目标 Foundry 项目上已具备 **`Foundry User`**（或 `Azure AI User`）角色；若需新建项目或配置连接，需具备资源组级 Contributor 及相应管理面权限。
+2. **外部依赖先行就绪原则（Agent 仅作为消费者）**：
+   - **Foundry Skills**：若 `azure.yaml` 中声明了 `skills[]`，必须先将本地含 `SKILL.md` 的技能目录发布到目标 Foundry 项目，拿到不可变版本号（如 `"1"`）后再填入 `azure.yaml`。
+   - **Project Connections**：若挂载了 Work IQ、Fabric IQ、Azure AI Search、受保护的远程 MCP / OpenAPI 或 A2A，对应的连接（`project_connection_id`）必须已存在于目标 Foundry 项目中。
+   - **版本化 Toolbox**：若明确使用 Foundry Toolbox，必须先查出目标版本的精确 MCP 端点（含 `/versions/<version>/mcp?api-version=v1`），并创建 `target` 与该版本 URL 完全一致的 `RemoteTool`（`UserEntraToken`）连接。
+   - **向量库（`vector_store_ids`）**：若使用 `file_search`，目标向量库（如承载 `travel-policy.txt` 的向量库）必须已在项目内创建完毕，不可在部署阶段凭空填写不存在的 ID。
+
+#### 阶段二：项目初始化 vs 存量项目原地迭代（Initialize vs Edit-in-Place）
+
+根据当前工作区状态，严格按以下三种路径之一准备 `azure.yaml`：
+
+| 场景 | 标准操作规范 | 关键注意事项 |
+| :--- | :--- | :--- |
+| **场景 A：全新 Foundry 项目 + 全新 Copilot Harness Agent** | 在空目录中初始化 `kind` 为 `prompt`、`harness` 为 `microsoft_copilot_preview` 的智能体项目，并指定 `--agent-name` 与目标 `--model`（如 `gpt-5-mini`）。初始化完成后，**必须先切换进入生成的项目目录**，再配置订阅（`AZURE_SUBSCRIPTION_ID`）、区域（`AZURE_LOCATION`）与项目名。 | 预览期 `--harness` 标志在部分 CLI 帮助文本中可能默认隐藏；若提示不支持该参数，需升级 `azure.ai.agents` 扩展，**严禁退而使用 Hosted 模板替代**。 |
+| **场景 B：复用已有 Foundry 项目与已有模型部署** | 初始化时除指定 `kind: prompt` 与 `harness: microsoft_copilot_preview` 外，显式传入已有 Foundry 项目的 ARM 资源 ID（`--project-id`）与已部署的模型名称（`--model-deployment`）。 | 无需传入語言、运行时、入口文件、Docker 或 ACR 参数（Copilot Harness 不存在这些属性）。 |
+| **场景 C：存量 Copilot Harness Agent 迭代修改** | **直接编辑现有的 `azure.yaml` 服务块**（修改 `instructions`、`tools[]` 或 `skills[].version`）。 | **严禁对已存在的服务再次运行初始化**，否则会在 `azure.yaml` 中生成带 `-2` 后缀的重复服务块（如 `travel-audit-copilot-2`）。同时必须原样保留存量定义中的 `microsoft_copilot_*` 或 `github_copilot_*` 标识符。 |
+
+#### 阶段三：环境变量对齐与基础设施预配门禁（Environment & Provisioning Gate）
+
+所有项目级部署命令都必须在 **`azure.yaml` 所在的项目根目录**下执行。部署前需检查当前激活环境的变量配置：
+
+| 环境变量名 | 作用说明 | 何时必填 |
+| :--- | :--- | :--- |
+| `AZURE_AI_PROJECT_ENDPOINT` | 目标 Foundry 项目的数据面端点（如 `https://<account>.services.ai.azure.com/api/projects/<project>`） | 复用已有项目、发布 Skill / Toolbox 连接及调用 Agent 时必填 |
+| `AZURE_AI_PROJECT_ID` | 目标 Foundry 项目的完整 ARM 资源 ID（`/subscriptions/.../accounts/.../projects/...`） | 绑定已有项目或首次执行预配后必填 |
+| `AZURE_AI_MODEL_DEPLOYMENT_NAME` | Agent 所绑定的模型部署名称（如 `gpt-5-mini`） | 复用已有模型部署并与 `azure.yaml` 中的 `model` 对齐时使用 |
+| `AZURE_TENANT_ID` / `AZURE_SUBSCRIPTION_ID` / `AZURE_LOCATION` | 租户 ID、目标订阅 ID 与 Azure 区域 | 新建 Foundry 项目执行基础设施预配时必填 |
+| `AGENT_<SERVICE>_NAME` / `AGENT_<SERVICE>_VERSION` | 部署成功后由工具链自动回写到当前环境的服务名称与最新不可变版本号 | 部署后自动生成（无需人工手填，也不要复制到 `.foundry/agent-metadata*.yaml` 中重复维护） |
+
+**何时执行基础设施预配（Provision） vs 何时直接跳过**：
+- **直接跳过预配（进入阶段四）**：当您已经拥有现成的 `AZURE_AI_PROJECT_ENDPOINT`、模型部署已就绪，且没有任何 Bicep 基础设施变更，或者该 Agent 在当前环境已经是 `active` / `deployed` 状态仅需更新定义时，**直接跳过预配**。
+- **执行基础设施预配**：仅当需要创建全新的 Foundry 项目、新增模型部署或应用 `infra/` 下的基础设施变更时，才执行预配。预配完成后，务必确认 `AZURE_AI_PROJECT_ENDPOINT` 与 `AZURE_AI_PROJECT_ID` 已正确写入当前环境变量。
+
+#### 阶段四：执行声明式部署与多环境晋级（Declarative Deploy & Multi-Env Promotion）
+
+1. **部署前静态门禁**：
+   - 运行本文 [2.4 节静态校验脚本](#declarative-authoring)，确保 `azure.yaml` 中的服务块名（Service Key）与服务内部的 `name:` 字段一致，且未混入任何 `codeConfiguration`、`language: docker` 等 Hosted 专属字段。
+2. **触发声明式部署**：
+   - **单 Agent 项目**：在项目根目录执行部署；工具链会读取 `azure.yaml` 中的 Prompt Agent 定义并在 Foundry 云端创建新的不可变版本（例如从版本 `1` 递增到版本 `2`）。
+   - **多 Agent 项目**：显式指定目标服务名（如 `<service-name>`）进行定向部署，避免误触发同仓库下其他无关服务的重部署。
+   - **异常阻断识别**：如果部署日志中出现了 `Packaging container` 或尝试调用本地 Docker 守护进程，说明服务块被误识别为 Hosted Agent，需立即中止并清除 Hosted 字段。
+3. **仅更新端点或 Agent Card（免生成新版本）**：
+   - 若仅修改了服务块中的 `agentEndpoint:` 或 `agentCard:` 元数据，无需发布新的 Agent 版本，直接执行端点原地更新即可幂等生效。
+4. **多环境晋级（`dev` $\rightarrow$ `prod`）**：
+   - 每个环境（如 `dev`、`staging`、`prod`）各自独立维护其 `AZURE_AI_PROJECT_ENDPOINT` 与部署后生成的 `AGENT_<SVC>_VERSION`。
+   - 晋级生产环境时，先切换到 `prod` 环境，确认 `prod` 项目中的向量库、连接（如生产级 Work IQ / ERP MCP 连接）及同版本 Skill 已就绪，再对 `prod` 环境执行声明式部署。
+
+---
+
+### 6.2 部署后 6 项发布回读校验与远端冒烟测试（Post-Deployment Verification & Smoke Test）
+
+**部署命令返回成功并不代表验收完成**。每次部署完成后，必须立即回读远端已发布的 Agent 定义 JSON，确认以下 **6 项核心契约** 未在发布过程中丢失或被静默篡改（**一旦回读发现丢失了 `harness` 字段，或存量标识符被静默改写，必须判定为部署失败**）：
+
+1. **类型与状态**：`kind` 仍为 `"prompt"`，且版本状态为 `"active"`（或 `"deployed"`）。
+2. **Harness 标识符完整性**：新建 Agent 的 `harness.type` 为 `"microsoft_copilot_preview"`；存量 Agent 严格保持其原有的 `"microsoft_copilot_preview"` 或 `"github_copilot_preview"` 标识符。
+3. **内置工具集完整性**：`microsoft_copilot_toolset_preview`（或存量 `github_copilot_toolset_preview`）标识符及 `configs[]` 开关状态与 `azure.yaml` 完全一致。
+4. **直接挂载工具保留**：直接声明的工具（`file_search`、`mcp`、`openapi`、`a2a_preview`、`fabric_iq_preview` 等）完整保留了其 REST 字段。
+5. **版本化 Toolbox 强绑定**：若配置了 Toolbox，其 `mcp` 条目中的版本化 `server_url`（含 `/versions/<ver>/mcp?api-version=v1`）与短连接名 `project_connection_id` 完整保留。
+6. **版本化 Skills 强绑定**：若配置了 `skills[]`，每个条目的 `name` 与不可变 `version` 均完整保留。
+
+完成上述回读校验后，向 Agent 的 **Responses 端点** 发送一条轻量级冒烟测试消息（如 `"你好，请确认当前差旅报销国内餐饮每日上限是多少？"`），验证端到端推理与工具检索链路畅通。
 
 ```python
 from typing import Any
@@ -607,11 +683,16 @@ def verify_published_harness_definition(
     published_def: dict[str, Any],
     expected_harness_type: str = "microsoft_copilot_preview",
     expected_skills: dict[str, str] | None = None,
+    expected_toolbox_url: str | None = None,
+    expected_toolbox_conn: str | None = None,
 ) -> dict[str, Any]:
-    """校验远端已发布的 Copilot Harness Agent 定义是否符合预期契约。"""
+    """校验远端已发布的 Copilot Harness Agent 定义是否符合 6 项发布验收契约。"""
     checks: dict[str, bool] = {
         "kind_is_prompt": published_def.get("kind") == "prompt",
         "harness_preserved": (published_def.get("harness") or {}).get("type") == expected_harness_type,
+        "no_hosted_fields": not any(
+            k in published_def for k in ("codeConfiguration", "docker", "container", "protocols")
+        ),
     }
 
     if expected_skills:
@@ -624,13 +705,24 @@ def verify_published_harness_definition(
             remote_skills.get(name) == str(ver) for name, ver in expected_skills.items()
         )
 
+    if expected_toolbox_url or expected_toolbox_conn:
+        mcp_tools = [
+            t for t in (published_def.get("tools") or [])
+            if isinstance(t, dict) and t.get("type") == "mcp"
+        ]
+        checks["toolbox_preserved"] = any(
+            (expected_toolbox_url is None or t.get("server_url") == expected_toolbox_url)
+            and (expected_toolbox_conn is None or t.get("project_connection_id") == expected_toolbox_conn)
+            for t in mcp_tools
+        )
+
     return {
         "passed": all(checks.values()),
         "checks": checks,
     }
 ```
 
-### 6.2 通过 Responses API 调用与处理工具审批（Python SDK）
+### 6.3 通过 Responses API 调用与处理工具审批（Python SDK）
 
 Copilot Harness 使用其 **Agent 专属的 Responses 协议端点** 进行单轮与多轮对话交互。当挂载了 `require_approval: always` 的 MCP 或 Toolbox 工具时，响应流中会返回 `mcp_approval_request` 类型的输出项，调用方可在审查参数安全后发送 `mcp_approval_response` 继续执行：
 
@@ -681,7 +773,7 @@ def invoke_copilot_harness_agent(
     }
 ```
 
-### 6.3 Copilot Harness 操作边界（五不原则）
+### 6.4 Copilot Harness 操作边界（五不原则）
 
 由于 Copilot Harness 是基于 `kind: prompt` 的云端托管运行时，而非自管容器的 `kind: hosted`，在日常开发与运维中必须遵守**“五不原则”**：
 1. **不运行本地容器调试（No Local Runtime）**：Copilot Harness 没有本地容器进程，不支持本地端口启动或容器热重载，所有验证直接在部署后通过远端 Responses 端点完成。
@@ -690,11 +782,12 @@ def invoke_copilot_harness_agent(
 4. **不在 Phase 1 强行触发Hosted评测生成流**：遵循声明式验证门禁，先通过 `show` 回读定义并执行单次远端冒烟调用（Smoke Test）确认运行时就绪。
 5. **不静默枚举或绑定未授权的 Project Connection**：对于 Work IQ、Fabric IQ、Azure AI Search、A2A 等依赖连接的外部工具，仅使用用户明确指定或 `azure.yaml` 中已引用的连接名，绝不自动扫描并绑定项目下其他未知连接。
 
-### 6.4 常见故障排查速查表（Troubleshooting Matrix）
+### 6.5 常见故障排查速查表（Troubleshooting Matrix）
 
 | 故障现象 / 报错信息 | 根本原因分析 | 标准修复动作（SOP） |
 | :--- | :--- | :--- |
 | 部署时提示 **`Packaging container`** 或报 **`Docker daemon not running`** | `azure.yaml` 服务块中误加了 `language: docker`、`codeConfiguration` 或未正确声明 `kind: prompt` | 移除所有 Hosted Agent 专属字段，确保 `host: azure.ai.agent`、`kind: prompt` 与 `harness.type: microsoft_copilot_preview` 齐备后重试 |
+| 部署主流程显示 `Done`，但在 **`postdeploy` 阶段报 `Agent <service-name> with version <n> not found`** | `azure.yaml` 中 `services:` 下的服务键名（Service Key）与服务块内部的 `name:` 字段不一致 | 将 `services:` 下的键名修改为与已部署 Agent 的 `name:` 完全一致，然后重新执行声明式部署（切勿切换部署模式） |
 | 初始化或部署时报 **`--harness` 参数无法识别 / 远端定义丢失 `harness` 字段** | 本地安装的 `azure.ai.agents` 扩展版本过旧，不支持预览版 Copilot Harness 契约 | 升级并校验 `azure.ai.agents` 扩展版本；部署后通过回读 JSON 确认 `harness.type` 存在，绝不用 Hosted 模板替代 |
 | 部署前校验失败：**`invalid_agent_manifest`（指向 `microsoft_copilot_toolset_preview`）** | `configs[].name` 填写了非法的工具名（仅限 `filesystem_read`、`filesystem_write`、`shell`、`web`、`subagents`），或 `enabled` 不是布尔值 | 运行本文 [2.4 节静态校验脚本](#declarative-authoring)定位具体违规项，清理重复工具名、未知字段或非布尔值 |
 | 重复执行初始化后 `azure.yaml` 出现 **`<agent-name>-2` 重复服务块** | 对已存在的 Copilot Harness 项目再次运行了 `init` 而非直接编辑 `azure.yaml` | 删除多余的 `<agent-name>-2` 服务块，直接在原服务块上修改 `instructions`、`tools` 或 `skills` 并执行部署 |
