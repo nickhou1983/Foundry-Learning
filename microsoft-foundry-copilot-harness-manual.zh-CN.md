@@ -14,6 +14,7 @@
 4. [企业级工具、连接与双 IQ 生态集成 (`#enterprise-tools`)](#enterprise-tools)
 5. [端到端实战：差旅批量单据自主核验数字员工 (`#end-to-end-case`)](#end-to-end-case)
 6. [端到端部署指南、Responses API 调用与排障手册 (`#deploy-invoke-ops`)](#deploy-invoke-ops)
+7. [快速入门部署案例：查询天气并智能安排行程 (`#quickstart-weather`)](#quickstart-weather)
 
 ---
 
@@ -795,3 +796,271 @@ def invoke_copilot_harness_agent(
 | 调用 **Work IQ** 报权限拒绝或工具无法识别 | 误将工具类型写成了 `type: work_iq_preview`（当前阶段未建模该字段），或调用账号缺少 M365 Copilot 许可证 | 改为 `type: mcp` 并指向 `https://workiq.svc.cloud.microsoft/mcp`，绑定 Audience 为 `fdcc1f02-fc51-4226-8753-f668596af7f7` 的 `UserEntraToken` 连接 |
 | 存量 `github_copilot_preview` Agent 重新部署后报 **契约冲突或行为异常** | 编辑存量 Agent 时人为将部分字段改成了 `microsoft_copilot_*`，破坏了存量版本的标识符一致性 | 从版本控制恢复存量 Agent 原有的 `github_copilot_preview` / `github_copilot_toolset_preview` 标识符后重新部署 |
 | 调用 **A2A (`a2a_preview`)** 对端 Agent 报 **Forbidden** | 当前调用方用户或 Agent 身份在对端 Foundry 项目上缺少消费权限 | 在对端（Peer）Foundry 项目上为调用身份分配 **`Foundry Agent Consumer`** 角色，并确认对端已暴露 `/.well-known/agent-card.json` |
+
+---
+
+<a id="quickstart-weather"></a>
+## 7. 快速入门部署案例：查询天气并智能安排行程 (`#quickstart-weather`)
+
+### 7.1 为什么用“查天气排行程”作为首个 Copilot Harness 部署案例？
+
+第 5 节的“企业差旅合规审计”案例依赖预先创建的向量库（`file_search`）和 M365 连接（`workiq`）。如果您希望在 **10 分钟内、零外部 Project Connection 依赖** 的前提下，从零跑通一个具备**外部 API 调用 + 子智能体并行规划（`subagents`） + 云端沙盒文件读写（`filesystem_read/write`）**的 Copilot Harness Agent，**“查询天气并智能安排行程（`weather-itinerary-copilot`）”** 是最佳的快速入门样板：
+
+1. **免密钥、零连接门槛**：使用 `auth.type: anonymous` 的内联 OpenAPI 3.0 工具直接接入公开免 Key 的 [Open-Meteo 气象预报接口](https://open-meteo.com/)，无需配置任何 Project Connection 即可真实调通外部工具。
+2. **完整验证 Copilot Harness 自主规划闭环**：
+   - **Step 1（实时感知）**：自动根据目标城市经纬度调用 `get_weather_forecast` 获取未来多日最高/最低气温与降水概率。
+   - **Step 2（子智能体分治 `subagents`）**：当用户跨多个城市出差或旅行时，自动派生子智能体按城市并行制定“晴天主方案 + 雨天备选方案”。
+   - **Step 3（沙盒落盘与多轮迭代 `filesystem_write/read`）**：将最终行程单写入云端沙盒 `itinerary_plan.md`，并在后续对话中直接读取该文件完成局部行程改签。
+
+```mermaid
+flowchart LR
+    U([用户请求：查询上海与杭州<br/>未来 3 天天气并安排行程]) --> P[Copilot Harness 规划器]
+    P --> W[1. 调用匿名 OpenAPI<br/>get_weather_forecast<br/>获取沪杭气温与降水概率]
+    W --> S1[2a. Subagent-上海<br/>按降水概率编排Day 1-2]
+    W --> S2[2b. Subagent-杭州<br/>按降水概率编排Day 3]
+    S1 --> F[3. 调用 filesystem_write<br/>在云端沙盒生成 itinerary_plan.md]
+    S2 --> F
+    F --> R([4. 返回含天气预警与<br/>晴雨备选方案的行程表])
+```
+
+---
+
+### 7.2 项目目录结构与完整可部署 `azure.yaml`
+
+在本地新建一个空目录 `weather-itinerary-harness/`，最小可部署结构仅需 **1 个 `azure.yaml` 文件**（若后续进阶挂载 Skill，可再添加 `skills/` 子目录）：
+
+```text
+weather-itinerary-harness/
+├── azure.yaml                                     # 唯一必需的声明式定义文件
+└── skills/                                        # [可选进阶] 本地 Skill 源码目录
+    └── weather-itinerary-planner/
+        └── SKILL.md
+```
+
+将以下完整内容保存为 `weather-itinerary-harness/azure.yaml`：
+
+```yaml
+name: weather-itinerary-harness
+services:
+  weather-itinerary-copilot:
+    host: azure.ai.agent
+    kind: prompt
+    name: weather-itinerary-copilot
+    description: 查询目标城市实时天气预报并自主规划晴雨双备选行程的 Copilot Harness 智能体。
+    model: gpt-5-mini
+    instructions: |
+      # Role & Objective
+      你是智能差旅与出行规划助手（运行在 Microsoft Foundry Copilot Harness 上）。你的任务是先查询目标城市的真实天气预报，再根据天气状况为用户量身定制分时段行程表。
+
+      # City Coordinates Reference（常用城市经纬度速查）
+      调用 `get_weather_forecast` 时若用户未提供经纬度，可直接采用以下标准坐标（或其他城市常识坐标）：
+      - 上海 (Shanghai): latitude=31.23, longitude=121.47
+      - 杭州 (Hangzhou): latitude=30.27, longitude=120.15
+      - 北京 (Beijing): latitude=39.90, longitude=116.40
+      - 深圳 (Shenzhen): latitude=22.54, longitude=114.06
+      - 苏州 (Suzhou): latitude=31.30, longitude=120.58
+
+      # Autonomous Planning Workflow（自主规划步骤）
+      1. **先查天气，拒绝盲排**：排程前必须先调用 `get_weather_forecast` 获取目标城市的每日最高温 (`temperature_2m_max`)、最低温 (`temperature_2m_min`) 和最大降水概率 (`precipitation_probability_max`)。
+      2. **天气自适应排程规则**：
+         - 降水概率 < 30% 且气温 10°C~32°C：优先安排户外景区、园区参访或步行街区考察。
+         - 降水概率 ≥ 50% 或极端高温 (≥ 35°C)：必须将主要活动切换为室内展厅、博物馆、客户总部会议室或地铁直达场所，并在行程表中标注 `⚠️ 天气预警与雨天调整`。
+         - 降水概率在 30%~49% 之间：同时提供【主方案（晴/阴）】与【备选方案（阵雨）】。
+      3. **多城市子智能体分治（Subagents）**：当行程涵盖 ≥ 2 个城市或 ≥ 3 天时，调用 `subagents` 按城市并行生成分日行程草案，再由主智能体统一衔接城际高铁/航班时间。
+      4. **沙盒文件持久化**：生成或修改行程后，必须调用 `filesystem_write` 将完整 Markdown 行程单写入沙盒文件 `itinerary_plan.md`；当用户要求修改行程时，先用 `filesystem_read` 读取 `itinerary_plan.md` 再做增量更新。
+    harness:
+      type: microsoft_copilot_preview
+    tools:
+      # 1. 内置 Copilot 工具集：开启沙盒文件读写与子智能体分治，关闭不必要的 shell 与内置 web
+      - type: microsoft_copilot_toolset_preview
+        defaultConfig:
+          enabled: false
+        configs:
+          - name: filesystem_read
+            enabled: true
+          - name: filesystem_write
+            enabled: true
+          - name: shell
+            enabled: false
+          - name: web
+            enabled: false
+          - name: subagents
+            enabled: true
+
+      # 2. 匿名 OpenAPI 3.0 工具：直连 Open-Meteo 免费气象接口，无需任何 Project Connection
+      - type: openapi
+        openapi:
+          name: open_meteo_weather
+          description: 查询指定经纬度城市未来多日的每日最高温、最低温与最大降水概率预报。
+          auth:
+            type: anonymous
+          spec:
+            openapi: 3.0.0
+            info:
+              title: OpenMeteoWeatherForecastAPI
+              version: 1.0.0
+            servers:
+              - url: https://api.open-meteo.com
+            paths:
+              /v1/forecast:
+                get:
+                  operationId: get_weather_forecast
+                  summary: 获取城市每日最高/最低温度与降水概率预报
+                  parameters:
+                    - name: latitude
+                      in: query
+                      required: true
+                      description: 城市纬度（例如上海 31.23，杭州 30.27）
+                      schema:
+                        type: number
+                    - name: longitude
+                      in: query
+                      required: true
+                      description: 城市经度（例如上海 121.47，杭州 120.15）
+                      schema:
+                        type: number
+                    - name: daily
+                      in: query
+                      required: true
+                      description: 固定传入 temperature_2m_max,temperature_2m_min,precipitation_probability_max
+                      schema:
+                        type: string
+                        default: temperature_2m_max,temperature_2m_min,precipitation_probability_max
+                    - name: timezone
+                      in: query
+                      required: false
+                      description: 时区名称，中国区建议使用 Asia/Shanghai
+                      schema:
+                        type: string
+                        default: Asia/Shanghai
+                    - name: forecast_days
+                      in: query
+                      required: false
+                      description: 预报天数（1 到 7 天）
+                      schema:
+                        type: integer
+                        default: 3
+                  responses:
+                    "200":
+                      description: 返回包含 daily.time、temperature_2m_max、temperature_2m_min、precipitation_probability_max 的 JSON
+```
+
+---
+
+### 7.3 （可选进阶）配套天气行程规划 `SKILL.md`
+
+如果您还想同时体验第 3 节介绍的 **Foundry Skills 渐进式披露**，可以在 `./skills/weather-itinerary-planner/SKILL.md` 中创建以下技能包，将其独立发布为版本 `"1"` 后添加到 `azure.yaml` 的 `skills: [{ name: weather-itinerary-planner, version: "1" }]` 中：
+
+```markdown
+---
+name: weather-itinerary-planner
+description: 根据多日天气预报数据生成标准化差旅/出行日程表（含交通衔接、穿衣装备清单与晴雨双备选方案）。当用户要求按天气安排行程或改签日程时触发。
+---
+
+# 天气驱动行程编排标准作业程序（SOP）
+
+## 1. 天气风险分级与排程矩阵
+- **Level 0（适宜出行，降水概率 < 30%）**：正常安排户外参访、景区游览或园区步行动线。
+- **Level 1（阵雨预警，降水概率 30%–49%）**：主行程保留，但每个半天必须附带 1 个同区域室内备选点（车程 ≤ 15 分钟）。
+- **Level 2（降雨/恶劣天气，降水概率 ≥ 50% 或最高温 ≥ 35°C）**：强制切换为全室内动线（展厅、客户办公室、博物馆、高铁/地铁无缝换乘），并预留 30 分钟交通缓冲。
+
+## 2. 沙盒文件 `itinerary_plan.md` 输出格式契约
+生成的行程单必须包含以下三个固定章节：
+1. **气象实况摘要表**：日期、城市、最高/最低温、降水概率、风险等级。
+2. **分时段行程明细**：按 `上午 (09:00-12:00)`、`下午 (13:30-17:30)`、`晚间 (18:30-20:30)` 列出地点、交通方式及雨天替代方案。
+3. **出行装备与差旅贴士**：根据温差与降水给出雨具、着装及结合 `travel-policy.txt`（国内餐饮上限 300 元/天）的用餐预算提醒。
+```
+
+---
+
+### 7.4 从零到上线：五步部署实操流程
+
+关于 `azd` 环境准备与声明式部署的详细命令参考，请结合官方文档 [使用 Azure Developer CLI 部署 Foundry Agent](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/deploy-agents?view=foundry) 按以下 5 步执行：
+
+#### Step 1：初始化或准备项目目录
+- **若在全新空目录初始化**：使用非交互式初始化指定 `kind` 为 `prompt`、`harness` 为 `microsoft_copilot_preview`、Agent 名称为 `weather-itinerary-copilot`、模型为 `gpt-5-mini`（若绑定已有 Foundry 项目，同时指定其项目 ARM ID 与模型部署名）。
+- **若已手动创建上述 `weather-itinerary-harness/azure.yaml`**：直接进入 `weather-itinerary-harness/` 目录，无需重复运行初始化。
+
+#### Step 2：配置环境变量（复用已有 Foundry 项目免预配）
+在 `weather-itinerary-harness/` 目录下，将以下核心变量写入当前激活的 `azd` 环境：
+- `AZURE_AI_PROJECT_ENDPOINT`：`https://<your-foundry-account>.services.ai.azure.com/api/projects/<your-project>`
+- `AZURE_AI_PROJECT_ID`：`/subscriptions/<sub-id>/resourceGroups/<rg>/providers/Microsoft.CognitiveServices/accounts/<account>/projects/<project>`
+- `AZURE_AI_MODEL_DEPLOYMENT_NAME`：`gpt-5-mini`
+
+> **提示**：如果您复用的是已存在的 Foundry 项目与已部署好的 `gpt-5-mini` 模型，**无需执行基础设施预配（Provision）**，可直接进入 Step 3 部署 Agent。若需新建 Foundry 项目，则先设置 `AZURE_SUBSCRIPTION_ID` 与 `AZURE_LOCATION` 并执行一次预配。
+
+#### Step 3：执行本地静态校验与声明式部署
+1. 运行本文 [2.4 节静态校验脚本](#declarative-authoring)检查 `azure.yaml`，确认输出 `[]`（零错误）。
+2. 在项目根目录触发声明式部署。部署过程仅向 Foundry 注册 `weather-itinerary-copilot` 的新不可变版本（如版本 `1`），耗时通常仅数秒，不会触发 Docker 构建或代码打包。
+
+#### Step 4：回读远端定义确认发布成功
+部署完成后，回读远端 Agent 定义 JSON 并通过 [6.2 节校验函数](#deploy-invoke-ops)确认：
+- `status` 为 `"active"`（或 `"deployed"`）；
+- `kind` 为 `"prompt"` 且 `harness.type` 保留为 `"microsoft_copilot_preview"`；
+- `tools` 中同时包含 `microsoft_copilot_toolset_preview` 与 `openapi`（`open_meteo_weather`）。
+
+#### Step 5：运行双轮 Responses API 实测（排程 + 暴雨改签）
+
+使用以下 Python 脚本测试“第 1 轮：双城实时查天气排行程并写入沙盒”与“第 2 轮：读取沙盒文件并根据暴雨预警动态改签”：
+
+```python
+import os
+from azure.identity import DefaultAzureCredential
+from azure.ai.projects import AIProjectClient
+
+
+def run_weather_itinerary_quickstart(agent_name: str = "weather-itinerary-copilot") -> dict:
+    """执行‘查天气排行程’快速入门案例的双轮端到端验证。"""
+    project_client = AIProjectClient(
+        endpoint=os.environ["AZURE_AI_PROJECT_ENDPOINT"],
+        credential=DefaultAzureCredential(),
+    )
+    openai_client = project_client.get_openai_client()
+    common_headers = {"Foundry-Features": "MicrosoftCopilot=V1Preview"}
+    agent_ref = {"agent_reference": {"name": agent_name, "type": "agent_reference"}}
+
+    # 第 1 轮：查询上海与杭州天气，生成 3 天差旅行程单并写入云端沙盒 itinerary_plan.md
+    turn1_prompt = (
+        "我计划未来 3 天去上海（Day 1-2）和杭州（Day 3）出差拜访客户并顺道考察园区。"
+        "请先调用天气接口查询两地未来 3 天的真实温度和降水概率，"
+        "帮我制定一份包含晴雨备选方案的 3 天行程表，并保存到沙盒文件 itinerary_plan.md 中。"
+    )
+    resp1 = openai_client.responses.create(
+        input=turn1_prompt,
+        extra_body=agent_ref,
+        extra_headers=common_headers,
+    )
+
+    # 第 2 轮：传入 previous_response_id，验证跨轮次读取沙盒文件并应对突发暴雨改签
+    turn2_prompt = (
+        "收到！现在气象台临时发布预警：Day 3 杭州下午将有强雷暴大雨（降水概率升至 85%）。"
+        "请先用 filesystem_read 读取刚才保存在沙盒里的 itinerary_plan.md，"
+        "将 Day 3 下午的西湖周边户外考察改为‘杭州未来科技城室内展厅与客户总部复盘会’，"
+        "用 filesystem_write 更新 itinerary_plan.md，并输出修改后的 Day 3 行程。"
+    )
+    resp2 = openai_client.responses.create(
+        input=turn2_prompt,
+        previous_response_id=resp1.id,
+        extra_body=agent_ref,
+        extra_headers=common_headers,
+    )
+
+    return {
+        "turn1_response_id": resp1.id,
+        "turn1_output": getattr(resp1, "output_text", ""),
+        "turn2_response_id": resp2.id,
+        "turn2_output": getattr(resp2, "output_text", ""),
+    }
+```
+
+---
+
+### 7.5 预期自主规划轨迹与沙盒产物验收标准
+
+执行上述测试后，可通过以下指标验收 Copilot Harness 是否按预期工作：
+
+| 验收阶段 | 预期触发的工具调用顺序 | 沙盒文件与输出验收标准 |
+| :--- | :--- | :--- |
+| **第 1 轮：双城查天气与排程** | 1. 并发或顺序调用 `open_meteo_weather`（`get_weather_forecast`）查询上海（`31.23, 121.47`）与杭州（`30.27, 120.15`）天气<br>2. 调用 `subagents` 并行生成上海（Day 1-2）与杭州（Day 3）分日草案<br>3. 调用 `filesystem_write` 创建 `itinerary_plan.md` | • 输出中包含 Open-Meteo 返回的真实最高/最低温与降水概率数值（非模型编造）<br>• 针对降水概率较高的日期自动给出了室内替代方案<br>• 沙盒中成功创建 `itinerary_plan.md` |
+| **第 2 轮：突发暴雨增量改签** | 1. 调用 `filesystem_read` 读取上一轮写入的 `itinerary_plan.md`<br>2. 仅针对 Day 3 下午时段重规划为全室内动线並增加 30 分钟交通缓冲<br>3. 调用 `filesystem_write` 覆写更新 `itinerary_plan.md` | • 完整保留 Day 1-2 上海行程不变，精准替换 Day 3 下午杭州行程为室内展厅与客户总部会议<br>• 标注 `⚠️ 强雷暴大雨预警（降水概率 85%）` 及地铁/专车换乘提醒 |
+
