@@ -600,7 +600,8 @@ svg {
     cursor: pointer;
 }
 
-.ctrl-btn:hover {
+.ctrl-btn:hover,
+.ctrl-btn.active {
     border-color: var(--accent-cyan);
     color: var(--accent-cyan);
 }
@@ -747,7 +748,7 @@ body.editing [contenteditable="true"] {
 
                 <div class="hud-footer">
                     <span>REPO: nickhou1983/Foundry-Learning</span>
-                    <span>ARROW KEYS / SPACE TO NAVIGATE · PRESS 'E' FOR INLINE EDIT</span>
+                    <span>ARROW KEYS / SPACE TO NAVIGATE · PRESS 'F' FOR FULLSCREEN · 'E' FOR INLINE EDIT</span>
                 </div>
             </div>
         </section>
@@ -2811,6 +2812,7 @@ agent = <span class="fn">create_travel_concierge_agent</span>()
     <select class="slide-select" id="slideSelect" aria-label="Jump to slide"></select>
     <span id="slideCounter" style="min-width:68px; text-align:center;">01 / 22</span>
     <button class="ctrl-btn" id="nextBtn" title="下一页 (→ / Space)">NEXT ▶</button>
+    <button class="ctrl-btn" id="fullscreenBtn" title="全屏 / 退出全屏 (快捷键: F)">⛶ FULLSCREEN (F)</button>
 </nav>
 
 <script>
@@ -2822,12 +2824,14 @@ class SlidePresentation {
         this.stage = document.getElementById('deckStage');
         this.counter = document.getElementById('slideCounter');
         this.select = document.getElementById('slideSelect');
+        this.fullscreenBtn = document.getElementById('fullscreenBtn');
         this.wheelLocked = false;
 
         this.populateSelect();
         this.setupStageScale();
         this.setupKeyboardNav();
         this.setupButtonNav();
+        this.setupFullscreen();
         this.setupTouchNav();
         this.setupWheelNav();
         this.showSlide(0);
@@ -2846,19 +2850,22 @@ class SlidePresentation {
     }
 
     setupStageScale() {
-        const scale = () => {
+        this.scaleStage = () => {
             const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
             const x = (window.innerWidth - 1920 * factor) / 2;
             const y = (window.innerHeight - 1080 * factor) / 2;
             this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
         };
-        scale();
-        window.addEventListener('resize', scale);
+        this.scaleStage();
+        window.addEventListener('resize', this.scaleStage);
     }
 
     setupKeyboardNav() {
         document.addEventListener('keydown', (e) => {
             if (e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') {
+                return;
+            }
+            if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
                 return;
             }
             if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
@@ -2873,6 +2880,9 @@ class SlidePresentation {
             } else if (e.key === 'End') {
                 e.preventDefault();
                 this.showSlide(this.slides.length - 1);
+            } else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                this.toggleFullscreen();
             }
         });
     }
@@ -2884,6 +2894,42 @@ class SlidePresentation {
         document.getElementById('nextBtn').addEventListener('click', () => {
             this.showSlide(this.currentSlide + 1);
         });
+    }
+
+    setupFullscreen() {
+        if (!this.fullscreenBtn) return;
+        this.fullscreenBtn.addEventListener('click', () => {
+            this.toggleFullscreen();
+        });
+        const onFsChange = () => {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            this.fullscreenBtn.classList.toggle('active', isFs);
+            this.fullscreenBtn.textContent = isFs ? '⛶ EXIT FULLSCREEN (F)' : '⛶ FULLSCREEN (F)';
+            if (this.scaleStage) {
+                this.scaleStage();
+                setTimeout(this.scaleStage, 80);
+            }
+        };
+        document.addEventListener('fullscreenchange', onFsChange);
+        document.addEventListener('webkitfullscreenchange', onFsChange);
+    }
+
+    toggleFullscreen() {
+        const docEl = document.documentElement;
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isFs) {
+            if (docEl.requestFullscreen) {
+                docEl.requestFullscreen().catch(() => {});
+            } else if (docEl.webkitRequestFullscreen) {
+                docEl.webkitRequestFullscreen();
+            }
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            }
+        }
     }
 
     setupTouchNav() {
