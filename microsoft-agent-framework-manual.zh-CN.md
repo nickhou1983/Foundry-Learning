@@ -1042,21 +1042,32 @@ flowchart LR
 
 ---
 
-### 7.2 `create_harness_agent` / `HarnessAgentOptions` 全参数配置详表
+### 7.2 `create_harness_agent` 内置 Provider 注入工具清单与全参数详表
+
+#### （1）Harness 各内置 Provider 自动注入的工具清单（Python `1.26.0` 实测）
+
+| 内置 Provider | 注入的工具函数名称 | 默认审批策略 | 核心行为与工程细节 |
+| :--- | :--- | :--- | :--- |
+| **`TodoProvider`** | `todos_add`, `todos_complete`, `todos_remove`, `todos_get_remaining`, `todos_get_all` | `never_require` | 在会话内维护结构化待办列表（支持批量添加、传入完成原因 `reason` 核销、查询剩余未完成项） |
+| **`AgentModeProvider`** | `mode_set`, `mode_get` | `never_require` | 默认包含 `plan` 与 `execute` 两种模式：**默认初始模式为 `plan`**（先提问澄清并等待用户批准计划）；若用于无人值守或 Handoff 后端专家，建议传入 `AgentModeProvider(default_mode="execute")` |
+| **`FileMemoryProvider`** | `file_memory_write`, `file_memory_read`, `file_memory_delete`, `file_memory_ls`, `file_memory_replace`, `file_memory_replace_lines`, `file_memory_grep` | `never_require` | 按 `session_id`（或显式 `scope`）隔离目录，供模型自主读写 Markdown 记忆笔记（如 `memories.md`、`audit_summary.md`） |
+| **`FileAccessProvider`** | `file_access_read_lines`, `file_access_write`, `file_access_replace_lines`, `file_access_grep`, `file_access_glob`, `file_access_ls`, `file_access_delete` | 可通过 `file_access_disable_*_tool_approval` 或 `auto_approval_rules` 控制 | `file_access_read_lines` 返回 `行号\t内容`；`file_access_replace_lines` 强制校验 `expected_line` 原文防止陈旧行号误改；`file_access_grep` 内置 256 字符正则上限与 10 秒超时预算 |
+
+#### （2）`create_harness_agent` / `HarnessAgentOptions` 全参数配置详表
 
 | 功能模块 | Python `create_harness_agent(...)` 参数 | C# `HarnessAgentOptions` 属性 | 默认行为与配置说明 |
 | :--- | :--- | :--- | :--- |
-| **基础与模型** | `client`, `name`, `instructions`, `tools`, `default_options`, `middleware` | `ChatOptions`, `Name`, `Description`, `AIContextProviders` | 底层模型客户端与自定义工具、中间件 |
-| **Plan / Execute 模式** | `mode_provider=...`<br/>`disable_mode: bool = False` | `AgentModeProviderOptions`<br/>`DisableAgentModeProvider` | **默认开启**。提供模式切换工具，在 `plan` 模式下禁止产生外部副作用，适合先让用户确认方案再切入 `execute` |
-| **Todo 任务追踪** | `todo_provider=...`<br/>`disable_todo: bool = False` | `DisableTodoProvider` | **默认开启**。自动向模型暴露待办事项拆解与状态更新工具 |
-| **文件记忆 (File Memory)** | `file_memory_store=...`<br/>`disable_file_memory: bool = False` | `FileMemoryStore`<br/>`DisableFileMemory` | **默认开启**。默认存储在 `{cwd}/agent-file-memory` 并按 Session 隔离目录；可传入自定义 `FileSystemAgentFileStore` |
-| **上下文自动压缩** | `max_context_window_tokens: int \| None`<br/>`max_output_tokens: int \| None`<br/>`compaction_strategy=...` | 通过 `CompactionProvider` 配置 | 根据模型上下文窗口上限自动计算工具输出折叠与历史截断阈值 |
-| **工作区文件访问** | `file_access_store=FileSystemAgentFileStore(root)`<br/>`file_access_session_scoped: bool = True`<br/>`file_access_allow_write: bool = True` | `FileAccessStore`<br/>`FileAccessProviderOptions` | **显式开启（Opt-in）**。开启后挂载 `file_access_read_lines`、`file_access_replace_lines`、`file_access_grep` 等精确行级编辑工具。建议生产开启 `file_access_session_scoped=True` 实现会话级沙箱目录隔离 |
-| **Agent Skills (`SKILL.md`)** | `skills_paths: list[str \| Path]`<br/>`skills_provider=...` | `AgentSkillsSource`<br/>`DisableAgentSkillsProvider` | 扫描指定目录下的 `SKILL.md` 技能清单，仅在初始提示词中注入轻量元数据，运行时按需读取完整技能正文与附属脚本 |
-| **后台子智能体委派** | `background_agents: dict[str, Agent]` | `BackgroundAgents`<br/>`BackgroundAgentsProviderOptions` | **显式开启（Opt-in）**。允许主 Harness 通过 `agent_start`、`agent_status`、`agent_send` 异步启动并协调多个专业子 Agent |
-| **Shell 命令执行** | `shell_executor=...`（配合 `agent-framework-tools`） | 自定义 Shell 工具 | **显式开启（Opt-in）**。允许在受控目录与超时限制下执行本地命令 |
-| **自动审批白名单** | `auto_approval_rules: list[...]` | 审批规则中间件 | 对匹配的只读或安全路径工具调用自动审批放行，其余敏感调用仍交由人工审批 |
-| **有界自检循环 (Looping)** | `max_loop_iterations: int \| None`<br/>`loop_return_final_only: bool = True` | Loop 配置项 | 当模型过早停止但 Todo 尚未清空时，自动注入继续提示词驱动下一轮迭代，直至完成或达到最大轮次 |
+| **基础与雙层指令** | `client`, `name`, `description`, `harness_instructions`, `agent_instructions`, `tools`, `default_options`, `middleware` | `ChatOptions`, `Name`, `Description`, `HarnessInstructions`, `AIContextProviders` | `harness_instructions`（脚手架运行准则，未传时使用 `DEFAULT_HARNESS_INSTRUCTIONS`）排在 `agent_instructions`（业务领域指令）之前 |
+| **Plan / Execute 模式** | `mode_provider=AgentModeProvider(default_mode="execute")`<br/>`disable_mode: bool = False` | `AgentModeProviderOptions`<br/>`DisableAgentModeProvider` | **默认开启（初始为 `plan` 模式）**。单轮自主执行场景请显式传入 `AgentModeProvider(default_mode="execute")` |
+| **Todo 任务追踪** | `todo_provider=...`<br/>`disable_todo: bool = False` | `DisableTodoProvider` | **默认开启**。自动向模型暴露 `todos_*` 待办拆解与状态流转工具 |
+| **文件记忆 (File Memory)** | `file_memory_store=FileSystemAgentFileStore(...)`<br/>`disable_file_memory: bool = False` | `FileMemoryStore`<br/>`DisableFileMemory` | **默认开启**。默认存储在 `{cwd}/agent-file-memory` 并按 Session 隔离目录；容器环境建议指向 `/tmp/...` 可写目录 |
+| **上下文自动压缩** | `max_context_window_tokens: int \| None`<br/>`max_output_tokens: int \| None`<br/>`before_compaction_strategy=...`<br/>`after_compaction_strategy=...`<br/>`disable_compaction: bool = False` | `MaxContextWindowTokens`<br/>`MaxOutputTokens`<br/>`DisableCompaction` | 设置窗口上限后自动启用 `ContextWindowCompactionStrategy`（模型调用前压缩）与 `CompactionProvider`（回合结束后持久化压缩） |
+| **工作区文件访问** | `file_access_store=FileSystemAgentFileStore(root)`<br/>`file_access_session_scoped: bool = False`<br/>`file_access_disable_write_tools: bool = False`<br/>`file_access_disable_readonly_tool_approval: bool = False`<br/>`file_access_disable_write_tool_approval: bool = False` | `FileAccessStore`<br/>`FileAccessProviderOptions` | **显式开启（Opt-in）**。建议生产开启 `file_access_session_scoped=True` 实现会话级沙箱目录隔离 |
+| **Agent Skills (`SKILL.md`)** | `skills_paths: str \| Path \| Sequence[str \| Path]`<br/>`skills_provider=...` | `AgentSkillsSource`<br/>`DisableAgentSkillsProvider` | 扫描指定目录下的 `SKILL.md` 技能清单，初始仅注入轻量元数据，运行时按需加载完整技能正文 |
+| **后台子智能体委派** | `background_agents: Sequence[SupportsAgentRun]`<br/>`background_agents_instructions: str \| None`<br/>`background_agents_wait_timeout_seconds: int = 300` | `BackgroundAgents`<br/>`BackgroundAgentsProviderOptions` | **显式开启（Opt-in）**。允许主 Harness 异步启动并协调多个专业子 Agent |
+| **Shell 命令执行** | `shell_executor=...`<br/>`shell_environment_provider_options=...` | 自定义 Shell 工具 | **显式开启（Opt-in）**。配合 `agent-framework-tools` 在受控目录与超时限制下执行本地命令 |
+| **自动审批白名单** | `disable_tool_auto_approval: bool = False`<br/>`auto_approval_rules: Sequence[ToolApprovalRuleCallback]` | `DisableToolAutoApproval`<br/>审批规则中间件 | 默认挂载 `ToolApprovalMiddleware`（最外层），支持会话内 Standing Approval 与白名单自动放行规则 |
+| **有界自检循环 (Looping)** | `loop_should_continue: ShouldContinueCallable`<br/>`loop_next_message: NextMessageCallable`<br/>`loop_max_iterations: int \| None = 10`<br/>`loop_return_final_only: bool = False` | `LoopEvaluators` | 当 `loop_should_continue` 谓词返回 `True`（如 `todos_remaining` 未清零）时，通过 `AgentLoopMiddleware` 自动重入驱动下一轮迭代 |
 
 ---
 
@@ -1064,47 +1075,75 @@ flowchart LR
 
 ```python
 from pathlib import Path
-from agent_framework import Agent, FileSystemAgentFileStore
-from agent_framework.harness import create_harness_agent
+from agent_framework import (
+    Agent,
+    AgentModeProvider,
+    FileSystemAgentFileStore,
+    create_harness_agent,
+    todos_remaining,
+    todos_remaining_message,
+)
 
 # 1. 定义可供主 Harness 异步委派的后台专家子 Agent
 policy_subagent = Agent(
     client=client,
-    name="PolicySpecialist",
+    name="policy_specialist",
     description="专门核查 Contoso 差旅政策细则与特殊地区豁免条款的专家子智能体。",
     instructions="请根据差旅政策回答主智能体委派的合规核查问题。",
     tools=[check_hotel_limit],
 )
 
 # 2. 创建全功能 Harness Agent
-workspace_dir = Path("./travel_workspaces")
-workspace_dir.mkdir(exist_ok=True)
+workspace_dir = Path("/tmp/travel_concierge_harness")
 
 harness_agent = create_harness_agent(
-    client,
-    name="TravelAuditCoordinator",
-    instructions=(
-        "你是 Contoso 高级差旅审计协调官。收到审计任务后：\n"
-        "1. 先使用 Todo 工具制定分步审计计划；\n"
-        "2. 委派 PolicySpecialist 核查政策细则；\n"
-        "3. 将最终审计报告写入工作区的 audit-report.md 文件中。"
+    client=client,
+    name="travel_audit_harness",
+    harness_instructions=(
+        "执行复杂差旅审计时：\n"
+        "1. 先调用 `todos_add` 制定分步审计计划；\n"
+        "2. 调用合规工具核算数据，并将结论写入会话记忆 `file_memory_write`（`audit_summary.md`）；\n"
+        "3. 调用 `todos_complete` 核销所有待办项后输出最终审计报告。"
     ),
+    agent_instructions="你是 Contoso 首席差旅合规审计官。",
+    tools=[check_hotel_limit],
     max_context_window_tokens=128_000,
-    max_output_tokens=16_000,
-    file_access_store=FileSystemAgentFileStore(workspace_dir),
+    max_output_tokens=16_384,
+    mode_provider=AgentModeProvider(default_mode="execute"),
+    file_memory_store=FileSystemAgentFileStore(workspace_dir / "memory"),
+    file_access_store=FileSystemAgentFileStore(workspace_dir / "workspace"),
     file_access_session_scoped=True,   # 每个 Session 分配独立子目录，防止跨用户文件串读
+    file_access_disable_readonly_tool_approval=True,
+    file_access_disable_write_tool_approval=True,
+    disable_web_search=True,
     skills_paths=["./.agents/skills"], # 自动发现本地技能包
-    background_agents={"policy_specialist": policy_subagent},
+    background_agents=[policy_subagent],
+    loop_should_continue=todos_remaining,
+    loop_next_message=todos_remaining_message,
+    loop_max_iterations=5,
     loop_return_final_only=True,
 )
 
 session = harness_agent.create_session()
 result = await harness_agent.run(
-    "请审核员工张三的伦敦 5 天出差计划（商务舱往返 $4200，酒店 $340/晚，客户晚宴 $120/人共 4 人），并生成完整审计报告文件。",
+    "请审核员工张三的伦敦 5 天出差计划（商务舱往返 $4200，酒店 $340/晚，客户晚宴 $120/人共 4 人），并生成审计备忘录。",
     session=session,
 )
 print(result.text)
 ```
+
+---
+
+### 7.4 生态中三种“Harness”概念的深度辨析
+
+在 Microsoft Agent 生态中，共有三个名称带有 **Harness** 的能力，架构边界如下：
+
+| 维度 | 1. Agent Framework 内置 `HarnessAgent` | 2. 外部编码底座适配器 (`GitHubCopilotAgent`) | 3. Foundry 云端 `Managed Copilot Harness` |
+| :--- | :--- | :--- | :--- |
+| **入口 / 声明方式** | Python `create_harness_agent()` / C# `AsHarnessAgent()` | `agent-framework-github-copilot` 扩展包 | `azure.yaml` 中 `kind: prompt` + `harness.type: microsoft_copilot_preview` |
+| **谁拥有执行循环** | **Agent Framework 本地代码**（组合 `TodoProvider`、`FileMemoryProvider`、`CompactionProvider` 等） | **GitHub Copilot CLI / SDK** 驱动底层编码循环，Framework 提供统一接口与可观测性 | **Foundry 云端全托管**（零 Python/C# 业务代码，无需容器与 ACR） |
+| **可搭配模型** | 任意 `ChatClient`（Foundry、OpenAI、Anthropic、Ollama 等） | GitHub Copilot 支持的模型 | Foundry 项目中部署的模型 |
+| **与多智能体编排结合** | 可直接作为 `HandoffBuilder` / `SequentialBuilder` 等编排器中的重装专家节点 | 可作为编码专家节点接入编排 | 通过 A2A 或 Agent 工具远程调用 |
 
 ---
 
@@ -1292,6 +1331,116 @@ magentic_wf = MagenticBuilder(
     max_stall_count=3,    # 允许连续无进展的最大轮次（触发 Replan）
     max_reset_count=2,    # 最大重规划重置次数
 ).build()
+```
+
+---
+
+### 8.4 Harness Agent 与多智能体编排的协同关系与三种混合架构模式
+
+在架构设计中，**Harness Agent** 与 **多智能体编排（Multi-Agent Orchestration）** 并非二选一，而是**“纵向单兵深度武装”与“横向团队协同拓扑”的正交组合**：
+- **纵向（Harness Agent）**：解决**单个智能体**如何独立完成多步复杂任务（内置 `TodoProvider`、`AgentModeProvider`、`FileMemoryProvider`、`FileAccessProvider`、`CompactionProvider`）；
+- **横向（Multi-Agent Orchestration）**：解决**多个智能体之间**如何按确定性图或动态意图交接控制权（`HandoffBuilder`、`SequentialBuilder`、`ConcurrentBuilder`、`GroupChatBuilder`、`MagenticBuilder`）。
+- **类型契约无缝兼容**：`create_harness_agent()` 返回的对象本身就是标准 `Agent`（.NET 中 `HarnessAgent` 继承自 `AIAgent`），而 `Workflow` 也可通过 `workflow.as_agent()` 转为标准 `Agent`。因此两者可以任意嵌套组合。
+
+```mermaid
+flowchart TB
+    subgraph Mode1["模式 1：外层多智能体编排 + 内层重度专家用 Harness（生产级推荐架构）"]
+        direction LR
+        T["triage_agent<br/>(轻量普通 Agent)"] -->|Handoff 路由| D["domestic_specialist<br/>(轻量普通 Agent)"]
+        T -->|Handoff 路由| O["overseas_specialist<br/>(轻量普通 Agent)"]
+        T -->|Handoff 路由| A["audit_specialist<br/>(重装 HarnessAgent:<br/>Todo + FileMemory + FileAccess + Compaction)"]
+    end
+
+    subgraph Mode2["模式 2：单 HarnessAgent 主导 + background_agents 星型异步委派"]
+        direction LR
+        H["主控 HarnessAgent<br/>(自持对话控制权与 Todo 计划)"] -->|agent_start / agent_status| B1["后台专家子 Agent 1"]
+        H -->|agent_start / agent_send| B2["后台专家子 Agent 2"]
+    end
+```
+
+#### 三种协同模式选型对比
+
+| 协同模式 | 架构拓扑 | 控制权归属 | 适用场景与优势 |
+| :--- | :--- | :--- | :--- |
+| **模式 1：外层编排 + 内层重装 Harness 节点**（如 `HandoffBuilder` + `HarnessAgent`） | 分诊/简单节点用普通 `Agent`，复杂审计/研究节点用 `create_harness_agent` | 发生显式 **Handoff 控制权转移**，当前激活的专家直接向用户输出 | **生产首选**：轻量节点秒级低成本响应；重度节点接手后自动启动 Todo 规划、文件记忆归档与上下文压缩 |
+| **模式 2：主 `HarnessAgent` + `background_agents`** | 单一 `HarnessAgent` 挂载 `background_agents=[sub1, sub2]` | **不转移对话控制权**，主 Agent 通过 `agent_start`/`agent_status` 工具把子 Agent 当后台工人调用 | 适合主线任务统一（如撰写一份大型研究报告或重构代码库），仅需并发派发子调查任务的场景 |
+| **模式 3：`MagenticBuilder` 账本驱动编排** | 独立 `StandardMagenticManager` + 多个专家 `Agent` / `HarnessAgent` | 由外部 Manager 维护全局 Task Ledger 与 Progress Ledger，每轮动态点名 | 适合事先无法预知固定路由规则、需多轮跨学科探索并在停滞时自动重规划（Replan）的开放式难题 |
+
+---
+
+### 8.5 生产级混合编排实战：`HandoffBuilder` 分诊路由 + `HarnessAgent` 深度审计（适配 Foundry Hosted Agent）
+
+在本仓库 [`travel-concierge-af/src/agent-framework-agent-with-local-tools-responses/main.py`](./travel-concierge-af/src/agent-framework-agent-with-local-tools-responses/main.py) 中，我们实现了**“1 个前台分诊 `triage_agent` + 2 个轻量领域专家 (`domestic_specialist`, `overseas_specialist`) + 1 个重装 `HarnessAgent` 审计专家 (`audit_specialist`)”**的混合架构，并需要注意以下 4 项关键工程细节：
+
+1. **所有参与 `HandoffBuilder` 的普通 `Agent` 必须设置 `require_per_service_call_history_persistence=True`**（`create_harness_agent` 已默认开启该标志），因为 `HandoffAgentExecutor` 内部注入了 `_AutoHandoffMiddleware` 短路拦截移交工具调用。
+2. **`HarnessAgent` 作为 Handoff 后端专家时，应配置 `mode_provider=AgentModeProvider(default_mode="execute")`**：因为 `AgentModeProvider` 默认初始为 `plan` 模式（会向用户反问并等待批准才执行），显式设为 `execute` 可确保分诊移交后在单轮内自主完成 `todos_add` ➔ 业务工具核算 ➔ `file_memory_write` 归档 ➔ `todos_complete` 核销的完整闭环。
+3. **调高 `max_iterations`**：`HarnessAgent` 单轮会连续调用 `todos_add`、领域工具、`file_memory_write` 与 `todos_complete`（通常 4~6 次工具调用），需将 `client.function_invocation_configuration["max_iterations"]` 设为 `12` 左右。
+4. **使用无状态每轮工作流适配器 `HandoffTriageAgent` 对接 `ResponsesHostServer`**：`ResponsesHostServer` 在 `"agent_server"` 模式下每轮会自动拉取完整会话历史并拼接传入 `agent.run([*history, *input_messages])`。每轮构建轻量 `HandoffBuilder` 工作流实例可完美兼容跨专家多轮切换与并发安全。
+
+```python
+from pathlib import Path
+from agent_framework import (
+    Agent,
+    AgentModeProvider,
+    FileSystemAgentFileStore,
+    Message,
+    create_harness_agent,
+)
+from agent_framework.orchestrations import HandoffBuilder
+
+HARNESS_BASE_DIR = Path("/tmp/travel_concierge_harness")
+
+def create_audit_harness_specialist(client, policy_provider) -> Agent:
+    """将财务报销合规审计专家构建为全功能 HarnessAgent。"""
+    return create_harness_agent(
+        client=client,
+        name="audit_specialist",
+        description="负责差旅报销单合规性审核、超标项核查、审计归档及三级审批矩阵判定的财务合规审计专家（HarnessAgent）。",
+        harness_instructions=(
+            "收到报销单审核任务后，请在单轮内自主完成以下闭环：\n"
+            "1. 调用 `todos_add` 拆解本次审计待办步骤；\n"
+            "2. 调用 `evaluate_reimbursement_claim` 执行确定性合规计算；\n"
+            "3. 调用 `file_memory_write` 将审计结论写入 `audit_summary.md`；\n"
+            "4. 调用 `todos_complete` 将待办标记完成，随后输出最终审计报告。"
+        ),
+        agent_instructions="你是 Contoso 【财务报销合规审计专家（audit_specialist · HarnessAgent）】。",
+        tools=[calculate_travel_allowance, evaluate_reimbursement_claim],
+        max_context_window_tokens=128_000,
+        max_output_tokens=16_384,
+        mode_provider=AgentModeProvider(default_mode="execute"),
+        file_memory_store=FileSystemAgentFileStore(HARNESS_BASE_DIR / "audit_memory"),
+        file_access_store=FileSystemAgentFileStore(HARNESS_BASE_DIR / "audit_workspace"),
+        file_access_session_scoped=True,
+        file_access_disable_readonly_tool_approval=True,
+        file_access_disable_write_tool_approval=True,
+        disable_web_search=True,
+        context_providers=[policy_provider],
+        middleware=[tool_audit_middleware],
+        default_options={"store": False},
+    )
+
+def build_travel_handoff_workflow(client):
+    triage_agent, domestic_specialist, overseas_specialist, audit_specialist = (
+        create_handoff_participants(client)
+    )
+    return (
+        HandoffBuilder(
+            name="contoso_travel_handoff_workflow",
+            participants=[triage_agent, domestic_specialist, overseas_specialist, audit_specialist],
+            termination_condition=lambda conv: bool(
+                conv and conv[-1].role == "assistant" and conv[-1].author_name in {
+                    "domestic_specialist", "overseas_specialist", "audit_specialist"
+                }
+            ),
+        )
+        .with_start_agent(triage_agent)
+        .add_handoff(triage_agent, [domestic_specialist, overseas_specialist, audit_specialist])
+        .add_handoff(domestic_specialist, [audit_specialist, overseas_specialist])
+        .add_handoff(overseas_specialist, [audit_specialist, domestic_specialist])
+        .add_handoff(audit_specialist, [domestic_specialist, overseas_specialist])
+        .enable_return_to_previous(False)
+        .build()
+    )
 ```
 
 ---
@@ -1697,6 +1846,8 @@ if __name__ == "__main__":
 | 10 | **废弃 API 迁移** | 使用 `MemoryContextProvider` / `MemoryFileStore` 出现弃用告警 | 这些实验性类将于 2026 年 12 月 31 日后移除。新项目请统一使用 `FileMemoryProvider` + `FileSystemAgentFileStore` |
 | 11 | **生产遥测隐私合规** | Application Insights 日志中出现了用户明文身份证号或报销隐私 | 生产环境调用 `enable_instrumentation(enable_sensitive_data=False)`，并确保环境变量 `ENABLE_SENSITIVE_DATA=false` |
 | 12 | **Azure 生产身份认证** | 生产容器使用 `DefaultAzureCredential` 偶发认证延迟或探测失败 | 本地开发使用 `AzureCliCredential()`，生产环境显式使用 `ManagedIdentityCredential(client_id=...)` 避免凭据链逐级探测开销 |
+| 13 | **Handoff 持久化标志校验** | `HandoffBuilder` 构建时抛 `ValueError: Agent ... must enable require_per_service_call_history_persistence` | `HandoffAgentExecutor` 会向参与 Agent 注入函数级 `_AutoHandoffMiddleware`，要求所有参与的普通 `Agent(...)` 显式传入 `require_per_service_call_history_persistence=True`（`create_harness_agent` 已默认开启） |
+| 14 | **Harness 节点停留在 Plan 反问** | `HandoffBuilder` 移交给 `HarnessAgent` 后，专家只输出待办计划并等待用户审批，未直接执行业务工具 | `AgentModeProvider` 默认初始为 `"plan"` 模式。若希望 `HarnessAgent` 被分诊唤醒后单轮自主跑完闭环，需传入 `mode_provider=AgentModeProvider(default_mode="execute")` 并将 `max_iterations` 调高至 `10~12` |
 
 ---
 

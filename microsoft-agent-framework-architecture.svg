@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 920" width="1280" height="920" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="50%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-2%" y="-4%" width="104%" height="112%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="920" fill="url(#bgGrad)"/>
+
+  <!-- Header Banner -->
+  <rect x="40" y="24" width="1200" height="72" rx="12" fill="url(#headerGrad)" filter="url(#cardShadow)"/>
+  <text x="640" y="55" fill="#ffffff" font-size="24" font-weight="700" text-anchor="middle">Microsoft Agent Framework 全栈分层架构图</text>
+  <text x="640" y="80" fill="#dbeafe" font-size="13" text-anchor="middle">Semantic Kernel + AutoGen 下一代统一引擎 | Python · .NET · Go | Microsoft Foundry 原生集成</text>
+
+  <!-- Layer 1: Hosting & Protocol Layer -->
+  <rect x="40" y="114" width="1200" height="118" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <rect x="40" y="114" width="1200" height="30" rx="10" fill="#0369a1"/>
+  <text x="60" y="134" fill="#ffffff" font-size="14" font-weight="700">1. 托管与协议接入层（Hosting &amp; Interoperability Protocols）</text>
+
+  <g transform="translate(60, 154)">
+    <rect x="0" y="0" width="216" height="64" rx="8" fill="#0f172a" stroke="#38bdf8"/>
+    <text x="108" y="25" fill="#7dd3fc" font-size="13" font-weight="700" text-anchor="middle">Foundry Hosted Agent</text>
+    <text x="108" y="46" fill="#cbd5e1" font-size="11" text-anchor="middle">ResponsesHostServer (v2.0.0)</text>
+
+    <rect x="236" y="0" width="216" height="64" rx="8" fill="#0f172a" stroke="#38bdf8"/>
+    <text x="344" y="25" fill="#7dd3fc" font-size="13" font-weight="700" text-anchor="middle">DevUI 开发者调试台</text>
+    <text x="344" y="46" fill="#cbd5e1" font-size="11" text-anchor="middle">agent-framework-devui 可视化</text>
+
+    <rect x="472" y="0" width="216" height="64" rx="8" fill="#0f172a" stroke="#38bdf8"/>
+    <text x="580" y="25" fill="#7dd3fc" font-size="13" font-weight="700" text-anchor="middle">AG-UI 前端交互协议</text>
+    <text x="580" y="46" fill="#cbd5e1" font-size="11" text-anchor="middle">SSE 流式事件 · 共享状态同步</text>
+
+    <rect x="708" y="0" width="216" height="64" rx="8" fill="#0f172a" stroke="#38bdf8"/>
+    <text x="816" y="25" fill="#7dd3fc" font-size="13" font-weight="700" text-anchor="middle">A2A 跨智能体互操作</text>
+    <text x="816" y="46" fill="#cbd5e1" font-size="11" text-anchor="middle">Agent Card · 跨组织/跨语言联邦</text>
+
+    <rect x="944" y="0" width="216" height="64" rx="8" fill="#0f172a" stroke="#38bdf8"/>
+    <text x="1052" y="25" fill="#7dd3fc" font-size="13" font-weight="700" text-anchor="middle">Azure Functions / Durable</text>
+    <text x="1052" y="46" fill="#cbd5e1" font-size="11" text-anchor="middle">Serverless 分布式持久化宿主</text>
+  </g>
+
+  <!-- Layer 2: Workflows & Multi-Agent Orchestration -->
+  <rect x="40" y="248" width="1200" height="156" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <rect x="40" y="248" width="1200" height="30" rx="10" fill="#6b21a8"/>
+  <text x="60" y="268" fill="#ffffff" font-size="14" font-weight="700">2. 工作流与多智能体编排层（Graph Workflows &amp; Multi-Agent Orchestrations）</text>
+
+  <!-- Left sub-box: Graph Workflows -->
+  <rect x="60" y="288" width="560" height="102" rx="8" fill="#0f172a" stroke="#c084fc"/>
+  <text x="80" y="310" fill="#d8b4fe" font-size="13" font-weight="700">确定性图工作流引擎（agent_framework.Workflows）</text>
+  <rect x="80" y="322" width="165" height="54" rx="6" fill="#1e1b4b" stroke="#818cf8"/>
+  <text x="162" y="344" fill="#e0e7ff" font-size="12" font-weight="600" text-anchor="middle">@workflow 函数式</text>
+  <text x="162" y="363" fill="#a5b4fc" font-size="11" text-anchor="middle">原生 Python 循环/条件</text>
+
+  <rect x="258" y="322" width="165" height="54" rx="6" fill="#1e1b4b" stroke="#818cf8"/>
+  <text x="340" y="344" fill="#e0e7ff" font-size="12" font-weight="600" text-anchor="middle">WorkflowBuilder 图构建</text>
+  <text x="340" y="363" fill="#a5b4fc" font-size="11" text-anchor="middle">@executor · Fan-Out/In</text>
+
+  <rect x="436" y="322" width="165" height="54" rx="6" fill="#1e1b4b" stroke="#818cf8"/>
+  <text x="518" y="344" fill="#e0e7ff" font-size="12" font-weight="600" text-anchor="middle">Checkpointing &amp; YAML</text>
+  <text x="518" y="363" fill="#a5b4fc" font-size="11" text-anchor="middle">断点续跑 · 声明式编排</text>
+
+  <!-- Right sub-box: Multi-Agent Orchestrations -->
+  <rect x="640" y="288" width="580" height="102" rx="8" fill="#0f172a" stroke="#c084fc"/>
+  <text x="660" y="310" fill="#d8b4fe" font-size="13" font-weight="700">5 大内置多 Agent 协作编排（agent-framework-orchestrations）</text>
+  <g transform="translate(656, 322)">
+    <rect x="0" y="0" width="102" height="54" rx="6" fill="#2e1065" stroke="#a855f7"/>
+    <text x="51" y="24" fill="#f3e8ff" font-size="11" font-weight="700" text-anchor="middle">Sequential</text>
+    <text x="51" y="42" fill="#d8b4fe" font-size="10" text-anchor="middle">顺序流水线</text>
+
+    <rect x="111" y="0" width="102" height="54" rx="6" fill="#2e1065" stroke="#a855f7"/>
+    <text x="162" y="24" fill="#f3e8ff" font-size="11" font-weight="700" text-anchor="middle">Concurrent</text>
+    <text x="162" y="42" fill="#d8b4fe" font-size="10" text-anchor="middle">并发扇出聚合</text>
+
+    <rect x="222" y="0" width="102" height="54" rx="6" fill="#2e1065" stroke="#a855f7"/>
+    <text x="273" y="24" fill="#f3e8ff" font-size="11" font-weight="700" text-anchor="middle">Handoff</text>
+    <text x="273" y="42" fill="#d8b4fe" font-size="10" text-anchor="middle">动态意图路由</text>
+
+    <rect x="333" y="0" width="102" height="54" rx="6" fill="#2e1065" stroke="#a855f7"/>
+    <text x="384" y="24" fill="#f3e8ff" font-size="11" font-weight="700" text-anchor="middle">GroupChat</text>
+    <text x="384" y="42" fill="#d8b4fe" font-size="10" text-anchor="middle">群聊主席调度</text>
+
+    <rect x="444" y="0" width="104" height="54" rx="6" fill="#2e1065" stroke="#a855f7"/>
+    <text x="496" y="24" fill="#f3e8ff" font-size="11" font-weight="700" text-anchor="middle">Magentic</text>
+    <text x="496" y="42" fill="#d8b4fe" font-size="10" text-anchor="middle">动态规划账本</text>
+  </g>
+
+  <!-- Layer 3: Agent Core Runtime & Middleware Pipeline -->
+  <rect x="40" y="420" width="1200" height="162" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <rect x="40" y="420" width="1200" height="30" rx="10" fill="#047857"/>
+  <text x="60" y="440" fill="#ffffff" font-size="14" font-weight="700">3. 智能体运行时核心与三层洋葱中间件层（Agent Runtime, Harness &amp; Middleware Pipeline）</text>
+
+  <!-- Agent Core -->
+  <rect x="60" y="462" width="560" height="106" rx="8" fill="#0f172a" stroke="#34d399"/>
+  <text x="80" y="484" fill="#6ee7b7" font-size="13" font-weight="700">Agent 执行核心（SupportsAgentRun / Agent / RawAgent）</text>
+  <rect x="80" y="496" width="168" height="58" rx="6" fill="#064e3b" stroke="#10b981"/>
+  <text x="164" y="518" fill="#ecfdf5" font-size="12" font-weight="600" text-anchor="middle">run() &amp; stream=True</text>
+  <text x="164" y="538" fill="#a7f3d0" font-size="11" text-anchor="middle">AgentResponse / Updates</text>
+
+  <rect x="258" y="496" width="168" height="58" rx="6" fill="#064e3b" stroke="#10b981"/>
+  <text x="342" y="518" fill="#ecfdf5" font-size="12" font-weight="600" text-anchor="middle">Structured Output</text>
+  <text x="342" y="538" fill="#a7f3d0" font-size="11" text-anchor="middle">Pydantic response_format</text>
+
+  <rect x="436" y="496" width="168" height="58" rx="6" fill="#064e3b" stroke="#10b981"/>
+  <text x="520" y="518" fill="#ecfdf5" font-size="12" font-weight="600" text-anchor="middle">Agent Harness</text>
+  <text x="520" y="538" fill="#a7f3d0" font-size="11" text-anchor="middle">AgentLoop · Workman</text>
+
+  <!-- Middleware Pipeline -->
+  <rect x="640" y="462" width="580" height="106" rx="8" fill="#0f172a" stroke="#34d399"/>
+  <text x="660" y="484" fill="#6ee7b7" font-size="13" font-weight="700">三层洋葱模型中间件（Middleware Pipeline &amp; FIDES 信息流控制）</text>
+  <rect x="660" y="496" width="174" height="58" rx="6" fill="#064e3b" stroke="#10b981"/>
+  <text x="747" y="518" fill="#ecfdf5" font-size="12" font-weight="600" text-anchor="middle">@agent_middleware</text>
+  <text x="747" y="538" fill="#a7f3d0" font-size="11" text-anchor="middle">合规护栏 · 意图短路拦截</text>
+
+  <rect x="844" y="496" width="174" height="58" rx="6" fill="#064e3b" stroke="#10b981"/>
+  <text x="931" y="518" fill="#ecfdf5" font-size="12" font-weight="600" text-anchor="middle">@chat_middleware</text>
+  <text x="931" y="538" fill="#a7f3d0" font-size="11" text-anchor="middle">Prompt 审计 · 模型路由</text>
+
+  <rect x="1028" y="496" width="174" height="58" rx="6" fill="#064e3b" stroke="#10b981"/>
+  <text x="1115" y="518" fill="#ecfdf5" font-size="12" font-weight="600" text-anchor="middle">@function_middleware</text>
+  <text x="1115" y="538" fill="#a7f3d0" font-size="11" text-anchor="middle">工具耗时 · FIDES 污点校验</text>
+
+  <!-- Layer 4: Tools, MCP, Sessions & Context Providers -->
+  <rect x="40" y="598" width="1200" height="150" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <rect x="40" y="598" width="1200" height="30" rx="10" fill="#b45309"/>
+  <text x="60" y="618" fill="#ffffff" font-size="14" font-weight="700">4. 工具生态、会话状态与上下文记忆层（Tools, MCP, AgentSession &amp; ContextProviders）</text>
+
+  <!-- Tools & MCP -->
+  <rect x="60" y="638" width="560" height="96" rx="8" fill="#0f172a" stroke="#fbbf24"/>
+  <text x="80" y="660" fill="#fde68a" font-size="13" font-weight="700">工具与 MCP 协议集成（Function Tools &amp; HITL）</text>
+  <rect x="80" y="670" width="168" height="52" rx="6" fill="#451a03" stroke="#f59e0b"/>
+  <text x="164" y="691" fill="#fef3c7" font-size="12" font-weight="600" text-anchor="middle">@tool 本地函数工具</text>
+  <text x="164" y="709" fill="#fde68a" font-size="10" text-anchor="middle">Pydantic Schema 自动推导</text>
+
+  <rect x="258" y="670" width="168" height="52" rx="6" fill="#451a03" stroke="#f59e0b"/>
+  <text x="342" y="691" fill="#fef3c7" font-size="12" font-weight="600" text-anchor="middle">HITL 人工审批闭环</text>
+  <text x="342" y="709" fill="#fde68a" font-size="10" text-anchor="middle">approval_mode="always_require"</text>
+
+  <rect x="436" y="670" width="168" height="52" rx="6" fill="#451a03" stroke="#f59e0b"/>
+  <text x="520" y="691" fill="#fef3c7" font-size="12" font-weight="600" text-anchor="middle">MCP &amp; Foundry Tools</text>
+  <text x="520" y="709" fill="#fde68a" font-size="10" text-anchor="middle">Stdio/HTTP MCP · Code/Search</text>
+
+  <!-- Session, Memory & Compaction -->
+  <rect x="640" y="638" width="580" height="96" rx="8" fill="#0f172a" stroke="#fbbf24"/>
+  <text x="660" y="660" fill="#fde68a" font-size="13" font-weight="700">会话管理、上下文提供器与压缩（Session, ContextProvider &amp; Compaction）</text>
+  <rect x="660" y="670" width="174" height="52" rx="6" fill="#451a03" stroke="#f59e0b"/>
+  <text x="747" y="691" fill="#fef3c7" font-size="12" font-weight="600" text-anchor="middle">AgentSession &amp; History</text>
+  <text x="747" y="709" fill="#fde68a" font-size="10" text-anchor="middle">to_dict / Redis / CosmosDB</text>
+
+  <rect x="844" y="670" width="174" height="52" rx="6" fill="#451a03" stroke="#f59e0b"/>
+  <text x="931" y="691" fill="#fef3c7" font-size="12" font-weight="600" text-anchor="middle">ContextProvider</text>
+  <text x="931" y="709" fill="#fde68a" font-size="10" text-anchor="middle">before_run / after_run 注入</text>
+
+  <rect x="1028" y="670" width="174" height="52" rx="6" fill="#451a03" stroke="#f59e0b"/>
+  <text x="1115" y="691" fill="#fef3c7" font-size="12" font-weight="600" text-anchor="middle">Compaction 压缩策略</text>
+  <text x="1115" y="709" fill="#fde68a" font-size="10" text-anchor="middle">SlidingWindow · Summarization</text>
+
+  <!-- Layer 5: Model Clients & Observability Foundation -->
+  <rect x="40" y="764" width="1200" height="132" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <rect x="40" y="764" width="1200" height="30" rx="10" fill="#334155"/>
+  <text x="60" y="784" fill="#ffffff" font-size="14" font-weight="700">5. 统一模型底座与 OpenTelemetry 可观测性层（Chat Clients &amp; Observability Foundation）</text>
+
+  <g transform="translate(60, 804)">
+    <rect x="0" y="0" width="220" height="76" rx="8" fill="#0f172a" stroke="#60a5fa"/>
+    <text x="110" y="26" fill="#93c5fd" font-size="13" font-weight="700" text-anchor="middle">FoundryChatClient</text>
+    <text x="110" y="46" fill="#cbd5e1" font-size="11" text-anchor="middle">Microsoft Foundry Models</text>
+    <text x="110" y="64" fill="#94a3b8" font-size="10" text-anchor="middle">DefaultAzureCredential (RBAC)</text>
+
+    <rect x="236" y="0" width="220" height="76" rx="8" fill="#0f172a" stroke="#60a5fa"/>
+    <text x="346" y="26" fill="#93c5fd" font-size="13" font-weight="700" text-anchor="middle">OpenAIChatClient</text>
+    <text x="346" y="46" fill="#cbd5e1" font-size="11" text-anchor="middle">OpenAI Responses / Chat API</text>
+    <text x="346" y="64" fill="#94a3b8" font-size="10" text-anchor="middle">Azure OpenAI &amp; OpenAI 直连</text>
+
+    <rect x="472" y="0" width="220" height="76" rx="8" fill="#0f172a" stroke="#60a5fa"/>
+    <text x="582" y="26" fill="#93c5fd" font-size="13" font-weight="700" text-anchor="middle">多云与本地模型适配器</text>
+    <text x="582" y="46" fill="#cbd5e1" font-size="11" text-anchor="middle">Anthropic · AWS Bedrock</text>
+    <text x="582" y="64" fill="#94a3b8" font-size="10" text-anchor="middle">Ollama 本地模型 · 自定义 Client</text>
+
+    <rect x="708" y="0" width="452" height="76" rx="8" fill="#0f172a" stroke="#38bdf8"/>
+    <text x="934" y="26" fill="#7dd3fc" font-size="13" font-weight="700" text-anchor="middle">OpenTelemetry GenAI 原生可观测性（configure_otel_providers）</text>
+    <text x="934" y="46" fill="#cbd5e1" font-size="11" text-anchor="middle">Traces (invoke_agent / chat / execute_tool) · Metrics (Token / Latency) · Logs</text>
+    <text x="934" y="64" fill="#94a3b8" font-size="10" text-anchor="middle">Azure Monitor · Application Insights · Foundry Tracing · Aspire Dashboard</text>
+  </g>
+</svg>

@@ -26,7 +26,13 @@ from agent_framework import (
 from pydantic import BaseModel, Field
 from typing_extensions import Never
 
-from main import create_foundry_client, create_travel_concierge_agent
+from main import (
+    build_travel_handoff_workflow,
+    create_audit_harness_specialist,
+    create_foundry_client,
+    create_hosted_handoff_agent,
+    create_travel_concierge_agent,
+)
 
 
 class ReimbursementAuditReport(BaseModel):
@@ -156,6 +162,42 @@ async def run_showcase() -> None:
     events = await wf.run("上海 4 天差旅报销单（含总监特批）")
     for output in events.get_outputs():
         print(output)
+
+    print("\n" + "=" * 76)
+    print("7. [HandoffBuilder + HarnessAgent] Triage -> 境内专家 / 海外专家 / 财务审计 HarnessAgent")
+    print("=" * 76)
+    shared_client = create_foundry_client()
+    audit_harness_demo = create_audit_harness_specialist(shared_client)
+    print(
+        "[audit_specialist Harness 组件]:",
+        [type(p).__name__ for p in audit_harness_demo.context_providers],
+    )
+    test_queries = [
+        ("场景 A（境内差旅路由）", "我下周去上海出差 3 天（无特批），住宿和餐饮最高能报销多少人民币？"),
+        ("场景 B（海外差旅路由）", "我将去东京（Tokyo）出差 4 天，飞行时间 3.5 小时，请计算美元住宿与餐饮总额度并说明机票舱位标准。"),
+        ("场景 C（财务报销审计 HarnessAgent 路由）", "请审核报销单：杭州出差 3 天，无特批，申报餐饮 160 元/天、住宿 480 元/晚，出差结束后第 35 天提交，是否合规？需谁审批？"),
+    ]
+    for label, query in test_queries:
+        print(f"\n--- {label}: {query} ---")
+        handoff_wf = build_travel_handoff_workflow(shared_client)
+        chunks: list[str] = []
+        specialist_name: str | None = None
+        async for event in handoff_wf.run(query, stream=True):
+            if event.type == "handoff_sent":
+                print(f"🔀 [Handoff 路由移交] {event.data.source} --> {event.data.target}")
+            elif event.type == "output" and getattr(event.data, "text", None):
+                specialist_name = getattr(event.data, "author_name", None) or specialist_name
+                chunks.append(event.data.text)
+        print(f"[{specialist_name} 回复摘要]: {''.join(chunks)[:260]}...")
+
+    print("\n" + "=" * 76)
+    print("8. [HandoffTriageAgent 托管入口] 验证 ResponsesHostServer 多轮分诊与合规拦截")
+    print("=" * 76)
+    hosted_multi_agent = create_hosted_handoff_agent()
+    hosted_resp = await hosted_multi_agent.run(
+        "我去西雅图（Seattle）出差 3 天，请帮我测算最高住宿与餐饮美元预算。"
+    )
+    print(hosted_resp.text[:300] + "...")
 
 
 if __name__ == "__main__":
