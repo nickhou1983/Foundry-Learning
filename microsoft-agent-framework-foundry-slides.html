@@ -32,26 +32,25 @@ body {
     background: var(--stage-bg, #000);
 }
 
-/* 3. Fixed 16:9 design canvas.
-   JavaScript sets transform: translate(...) scale(...). */
+/* 3. Adaptive 1:1 stage on desktop/laptop (>=1024px) for crisp native text;
+   scaled 16:9 stage on small mobile viewports (<1024px). */
 .deck-stage {
     position: absolute;
     left: 0;
     top: 0;
-    width: 1920px;
-    height: 1080px;
+    width: 100vw;
+    height: 100vh;
     overflow: hidden;
     transform-origin: 0 0;
     background: var(--slide-bg, #fff);
 }
 
-/* 4. Slides stack inside the fixed stage.
-   Content must be laid out at 1920×1080, not reflowed per device. */
+/* 4. Slides stack inside the stage. */
 .slide {
     position: absolute;
     inset: 0;
-    width: 1920px;
-    height: 1080px;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
     display: block;
     visibility: hidden;
@@ -150,20 +149,21 @@ svg {
     --card-bg: #0E1729;
     --card-alt: #111C32;
     --code-bg: #060911;
-    --border-subtle: #1D2D49;
+    --border-subtle: #243759;
     --border-cyan: #155E75;
     --accent-cyan: #22D3EE;
     --accent-amber: #F59E0B;
     --accent-emerald: #10B981;
     --accent-rose: #F43F5E;
     --accent-violet: #A78BFA;
-    --text-primary: #F1F5F9;
-    --text-secondary: #94A3B8;
-    --text-muted: #64748B;
+    --text-primary: #F8FAFC;
+    --text-secondary: #C5D3E8;
+    --text-muted: #8FA3BE;
     --font-display: 'Syne', 'Noto Sans SC', sans-serif;
     --font-body: 'Noto Sans SC', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --font-scale: 1.06;
 }
 
 * {
@@ -177,7 +177,7 @@ svg {
     background: linear-gradient(180deg, #070B14 0%, #0B1222 100%);
     color: var(--text-primary);
     font-family: var(--font-body);
-    padding: 40px 56px 52px 56px;
+    padding: 12px 18px 46px 18px;
 }
 
 .blueprint-shell {
@@ -186,7 +186,7 @@ svg {
     border: 1px solid var(--border-cyan);
     background: var(--shell-bg);
     display: grid;
-    grid-template-rows: 58px 1fr 48px;
+    grid-template-rows: 52px 1fr 42px;
     overflow: hidden;
 }
 
@@ -194,11 +194,11 @@ svg {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 28px;
+    padding: 0 24px;
     border-bottom: 1px solid var(--border-subtle);
     background: #080D19;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(14.5px * var(--font-scale));
     color: var(--accent-cyan);
     letter-spacing: 0.04em;
 }
@@ -222,7 +222,7 @@ svg {
     background: #10233A;
     border: 1px solid var(--border-cyan);
     color: var(--accent-cyan);
-    font-size: 12px;
+    font-size: calc(13.5px * var(--font-scale));
 }
 
 .hud-pill.amber {
@@ -235,21 +235,24 @@ svg {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 28px;
+    padding: 0 24px;
     border-top: 1px solid var(--border-subtle);
     background: #080D19;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(14px * var(--font-scale));
     color: var(--text-muted);
 }
 
 /* === SECTION: SLIDE BODY LAYOUTS === */
 .slide-body {
-    padding: 32px 38px;
+    padding: 20px 26px;
     display: flex;
     flex-direction: column;
-    gap: 22px;
-    overflow: hidden;
+    gap: 16px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-cyan) transparent;
 }
 
 .slide-title-bar {
@@ -257,85 +260,80 @@ svg {
     align-items: flex-end;
     justify-content: space-between;
     border-bottom: 1px solid var(--border-subtle);
-    padding-bottom: 16px;
+    padding-bottom: 12px;
+    gap: 20px;
 }
 
 .kicker {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(14.5px * var(--font-scale));
     color: var(--accent-amber);
     letter-spacing: 0.06em;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 
 .slide-h2 {
-    font-size: 34px;
+    font-size: calc(37px * var(--font-scale));
     font-weight: 800;
     line-height: 1.2;
     color: var(--text-primary);
 }
 
 .slide-subtitle {
-    font-size: 16px;
+    font-size: calc(18px * var(--font-scale));
     color: var(--text-secondary);
-    max-width: 680px;
+    max-width: 720px;
     text-align: right;
-    line-height: 1.45;
+    line-height: 1.48;
 }
 
 /* === SECTION: GRID & CARD SYSTEMS === */
 .grid-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 22px;
-    flex: 1;
-    min-height: 0;
+    gap: 18px;
+    flex: 1 0 auto;
 }
 
 .grid-2-wide-left {
     display: grid;
     grid-template-columns: 1.25fr 0.75fr;
-    gap: 22px;
-    flex: 1;
-    min-height: 0;
+    gap: 18px;
+    flex: 1 0 auto;
 }
 
 .grid-2-wide-right {
     display: grid;
     grid-template-columns: 0.82fr 1.18fr;
-    gap: 22px;
-    flex: 1;
-    min-height: 0;
+    gap: 18px;
+    flex: 1 0 auto;
 }
 
 .grid-3 {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-    flex: 1;
-    min-height: 0;
+    gap: 18px;
+    flex: 1 0 auto;
 }
 
 .grid-4 {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 18px;
-    flex: 1;
-    min-height: 0;
+    gap: 16px;
+    flex: 1 0 auto;
 }
 
 .grid-5 {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 16px;
-    flex: 1;
-    min-height: 0;
+    gap: 14px;
+    flex: 1 0 auto;
 }
 
 .bp-card {
     background: var(--card-bg);
     border: 1px solid var(--border-subtle);
-    padding: 20px 22px;
+    padding: 18px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -376,7 +374,7 @@ svg {
 
 .card-tag {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(14px * var(--font-scale));
     color: var(--accent-cyan);
     display: flex;
     justify-content: space-between;
@@ -389,15 +387,15 @@ svg {
 .card-tag.violet { color: var(--accent-violet); }
 
 .card-title {
-    font-size: 20px;
+    font-size: calc(22px * var(--font-scale));
     font-weight: 700;
     color: var(--text-primary);
-    line-height: 1.3;
+    line-height: 1.32;
 }
 
 .card-text {
-    font-size: 15px;
-    line-height: 1.55;
+    font-size: calc(17.5px * var(--font-scale));
+    line-height: 1.58;
     color: var(--text-secondary);
 }
 
@@ -406,13 +404,13 @@ svg {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    font-size: 15px;
-    line-height: 1.5;
+    font-size: calc(17.5px * var(--font-scale));
+    line-height: 1.55;
     color: var(--text-secondary);
 }
 
 .bp-list li {
-    padding-left: 16px;
+    padding-left: 18px;
     position: relative;
 }
 
@@ -436,7 +434,7 @@ svg {
 .bp-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14.5px;
+    font-size: calc(16.5px * var(--font-scale));
     background: var(--card-bg);
     border: 1px solid var(--border-subtle);
 }
@@ -445,7 +443,7 @@ svg {
     background: #122038;
     color: var(--accent-cyan);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(15px * var(--font-scale));
     font-weight: 600;
     text-align: left;
     padding: 11px 16px;
@@ -458,7 +456,7 @@ svg {
     border-bottom: 1px solid var(--border-subtle);
     border-right: 1px solid var(--border-subtle);
     color: var(--text-secondary);
-    line-height: 1.45;
+    line-height: 1.5;
     vertical-align: top;
 }
 
@@ -475,14 +473,14 @@ svg {
     border: 1px solid var(--border-subtle);
     padding: 16px 20px;
     font-family: var(--font-mono);
-    font-size: 13.5px;
-    line-height: 1.52;
-    color: #E2E8F0;
+    font-size: calc(15.5px * var(--font-scale));
+    line-height: 1.55;
+    color: #F1F5F9;
     white-space: pre;
-    overflow: hidden;
+    overflow: auto;
 }
 
-.code-panel .cm { color: #64748B; }
+.code-panel .cm { color: #8FA3BE; }
 .code-panel .kw { color: #22D3EE; font-weight: 600; }
 .code-panel .fn { color: #F59E0B; }
 .code-panel .st { color: #10B981; }
@@ -490,7 +488,7 @@ svg {
 
 .inline-code {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(15px * var(--font-scale));
     padding: 2px 6px;
     background: #080E1A;
     border: 1px solid var(--border-subtle);
@@ -505,12 +503,12 @@ svg {
     display: flex;
     flex-direction: column;
     gap: 11px;
-    flex: 1;
+    flex: 1 0 auto;
 }
 
 .layer-band {
     display: grid;
-    grid-template-columns: 230px 1fr;
+    grid-template-columns: 245px 1fr;
     border: 1px solid var(--border-subtle);
     background: var(--card-bg);
     align-items: center;
@@ -525,12 +523,12 @@ svg {
 
 .layer-band-id {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(14px * var(--font-scale));
     color: var(--accent-cyan);
 }
 
 .layer-band-name {
-    font-size: 17px;
+    font-size: calc(19.5px * var(--font-scale));
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -544,20 +542,95 @@ svg {
 .layer-chip {
     background: #080E1A;
     border: 1px solid var(--border-subtle);
-    padding: 9px 12px;
+    padding: 10px 12px;
 }
 
 .layer-chip-title {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(15px * var(--font-scale));
     font-weight: 600;
     color: var(--text-primary);
-    margin-bottom: 3px;
+    margin-bottom: 4px;
 }
 
 .layer-chip-sub {
-    font-size: 12.5px;
+    font-size: calc(14.5px * var(--font-scale));
     color: var(--text-secondary);
+}
+
+/* === SECTION: NATIVE READING MODE (FLOW LAYOUT) === */
+body.reading-mode,
+html:has(body.reading-mode) {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    height: auto !important;
+}
+
+body.reading-mode .deck-viewport {
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    padding: 20px 24px 96px 24px;
+}
+
+body.reading-mode .deck-stage {
+    position: static !important;
+    width: min(1620px, 100%) !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    transform: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 32px !important;
+    background: transparent !important;
+    overflow: visible !important;
+}
+
+body.reading-mode .slide {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 720px;
+    padding: 0 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    overflow: visible !important;
+    scroll-margin-top: 20px;
+}
+
+body.reading-mode .blueprint-shell {
+    height: auto !important;
+    grid-template-rows: 52px auto 42px !important;
+    overflow: visible !important;
+}
+
+body.reading-mode .slide-body {
+    overflow: visible !important;
+    padding: 28px 34px !important;
+}
+
+body.reading-mode .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+}
+
+@media (max-width: 1200px) {
+    body.reading-mode .grid-2,
+    body.reading-mode .grid-2-wide-left,
+    body.reading-mode .grid-2-wide-right,
+    body.reading-mode .grid-3,
+    body.reading-mode .grid-4,
+    body.reading-mode .grid-5 {
+        grid-template-columns: 1fr !important;
+    }
+    body.reading-mode .layer-band {
+        grid-template-columns: 1fr !important;
+    }
+    body.reading-mode .layer-chips {
+        grid-template-columns: 1fr 1fr !important;
+    }
 }
 
 /* === SECTION: REVEAL ANIMATIONS === */
@@ -679,20 +752,20 @@ body.editing [contenteditable="true"] {
                     <div>SLIDE 01 / 22</div>
                 </div>
 
-                <div style="display:grid; grid-template-rows:1fr 235px; height:100%;">
+                <div style="display:grid; grid-template-rows:1fr auto; height:100%; overflow-y:auto;">
                     <div style="display:grid; grid-template-columns:1.22fr 0.78fr; border-bottom:1px solid var(--border-subtle);">
-                        <div class="reveal d1" style="padding:46px 52px; border-right:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="reveal d1" style="padding:36px 44px; border-right:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div class="kicker">// ENTERPRISE MULTI-AGENT &amp; CLOUD PLATFORM CURRICULUM</div>
-                                <h1 style="font-size:60px; font-weight:900; line-height:1.15; margin:14px 0 20px 0;">
-                                    <span style="font-family:var(--font-display); font-size:64px; display:block; color:#FFFFFF;">Microsoft Agent Framework</span>
+                                <h1 style="font-size:calc(52px * var(--font-scale)); font-weight:900; line-height:1.15; margin:12px 0 18px 0;">
+                                    <span style="font-family:var(--font-display); font-size:calc(56px * var(--font-scale)); display:block; color:#FFFFFF;">Microsoft Agent Framework</span>
                                     与 Microsoft Foundry 深度架构教程
                                 </h1>
-                                <p style="font-size:20px; line-height:1.6; color:var(--text-secondary); max-width:960px;">
+                                <p style="font-size:calc(20px * var(--font-scale)); line-height:1.62; color:var(--text-secondary); max-width:960px;">
                                     全面拆解微软新一代开源智能体开发框架（Semantic Kernel + AutoGen 官方统一继任者）与 Microsoft Foundry 云端平台：从底层工具、会话、三层护栏中间件，到长程自主 HarnessAgent、五大编排拓扑及云端生产交付闭环。
                                 </p>
                             </div>
-                            <div style="display:flex; gap:12px; font-family:var(--font-mono); font-size:13px;">
+                            <div style="display:flex; flex-wrap:wrap; gap:10px; font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); margin-top:16px;">
                                 <span class="hud-pill amber">HandoffBuilder × HarnessAgent</span>
                                 <span class="hud-pill">Prompt / Hosted / Copilot Harness / Voice</span>
                                 <span class="hud-pill">Foundry IQ &amp; Agent 365</span>
@@ -700,8 +773,8 @@ body.editing [contenteditable="true"] {
                             </div>
                         </div>
 
-                        <div class="reveal d2" style="padding:36px 38px; background:#080D19; display:flex; flex-direction:column; justify-content:space-between;">
-                            <div style="font-family:var(--font-mono); font-size:13px; color:var(--text-secondary);">
+                        <div class="reveal d2" style="padding:28px 32px; background:#080D19; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+                            <div style="font-family:var(--font-mono); font-size:calc(14.5px * var(--font-scale)); color:var(--text-secondary);">
                                 LIVE REFERENCE TOPOLOGY // <span class="inline-code">travel-concierge-af</span>
                             </div>
                             <div class="bp-card cyan-left">
@@ -723,32 +796,32 @@ body.editing [contenteditable="true"] {
                     </div>
 
                     <div class="reveal d3" style="display:grid; grid-template-columns:repeat(4, 1fr);">
-                        <div style="padding:22px 28px; border-right:1px solid var(--border-subtle);">
-                            <div style="font-family:var(--font-mono); font-size:13px; color:var(--accent-cyan); margin-bottom:6px;">PART 01 // SDK CORE (SLIDES 02–08)</div>
-                            <div style="font-size:20px; font-weight:700; margin-bottom:6px;">Agent Framework 核心底座</div>
-                            <div style="font-size:14.5px; color:var(--text-secondary); line-height:1.5;">演进定位、五层架构、ChatClient、@tool 与 HITL 审批、AgentSession、Compaction、Middleware 与 FIDES。</div>
+                        <div style="padding:20px 24px; border-right:1px solid var(--border-subtle);">
+                            <div style="font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); color:var(--accent-cyan); margin-bottom:6px;">PART 01 // SDK CORE (SLIDES 02–08)</div>
+                            <div style="font-size:calc(21px * var(--font-scale)); font-weight:700; margin-bottom:6px;">Agent Framework 核心底座</div>
+                            <div style="font-size:calc(16.5px * var(--font-scale)); color:var(--text-secondary); line-height:1.55;">演进定位、五层架构、ChatClient、@tool 与 HITL 审批、AgentSession、Compaction、Middleware 与 FIDES。</div>
                         </div>
-                        <div style="padding:22px 28px; border-right:1px solid var(--border-subtle);">
-                            <div style="font-family:var(--font-mono); font-size:13px; color:var(--accent-amber); margin-bottom:6px;">PART 02 // HARNESS &amp; WORKFLOW (SLIDES 09–13)</div>
-                            <div style="font-size:20px; font-weight:700; margin-bottom:6px;">HarnessAgent 与多智能体编排</div>
-                            <div style="font-size:14.5px; color:var(--text-secondary); line-height:1.5;">内置 Harness 五层能力栈、三种 Harness 辨析、Pregel 图引擎、5 大编排器及纵向×横向正交混合架构。</div>
+                        <div style="padding:20px 24px; border-right:1px solid var(--border-subtle);">
+                            <div style="font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); color:var(--accent-amber); margin-bottom:6px;">PART 02 // HARNESS &amp; WORKFLOW (SLIDES 09–13)</div>
+                            <div style="font-size:calc(21px * var(--font-scale)); font-weight:700; margin-bottom:6px;">HarnessAgent 与多智能体编排</div>
+                            <div style="font-size:calc(16.5px * var(--font-scale)); color:var(--text-secondary); line-height:1.55;">内置 Harness 五层能力栈、三种 Harness 辨析、Pregel 图引擎、5 大编排器及纵向×横向正交混合架构。</div>
                         </div>
-                        <div style="padding:22px 28px; border-right:1px solid var(--border-subtle);">
-                            <div style="font-family:var(--font-mono); font-size:13px; color:var(--accent-emerald); margin-bottom:6px;">PART 03 // FOUNDRY PLATFORM (SLIDES 14–19)</div>
-                            <div style="font-size:20px; font-weight:700; margin-bottom:6px;">Microsoft Foundry 云端平台</div>
-                            <div style="font-size:14.5px; color:var(--text-secondary); line-height:1.5;">四大 Agent 形态、五层指令工程、Hosted 容器协议、Foundry IQ 检索、Eval/Optimizer 与 Agent 365。</div>
+                        <div style="padding:20px 24px; border-right:1px solid var(--border-subtle);">
+                            <div style="font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); color:var(--accent-emerald); margin-bottom:6px;">PART 03 // FOUNDRY PLATFORM (SLIDES 14–19)</div>
+                            <div style="font-size:calc(21px * var(--font-scale)); font-weight:700; margin-bottom:6px;">Microsoft Foundry 云端平台</div>
+                            <div style="font-size:calc(16.5px * var(--font-scale)); color:var(--text-secondary); line-height:1.55;">四大 Agent 形态、五层指令工程、Hosted 容器协议、Foundry IQ 检索、Eval/Optimizer 与 Agent 365。</div>
                         </div>
-                        <div style="padding:22px 28px;">
-                            <div style="font-family:var(--font-mono); font-size:13px; color:var(--accent-violet); margin-bottom:6px;">PART 04 // PRODUCTION CASE (SLIDES 20–22)</div>
-                            <div style="font-size:20px; font-weight:700; margin-bottom:6px;">端到端工程实战与排障清单</div>
-                            <div style="font-size:14.5px; color:var(--text-secondary); line-height:1.5;">travel-concierge-af 混合架构源码映射、四步自主审计云端轨迹与 14 条生产黄金 Checklist。</div>
+                        <div style="padding:20px 24px;">
+                            <div style="font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); color:var(--accent-violet); margin-bottom:6px;">PART 04 // PRODUCTION CASE (SLIDES 20–22)</div>
+                            <div style="font-size:calc(21px * var(--font-scale)); font-weight:700; margin-bottom:6px;">端到端工程实战与排障清单</div>
+                            <div style="font-size:calc(16.5px * var(--font-scale)); color:var(--text-secondary); line-height:1.55;">travel-concierge-af 混合架构源码映射、四步自主审计云端轨迹与 14 条生产黄金 Checklist。</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="hud-footer">
                     <span>REPO: nickhou1983/Foundry-Learning</span>
-                    <span>ARROW KEYS / SPACE TO NAVIGATE · PRESS 'F' FOR FULLSCREEN · 'E' FOR INLINE EDIT</span>
+                    <span>ARROW KEYS / SPACE TO NAVIGATE · 'R' READING MODE · 'A-/A+' FONT ZOOM · 'F' FULLSCREEN · 'E' EDIT</span>
                 </div>
             </div>
         </section>
@@ -2769,28 +2842,28 @@ agent = <span class="fn">create_travel_concierge_agent</span>()
                         </div>
 
                         <div style="display:flex; flex-direction:column; gap:12px;">
-                            <div style="font-family:var(--font-mono); font-size:13px; color:var(--accent-cyan);">
+                            <div style="font-family:var(--font-mono); font-size:calc(14.5px * var(--font-scale)); color:var(--accent-cyan);">
                                 REPOSITORY HANDBOOK SERIES // 本仓库全套配套手册
                             </div>
-                            <div class="bp-card cyan-left" style="padding:11px 15px;">
+                            <div class="bp-card cyan-left" style="padding:12px 16px;">
                                 <div class="card-tag"><span>HANDBOOK 01 // SDK &amp; HARNESS &amp; ORCHESTRATION</span></div>
-                                <div class="card-title" style="font-size:16.5px;">`microsoft-agent-framework-manual.zh-CN.md`</div>
-                                <div class="card-text" style="font-size:13.5px;">Agent Framework 1.26.0 架构、快速入门、HarnessAgent 与五大编排全参数手册（108KB）。</div>
+                                <div class="card-title">`microsoft-agent-framework-manual.zh-CN.md`</div>
+                                <div class="card-text">Agent Framework 1.26.0 架构、快速入门、HarnessAgent 与五大编排全参数手册（108KB）。</div>
                             </div>
-                            <div class="bp-card amber-left" style="padding:11px 15px;">
+                            <div class="bp-card amber-left" style="padding:12px 16px;">
                                 <div class="card-tag amber"><span>HANDBOOK 02 // FOUNDRY AGENTS v2</span></div>
-                                <div class="card-title" style="font-size:16.5px;">`microsoft-foundry-agent-manual.zh-CN.md`</div>
-                                <div class="card-text" style="font-size:13.5px;">Prompt Agent 与 Hosted Agent 深度工程手册 + `quickstart.zh-CN.md` 快速实验指南。</div>
+                                <div class="card-title">`microsoft-foundry-agent-manual.zh-CN.md`</div>
+                                <div class="card-text">Prompt Agent 与 Hosted Agent 深度工程手册 + `quickstart.zh-CN.md` 快速实验指南。</div>
                             </div>
-                            <div class="bp-card emerald-left" style="padding:11px 15px;">
+                            <div class="bp-card emerald-left" style="padding:12px 16px;">
                                 <div class="card-tag emerald"><span>HANDBOOK 03 // MANAGED COPILOT HARNESS</span></div>
-                                <div class="card-title" style="font-size:16.5px;">`microsoft-foundry-copilot-harness-manual.zh-CN.md`</div>
-                                <div class="card-text" style="font-size:13.5px;">Foundry 云端受管 Copilot Harness (`microsoft_copilot_preview`) 架构与实战。</div>
+                                <div class="card-title">`microsoft-foundry-copilot-harness-manual.zh-CN.md`</div>
+                                <div class="card-text">Foundry 云端受管 Copilot Harness (`microsoft_copilot_preview`) 架构与实战。</div>
                             </div>
-                            <div class="bp-card violet-top" style="padding:11px 15px;">
+                            <div class="bp-card violet-top" style="padding:12px 16px;">
                                 <div class="card-tag violet"><span>HANDBOOK 04 &amp; 05 // FOUNDRY IQ &amp; AGENT 365</span></div>
-                                <div class="card-title" style="font-size:16.5px;">`microsoft-foundry-iq-manual.zh-CN.md` &amp; `agent-365-manual`</div>
-                                <div class="card-text" style="font-size:13.5px;">Foundry IQ 智能体混合检索与 Microsoft Agent 365 企业数字员工治理指南。</div>
+                                <div class="card-title">`microsoft-foundry-iq-manual.zh-CN.md` &amp; `agent-365-manual`</div>
+                                <div class="card-text">Foundry IQ 智能体混合检索与 Microsoft Agent 365 企业数字员工治理指南。</div>
                             </div>
                         </div>
                     </div>
@@ -2812,11 +2885,15 @@ agent = <span class="fn">create_travel_concierge_agent</span>()
     <select class="slide-select" id="slideSelect" aria-label="Jump to slide"></select>
     <span id="slideCounter" style="min-width:68px; text-align:center;">01 / 22</span>
     <button class="ctrl-btn" id="nextBtn" title="下一页 (→ / Space)">NEXT ▶</button>
+    <button class="ctrl-btn" id="modeBtn" title="切换连续阅读模式 / 翻页演示模式 (快捷键: R)">📖 阅读模式 (R)</button>
+    <button class="ctrl-btn" id="fontDecBtn" title="缩小字号 (-)">A-</button>
+    <span id="fontScaleLabel" style="min-width:44px; text-align:center; color:var(--accent-cyan);">106%</span>
+    <button class="ctrl-btn" id="fontIncBtn" title="放大字号 (+)">A+</button>
     <button class="ctrl-btn" id="fullscreenBtn" title="全屏 / 退出全屏 (快捷键: F)">⛶ FULLSCREEN (F)</button>
 </nav>
 
 <script>
-/* === SECTION: FIXED 16:9 STAGE CONTROLLER & NAVIGATION === */
+/* === SECTION: ADAPTIVE 1:1 STAGE CONTROLLER, READING MODE & FONT ZOOM === */
 class SlidePresentation {
     constructor() {
         this.slides = Array.from(document.querySelectorAll('.slide'));
@@ -2825,12 +2902,19 @@ class SlidePresentation {
         this.counter = document.getElementById('slideCounter');
         this.select = document.getElementById('slideSelect');
         this.fullscreenBtn = document.getElementById('fullscreenBtn');
+        this.modeBtn = document.getElementById('modeBtn');
+        this.fontDecBtn = document.getElementById('fontDecBtn');
+        this.fontIncBtn = document.getElementById('fontIncBtn');
+        this.fontScaleLabel = document.getElementById('fontScaleLabel');
         this.wheelLocked = false;
+        this.readingMode = false;
+        this.fontScale = 1.06;
 
         this.populateSelect();
         this.setupStageScale();
         this.setupKeyboardNav();
         this.setupButtonNav();
+        this.setupReadingAndZoom();
         this.setupFullscreen();
         this.setupTouchNav();
         this.setupWheelNav();
@@ -2845,19 +2929,88 @@ class SlidePresentation {
             this.select.appendChild(opt);
         });
         this.select.addEventListener('change', (e) => {
-            this.showSlide( Number(e.target.value) );
+            this.showSlide( Number(e.target.value), true );
         });
     }
 
     setupStageScale() {
         this.scaleStage = () => {
-            const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-            const x = (window.innerWidth - 1920 * factor) / 2;
-            const y = (window.innerHeight - 1080 * factor) / 2;
-            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+            if (this.readingMode) {
+                this.stage.style.width = '';
+                this.stage.style.height = '';
+                this.stage.style.transform = 'none';
+                return;
+            }
+            if (window.innerWidth >= 1024) {
+                /* 1:1 native viewport layout on desktop/laptop — zero downscale font shrink */
+                this.stage.style.width = '100vw';
+                this.stage.style.height = '100vh';
+                this.stage.style.transform = 'none';
+            } else {
+                this.stage.style.width = '1600px';
+                this.stage.style.height = '900px';
+                const factor = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+                const x = (window.innerWidth - 1600 * factor) / 2;
+                const y = (window.innerHeight - 900 * factor) / 2;
+                this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+            }
         };
         this.scaleStage();
         window.addEventListener('resize', this.scaleStage);
+    }
+
+    setupReadingAndZoom() {
+        this.updateFontScale = (delta) => {
+            this.fontScale = Math.max(0.86, Math.min(1.45, Math.round((this.fontScale + delta) * 100) / 100));
+            document.documentElement.style.setProperty('--font-scale', String(this.fontScale));
+            if (this.fontScaleLabel) {
+                this.fontScaleLabel.textContent = `${Math.round(this.fontScale * 100)}%`;
+            }
+        };
+        if (this.fontDecBtn) {
+            this.fontDecBtn.addEventListener('click', () => this.updateFontScale(-0.08));
+        }
+        if (this.fontIncBtn) {
+            this.fontIncBtn.addEventListener('click', () => this.updateFontScale(0.08));
+        }
+        if (this.modeBtn) {
+            this.modeBtn.addEventListener('click', () => this.toggleReadingMode());
+        }
+        window.addEventListener('scroll', () => {
+            if (!this.readingMode) return;
+            const mid = window.innerHeight * 0.35;
+            let bestIdx = this.currentSlide;
+            this.slides.forEach((slide, idx) => {
+                const rect = slide.getBoundingClientRect();
+                if (rect.top <= mid && rect.bottom >= 100) {
+                    bestIdx = idx;
+                }
+            });
+            if (bestIdx !== this.currentSlide) {
+                this.currentSlide = bestIdx;
+                const pad = (n) => String(n).padStart(2, '0');
+                this.counter.textContent = `${pad(this.currentSlide + 1)} / ${pad(this.slides.length)}`;
+                this.select.value = String(this.currentSlide);
+            }
+        }, { passive: true });
+    }
+
+    toggleReadingMode() {
+        this.readingMode = !this.readingMode;
+        document.body.classList.toggle('reading-mode', this.readingMode);
+        if (this.modeBtn) {
+            this.modeBtn.classList.toggle('active', this.readingMode);
+            this.modeBtn.textContent = this.readingMode ? '🖥 演示模式 (R)' : '📖 阅读模式 (R)';
+        }
+        this.scaleStage();
+        if (this.readingMode) {
+            setTimeout(() => {
+                this.slides[this.currentSlide]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 60);
+        } else {
+            window.scrollTo(0, 0);
+            this.showSlide(this.currentSlide);
+        }
     }
 
     setupKeyboardNav() {
@@ -2868,31 +3021,40 @@ class SlidePresentation {
             if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
                 return;
             }
-            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+            if (!this.readingMode && (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown')) {
                 e.preventDefault();
-                this.showSlide(this.currentSlide + 1);
-            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                this.showSlide(this.currentSlide + 1, true);
+            } else if (!this.readingMode && (e.key === 'ArrowLeft' || e.key === 'PageUp')) {
                 e.preventDefault();
-                this.showSlide(this.currentSlide - 1);
+                this.showSlide(this.currentSlide - 1, true);
             } else if (e.key === 'Home') {
                 e.preventDefault();
-                this.showSlide(0);
+                this.showSlide(0, true);
             } else if (e.key === 'End') {
                 e.preventDefault();
-                this.showSlide(this.slides.length - 1);
+                this.showSlide(this.slides.length - 1, true);
             } else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
                 e.preventDefault();
                 this.toggleFullscreen();
+            } else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                this.toggleReadingMode();
+            } else if ((e.key === '=' || e.key === '+') && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                this.updateFontScale(0.08);
+            } else if ((e.key === '-' || e.key === '_') && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                this.updateFontScale(-0.08);
             }
         });
     }
 
     setupButtonNav() {
         document.getElementById('prevBtn').addEventListener('click', () => {
-            this.showSlide(this.currentSlide - 1);
+            this.showSlide(this.currentSlide - 1, true);
         });
         document.getElementById('nextBtn').addEventListener('click', () => {
-            this.showSlide(this.currentSlide + 1);
+            this.showSlide(this.currentSlide + 1, true);
         });
     }
 
@@ -2938,23 +3100,34 @@ class SlidePresentation {
             startX = e.changedTouches[0].screenX;
         }, { passive: true });
         window.addEventListener('touchend', (e) => {
+            if (this.readingMode) return;
             const dx = e.changedTouches[0].screenX - startX;
             if (Math.abs(dx) > 50) {
-                this.showSlide(this.currentSlide + (dx < 0 ? 1 : -1));
+                this.showSlide(this.currentSlide + (dx < 0 ? 1 : -1), true);
             }
         }, { passive: true });
     }
 
     setupWheelNav() {
         window.addEventListener('wheel', (e) => {
-            if (this.wheelLocked || Math.abs(e.deltaY) < 28) return;
+            if (this.readingMode) return;
+            const activeSlide = this.slides[this.currentSlide];
+            const bodyEl = activeSlide ? activeSlide.querySelector('.slide-body') : null;
+            if (bodyEl && bodyEl.scrollHeight > bodyEl.clientHeight + 6) {
+                const atTop = bodyEl.scrollTop <= 2;
+                const atBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 4;
+                if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) {
+                    return;
+                }
+            }
+            if (this.wheelLocked || Math.abs(e.deltaY) < 36) return;
             this.wheelLocked = true;
-            this.showSlide(this.currentSlide + (e.deltaY > 0 ? 1 : -1));
-            setTimeout(() => { this.wheelLocked = false; }, 420);
+            this.showSlide(this.currentSlide + (e.deltaY > 0 ? 1 : -1), true);
+            setTimeout(() => { this.wheelLocked = false; }, 450);
         }, { passive: true });
     }
 
-    showSlide(index) {
+    showSlide(index, scrollIfReading = false) {
         this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
         this.slides.forEach((slide, i) => {
             const isCurrent = i === this.currentSlide;
@@ -2964,6 +3137,9 @@ class SlidePresentation {
         const pad = (n) => String(n).padStart(2, '0');
         this.counter.textContent = `${pad(this.currentSlide + 1)} / ${pad(this.slides.length)}`;
         this.select.value = String(this.currentSlide);
+        if (this.readingMode && scrollIfReading) {
+            this.slides[this.currentSlide]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     }
 }
 
