@@ -28,10 +28,9 @@ services:
       4. **沙盒文件持久化**：生成或修改行程后，必须调用 `filesystem_write` 将完整 Markdown 行程单写入沙盒文件 `itinerary_plan.md`；当用户要求修改行程时，先用 `filesystem_read` 读取 `itinerary_plan.md` 再做增量更新。
     harness:
       type: microsoft_copilot_preview
-    # [可选进阶] 若已将 ./skills/weather-itinerary-planner 发布至 Foundry 项目并拿到不可变版本号，可取消下方注释：
-    # skills:
-    #   - name: weather-itinerary-planner
-    #     version: "1"
+    skills:
+      - name: weather-itinerary-planner
+        version: "1"
     tools:
       # 1. 内置 Copilot 工具集：开启沙盒文件读写与子智能体分治，关闭不必要的 shell 与内置 web
       - type: microsoft_copilot_toolset_preview

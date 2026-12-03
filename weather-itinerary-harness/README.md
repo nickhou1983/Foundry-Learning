@@ -6,15 +6,17 @@
 
 ```text
 weather-itinerary-harness/
-├── azure.yaml                                     # Copilot Harness 声明式服务定义（核心）
+├── azure.yaml                                     # Copilot Harness 声明式服务定义（核心，已挂载 weather-itinerary-planner v1）
 ├── README.md                                      # 项目使用与部署说明
 ├── scripts/
-│   ├── validate_manifest.py                       # 部署前 azure.yaml 静态契约校验脚本
+│   ├── validate_manifest.py                       # 部署前 azure.yaml 静态契约校验与远端回读校验脚本
 │   └── smoke_test_responses.py                    # 部署后双轮 Responses API 实测脚本
-└── skills/
+└── foundry-skills/
     └── weather-itinerary-planner/
-        └── SKILL.md                               # [可选进阶] 天气驱动行程编排 Foundry Skill
+        └── SKILL.md                               # 天气驱动行程编排 Foundry Skill 源码包
 ```
+
+> **目录命名避坑说明**：在 `azure.ai.agents` 扩展（v1.2.0+）中，若 `project: .` 下存在名为 `./skills/<name>/SKILL.md` 的子目录，部署图构建器（`scanSkillsDir`）会自动将其识别为需要 `host: azure.ai.skill` 同级服务声明的本地包。使用独立 Skill 发布并挂载不可变版本号（`skills: [{name, version}]`）时，建议将本地 Skill 源码存放在 `./foundry-skills/` 等非保留目录名下。
 
 ## 2. 核心特性说明
 
@@ -39,7 +41,7 @@ python3 scripts/validate_manifest.py
 参阅官方部署文档 [使用 Azure Developer CLI (azd) 部署 Foundry Agent](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/deploy-agents?view=foundry)：
 1. 在当前目录下配置目标 Foundry 项目的 `AZURE_AI_PROJECT_ENDPOINT`、`AZURE_AI_PROJECT_ID` 与 `AZURE_AI_MODEL_DEPLOYMENT_NAME`（如 `gpt-5-mini`）。
 2. 执行声明式部署生成新的不可变版本（无需 Docker 或 ACR）。
-3. 若需挂载 `./skills/weather-itinerary-planner/SKILL.md`，先将该目录发布为 Foundry Skill 资源并获取不可变版本号（如 `"1"`），然后取消 `azure.yaml` 中 `skills:` 块的注释并重新部署。
+3. 若需发布或更新 `./foundry-skills/weather-itinerary-planner/SKILL.md`，先将该目录发布为 Foundry Skill 资源并获取不可变版本号（如 `"1"`），然后在 `azure.yaml` 的 `skills:` 块中绑定该版本并部署（预览期需开启环境变量 `AZD_ALPHA_ENABLE_AGENTS_MANAGED_HARNESS=true`）。
 
 ### Step 3：运行双轮 Responses API 冒烟实测
 

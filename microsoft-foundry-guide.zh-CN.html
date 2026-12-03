@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Microsoft Foundry (Agents v2) 全景技术指南与实战图谱</title>
+  <style>
+    :root {
+      --bg-primary: #0b1020;
+      --bg-secondary: #11182d;
+      --bg-card: #161f38;
+      --bg-card-hover: #1c2747;
+      --bg-code: #080c18;
+      --text-primary: #f0f4ff;
+      --text-secondary: #9fb0d6;
+      --text-muted: #687a9e;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-purple: #c084fc;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --border-color: rgba(148, 163, 184, 0.16);
+      --border-highlight: rgba(56, 189, 248, 0.45);
+      --shadow-lg: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 15% 0%, #172554 0%, var(--bg-primary) 42%),
+                  radial-gradient(circle at 85% 20%, #1e1b4b 0%, var(--bg-primary) 50%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      line-height: 1.65;
+      padding-bottom: 5rem;
+    }
+
+    /* Sticky Top Navigation */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      background: rgba(11, 16, 32, 0.85);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.75rem 2rem;
+    }
+
+    .nav-container {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      color: #0b1020;
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.86rem;
+      padding: 0.38rem 0.75rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    /* Hero Header */
+    .hero {
+      padding: 4rem 0 2.75rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 3rem;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--accent-blue);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 1.2rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 3.6vw, 3.1rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(95deg, #ffffff 0%, #bae6fd 52%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 1.08rem;
+      color: var(--text-secondary);
+      max-width: 960px;
+      margin-bottom: 2rem;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 1rem;
+    }
+
+    .stat-card {
+      background: rgba(22, 31, 56, 0.78);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.35rem;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+      font-family: var(--font-mono);
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    /* Section Styling */
+    section {
+      margin-bottom: 4.5rem;
+      scroll-margin-top: 5rem;
+    }
+
+    .section-header {
+      margin-bottom: 1.75rem;
+    }
+
+    .section-eyebrow {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-blue);
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .section-title {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .section-desc {
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+      margin-top: 0.4rem;
+    }
+
+    /* Grid & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(410px, 1fr));
+      gap: 1.35rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-highlight);
+      transform: translateY(-2px);
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .card p {
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .tag {
+      font-size: 0.73rem;
+      font-family: var(--font-mono);
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tag.blue { background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .tag.purple { background: rgba(192, 132, 252, 0.15); color: var(--accent-purple); border: 1px solid rgba(192, 132, 252, 0.3); }
+    .tag.emerald { background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .tag.amber { background: rgba(251, 191, 36, 0.15); color: var(--accent-amber); border: 1px solid rgba(251, 191, 36, 0.3); }
+    .tag.rose { background: rgba(251, 113, 133, 0.15); color: var(--accent-rose); border: 1px solid rgba(251, 113, 133, 0.3); }
+
+    /* Architecture Diagram Box */
+    .arch-box {
+      background: linear-gradient(180deg, rgba(22, 31, 56, 0.95) 0%, rgba(11, 16, 32, 0.95) 100%);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+    }
+
+    .arch-layers {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 780px;
+    }
+
+    .arch-layer {
+      background: rgba(17, 24, 45, 0.9);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.4rem;
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .arch-layer.highlight-blue {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0%, rgba(17, 24, 45, 0.92) 100%);
+    }
+
+    .arch-layer.highlight-purple {
+      border-color: rgba(192, 132, 252, 0.45);
+      background: linear-gradient(90deg, rgba(192, 132, 252, 0.08) 0%, rgba(17, 24, 45, 0.92) 100%);
+    }
+
+    .arch-layer.highlight-emerald {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.08) 0%, rgba(17, 24, 45, 0.92) 100%);
+    }
+
+    .arch-layer-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+    }
+
+    .arch-layer-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+      font-family: var(--font-mono);
+    }
+
+    .arch-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .arch-pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.45rem 0.8rem;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .arch-pill strong {
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+    }
+
+    .arch-arrow {
+      text-align: center;
+      color: var(--accent-blue);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+    }
+
+    /* Filter Buttons */
+    .filter-bar {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 1.35rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.48rem 1rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active,
+    .filter-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-blue);
+      color: var(--text-primary);
+    }
+
+    .ks-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+
+    .ks-card:hover {
+      border-color: var(--border-highlight);
+      background: var(--bg-card-hover);
+    }
+
+    .ks-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .ks-kind {
+      font-family: var(--font-mono);
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--accent-blue);
+    }
+
+    .ks-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.9rem;
+    }
+
+    .ks-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border-top: 1px dashed var(--border-color);
+      padding-top: 0.6rem;
+      font-family: var(--font-mono);
+    }
+
+    /* Interactive Step Switcher */
+    .pipeline-wrapper {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .step-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    @media (max-width: 980px) {
+      .step-tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .arch-layer {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .step-tab {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border-color);
+      padding: 1rem 0.85rem;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .step-tab:last-child {
+      border-right: none;
+    }
+
+    .step-tab:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .step-tab.active {
+      background: rgba(56, 189, 248, 0.12);
+      border-bottom: 3px solid var(--accent-blue);
+      color: var(--text-primary);
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--accent-blue);
+      font-weight: 700;
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    .step-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: block;
+      line-height: 1.3;
+    }
+
+    .step-content-panel {
+      display: none;
+      padding: 2rem;
+    }
+
+    .step-content-panel.active {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .step-content-panel.active {
+        grid-template-columns: 1fr;
+      }
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .step-detail h3 {
+      font-size: 1.28rem;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    .step-detail p {
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-detail ul {
+      padding-left: 1.25rem;
+      color: var(--text-secondary);
+      font-size: 0.91rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-detail li {
+      margin-bottom: 0.5rem;
+    }
+
+    .step-detail strong {
+      color: var(--text-primary);
+    }
+
+    /* Code Block */
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.25rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      background: rgba(148, 163, 184, 0.14);
+      padding: 0.15rem 0.4rem;
+      border-radius: 5px;
+      font-size: 0.84em;
+      color: #bae6fd;
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.89rem;
+    }
+
+    th, td {
+      padding: 0.9rem 1.1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    td {
+      color: var(--text-secondary);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Callout Banner */
+    .callout {
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.12), rgba(192, 132, 252, 0.08));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.35rem;
+      margin: 1.15rem 0;
+      font-size: 0.91rem;
+      color: var(--text-secondary);
+    }
+
+    .callout.amber {
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.12), rgba(251, 113, 133, 0.06));
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout.emerald {
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.12), rgba(56, 189, 248, 0.06));
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .callout strong {
+      color: var(--text-primary);
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding-top: 2.5rem;
+      border-top: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <nav class="top-nav">
+    <div class="nav-container">
+      <a href="#" class="brand">
+        <span class="brand-badge">FOUNDRY V2</span>
+        <span>Microsoft Foundry 全景技术指南与实战图谱</span>
+      </a>
+      <div class="nav-links">
+        <a href="#overview">1. 架构全景与双平台边界</a>
+        <a href="#agent-types">2. 四大 Agent 选型器</a>
+        <a href="#copilot-harness">3. Copilot Harness 闭环</a>
+        <a href="#hosted-agent">4. Hosted 多协议与沙盒</a>
+        <a href="#knowledge-tools">5. 知识与工具生态</a>
+        <a href="#live-deploy">6. 真实云端部署回放</a>
+        <a href="#eval-ops">7. 评估追踪与安全治理</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Hero Section -->
+    <header class="hero">
+      <div class="hero-tag">Microsoft Foundry (new) · Prompt / Copilot Harness / Hosted / Voice Agents</div>
+      <h1>Microsoft Foundry 企业级智能体平台全景指南</h1>
+      <p>
+        面向架构师与 AI 工程师的一站式交互技术手册：系统拆解 <strong>Prompt Agent、Copilot Harness、Hosted Agent、Voice Agent</strong> 四大一等公民形态，深入剖析自主规划闭环、Foundry Skills 渐进式披露、<code>$HOME</code> 持久沙盒、双端点契约，并附带在你的订阅（<code>travel-policy-demo-0737</code>）上真实部署与多轮验证的 <code>weather-itinerary-copilot</code> 全链路实测回放。
+      </p>
+      <div class="hero-stats">
+        <div class="stat-card">
+          <div class="stat-value">4 Types</div>
+          <div class="stat-label">一等公民 Agent：Prompt / Harness / Hosted / Voice</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">5 Built-ins</div>
+          <div class="stat-label">Copilot Harness 托管沙盒与 <code>subagents</code> 分治工具集</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">4 Protocols</div>
+          <div class="stat-label">Hosted 容器协议：<code>Responses</code> / <code>Invocations</code> / <code>WS</code> / <code>Activity</code></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">Live v1</div>
+          <div class="stat-label">含 <code>weather-itinerary-copilot:1</code> 真实云端部署与双轮验证</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Architecture Overview & Foundry vs Agent 365 -->
+    <section id="overview">
+      <div class="section-header">
+        <div class="section-eyebrow">Architecture &amp; Platform Positioning</div>
+        <h2 class="section-title">1. Microsoft Foundry 全景架构与双平台分工边界</h2>
+        <p class="section-desc">Foundry 负责把智能体“造出来、测扎实、跑在受控云端运行时”；Microsoft Agent 365 则作为租户级控制平面，将智能体作为“数字员工”纳入 Microsoft 365 组织治理。</p>
+      </div>
+
+      <div class="arch-box">
+        <div class="arch-layers">
+          <div class="arch-layer">
+            <div>
+              <div class="arch-layer-title">① 消费渠道与调用方</div>
+              <div class="arch-layer-sub">Foundry Agent Consumer</div>
+            </div>
+            <div class="arch-pills">
+              <div class="arch-pill"><strong>业务 Web / 移动应用</strong>（Entra OBO / 应用身份）</div>
+              <div class="arch-pill"><strong>Microsoft Teams / M365 Copilot</strong>（Activity 通道）</div>
+              <div class="arch-pill"><strong>Foundry Routines</strong>（Cron 定时 / GitHub Issue 事件触发）</div>
+              <div class="arch-pill"><strong>Peer Agents</strong>（通过 <code>a2a_preview</code> 跨智能体调用）</div>
+            </div>
+          </div>
+
+          <div class="arch-arrow">▼ 双端点契约分流：Project Endpoint（管理面 CRUD/评估） vs Agent Endpoint（运行面 /responses · /invocations） ▼</div>
+
+          <div class="arch-layer highlight-blue">
+            <div>
+              <div class="arch-layer-title">② 四大 Agent 运行时层</div>
+              <div class="arch-layer-sub">host: azure.ai.agent</div>
+            </div>
+            <div class="arch-pills">
+              <div class="arch-pill"><strong>Prompt Agent</strong>（声明式单轮/短链路推理）</div>
+              <div class="arch-pill"><strong>Copilot Harness</strong>（<code>microsoft_copilot_preview</code> 自主规划 + 沙盒 + Skills）</div>
+              <div class="arch-pill"><strong>Hosted Agent</strong>（<code>kind: hosted</code> 自定义代码/容器 + 4 大协议 + <code>$HOME</code> 持久沙盒）</div>
+              <div class="arch-pill"><strong>Voice Agent</strong>（<code>kind: voice</code> 实时语音交互）</div>
+            </div>
+          </div>
+
+          <div class="arch-arrow">▼ 受控连接绑定（Project Connections · Managed Identity · UserEntraToken） ▼</div>
+
+          <div class="arch-layer highlight-purple">
+            <div>
+              <div class="arch-layer-title">③ 知识、技能与工具底座</div>
+              <div class="arch-layer-sub">Knowledge · Skills · Toolbox</div>
+            </div>
+            <div class="arch-pills">
+              <div class="arch-pill"><strong>File Search</strong>（Vector Store 快速检索）</div>
+              <div class="arch-pill"><strong>Foundry IQ</strong>（Azure AI Search 权限感知知识库）</div>
+              <div class="arch-pill"><strong>Foundry Skills</strong>（版本化 <code>SKILL.md</code> 领域 SOP）</div>
+              <div class="arch-pill"><strong>OpenAPI 3.x / MCP / Toolbox</strong>（版本化 MCP 聚合）</div>
+              <div class="arch-pill"><strong>Work IQ &amp; Fabric IQ</strong>（M365 图谱与企业数仓）</div>
+            </div>
+          </div>
+
+          <div class="arch-arrow">▼ OpenTelemetry Span 采集 · 评估门禁 · 租户级审计 ▼</div>
+
+          <div class="arch-layer highlight-emerald">
+            <div>
+              <div class="arch-layer-title">④ 质量评估、可观测与治理</div>
+              <div class="arch-layer-sub">Eval · App Insights · Agent 365</div>
+            </div>
+            <div class="arch-pills">
+              <div class="arch-pill"><strong>Foundry Evaluation</strong>（Groundedness / ToolCallAccuracy / IndirectAttack）</div>
+              <div class="arch-pill"><strong>Application Insights</strong>（分布式 Traces + 自定义业务 Span）</div>
+              <div class="arch-pill"><strong>Basic vs Standard Setup</strong>（BYO Cosmos DB / Storage / AI Search）</div>
+              <div class="arch-pill"><strong>Microsoft Agent 365</strong>（Entra Agent ID + Purview 合规 + 影子 AI 拦截）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>Project Endpoint vs Agent Endpoint 双端点铁律</span>
+            <span class="tag blue">最常见 401/404 根因</span>
+          </div>
+          <p>Foundry 严格拆分<strong>管理面（项目端点）</strong>与<strong>运行面（Agent 专属端点）</strong>，两者职责与最小 RBAC 截然不同：</p>
+          <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.9rem;">
+            <li><strong>Project Endpoint</strong>（<code>https://&lt;account&gt;.services.ai.azure.com/api/projects/&lt;project&gt;</code>）：用于创建/更新 Agent 版本、管理数据集与评估作业。使用 <code>AIProjectClient</code>，需 <code>Foundry User</code> 或 <code>Foundry Project Manager</code>。</li>
+            <li><strong>Agent Endpoint</strong>（<code>.../agents/&lt;name&gt;/protocols/openai</code> 等）：供业务前后端发起 <code>/responses</code> 或 <code>/invocations</code> 调用。仅需最小角色 <strong><code>Foundry Agent Consumer</code></strong>，且必须使用 Microsoft Entra ID 令牌（作用域 <code>https://ai.azure.com/.default</code>），不可拿模型 API Key 顶替。</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Microsoft Foundry 与 Agent 365 协同分工</span>
+            <span class="tag purple">研发平台 vs 组织控制面</span>
+          </div>
+          <p>两者是上下游互补关系：在 Foundry 中构建并验证 Agent，在 Agent 365 中纳管其组织身份与合规边界：</p>
+          <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.9rem;">
+            <li><strong>Microsoft Foundry（AI 工厂）</strong>：提供模型路由、Prompt/Harness/Hosted/Voice 四大运行形态、Foundry IQ 检索、版本化 Skills/Toolbox、质量评估与 OpenTelemetry 追踪。</li>
+            <li><strong>Microsoft Agent 365（数字员工 HR 与安全中心）</strong>：提供跨平台智能体注册表（拦截 Shadow AI）、<strong>Microsoft Entra Agent ID</strong> 专属身份、Sponsors 人类保荐人生命周期、Defender 实时防注入与 Purview DLP 审计。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive 4 Agent Types Explorer -->
+    <section id="agent-types">
+      <div class="section-header">
+        <div class="section-eyebrow">First-Class Agent Types</div>
+        <h2 class="section-title">2. 四大一等公民 Agent 运行形态选型器</h2>
+        <p class="section-desc">按 <code>azure.yaml</code> 中的 <code>kind</code> 与 <code>harness.type</code> 精确分类。注意：不同类型之间不可原地转换（In-place Convert），切换形态必须新建独立 Agent。</p>
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterAgents('all', this)">全部形态 (4)</button>
+        <button class="filter-btn" onclick="filterAgents('prompt', this)">声明式免代码 (Prompt &amp; Harness)</button>
+        <button class="filter-btn" onclick="filterAgents('code', this)">自定义代码容器 (Hosted)</button>
+        <button class="filter-btn" onclick="filterAgents('realtime', this)">实时语音与流媒体 (Voice &amp; WS)</button>
+      </div>
+
+      <div class="grid-2" id="agentGrid" style="margin-bottom: 1.5rem;">
+        <!-- Prompt Agent -->
+        <div class="ks-card" data-category="prompt">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">1. 普通 Prompt Agent</span>
+              <span class="tag blue">kind: prompt · 声明式</span>
+            </div>
+            <div class="ks-desc">
+              仅通过配置模型（Model）、系统指令（Instructions）、知识库与工具即可运行的无代码/声明式智能体。由 Foundry 默认运行时直接驱动单轮或短链路工具调用，开箱即用、冷启动与维护成本最低。
+            </div>
+            <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.86rem; margin-bottom: 0.9rem;">
+              <li><strong>核心强项</strong>：支持 <code>FunctionTool(strict=True)</code> 受约束解码、File Search `file_citation` 溯源、Foundry IQ 挂载。</li>
+              <li><strong>典型场景</strong>：差旅规章制度问答、单笔差旅单状态查询、标准 FAQ 助手。</li>
+            </ul>
+          </div>
+          <div class="ks-meta">管理方式：Foundry Portal / Foundry MCP / Python SDK <code>PromptAgentDefinition</code></div>
+        </div>
+
+        <!-- Copilot Harness -->
+        <div class="ks-card" data-category="prompt">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">2. Copilot Harness (Managed Harness)</span>
+              <span class="tag purple">kind: prompt + microsoft_copilot_preview</span>
+            </div>
+            <div class="ks-desc">
+              架构上仍属免容器的声明式 Prompt Agent，但底层引擎切换为<strong>微软托管的 Copilot 自主规划器与云端沙盒</strong>。无需编写业务代码或维护 Docker/ACR，即可获得多步规划、沙盒文件读写、<code>subagents</code> 并行分治与版本化 Foundry Skills。
+            </div>
+            <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.86rem; margin-bottom: 0.9rem;">
+              <li><strong>核心强项</strong>：<code>Reason → Act → Observe → Re-plan</code> 闭环、<code>SKILL.md</code> 按需渐进披露、沙盒报告生成。</li>
+              <li><strong>典型场景</strong>：多日天气行程动态编排、批量差旅账单初审与合规报告落盘、多源深度调研。</li>
+            </ul>
+          </div>
+          <div class="ks-meta">管理方式：<code>azure.yaml</code> + <code>azd deploy</code>（需开启 <code>AZD_ALPHA_ENABLE_AGENTS_MANAGED_HARNESS=true</code>）</div>
+        </div>
+
+        <!-- Hosted Agent -->
+        <div class="ks-card" data-category="code realtime">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">3. Hosted Agent (托管代码/容器)</span>
+              <span class="tag emerald">kind: hosted · 100% 确定性代码</span>
+            </div>
+            <div class="ks-desc">
+              使用 Microsoft Agent Framework、LangGraph 或自定义 Python/C# 代码编写，由 Foundry 托管运行容器生命周期。支持将关键金额核算、合规红线与状态流转写成 100% 确定性的本地单元测试代码。
+            </div>
+            <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.86rem; margin-bottom: 0.9rem;">
+              <li><strong>核心强项</strong>：支持源码部署（<code>remote_build</code> 免 ACR）与容器部署、4 大通信协议、<code>$HOME</code> 持久沙盒文件系统、Agent Optimizer。</li>
+              <li><strong>典型场景</strong>：差旅报销精确算账、ERP/财务锁单审批流、GitHub/Stripe Webhook 处理。</li>
+            </ul>
+          </div>
+          <div class="ks-meta">管理方式：<code>azure.yaml</code> + <code>azd ai agent</code>（支持 <code>python_3_13</code> 或 <code>linux/amd64</code> 容器）</div>
+        </div>
+
+        <!-- Voice Agent -->
+        <div class="ks-card" data-category="realtime">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">4. Voice Agent (实时语音智能体)</span>
+              <span class="tag amber">kind: voice · 低延迟全双工</span>
+            </div>
+            <div class="ks-desc">
+              面向实时双向语音通话与流媒体交互的托管语音智能体，内置打断检测（Barge-in）、情绪感知与毫秒级语音合成，涵盖三种架构子类型：
+            </div>
+            <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.86rem; margin-bottom: 0.9rem;">
+              <li><strong>GPT-Live Voice</strong>：端到端多模态语音大模型直通，极致低延迟与情感表达。</li>
+              <li><strong>Prompt Voice</strong>：托管语音管线 + 声明式 Prompt Agent 推理。</li>
+              <li><strong>Hosted Voice</strong>：托管语音前端 Wrapper + 下游自定义 <code>kind: hosted</code> 业务容器双服务联动。</li>
+            </ul>
+          </div>
+          <div class="ks-meta">管理方式：<code>azure.yaml</code>（<code>kind: voice</code>，自动兼容归一化旧版 <code>prompt-voice</code>）</div>
+        </div>
+      </div>
+
+      <!-- Comparison Matrix Table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>普通 Prompt Agent</th>
+              <th>Copilot Harness Agent</th>
+              <th>Hosted Agent (托管容器)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>azure.yaml</code> 判别标识</strong></td>
+              <td><code>kind: prompt</code>（无 <code>harness</code> 块）</td>
+              <td><code>kind: prompt</code> + <code>harness.type: microsoft_copilot_preview</code></td>
+              <td><code>kind: hosted</code>（含 <code>codeConfiguration</code> 或 <code>docker</code>）</td>
+            </tr>
+            <tr>
+              <td><strong>是否编写应用代码 / 维护镜像</strong></td>
+              <td>❌ 零业务代码、无容器</td>
+              <td>❌ 零业务代码、无 Dockerfile、无需 ACR</td>
+              <td>✅ 编写 Python/C# 代码，源码云端构建或推送到 ACR</td>
+            </tr>
+            <tr>
+              <td><strong>规划与控制流主导权</strong></td>
+              <td>模型单次或浅层工具选择</td>
+              <td><strong>Copilot Harness 内置多步规划器</strong>（动态拆解、反思重试、子智能体委派）</td>
+              <td><strong>开发者代码 100% 控制</strong>（确定性状态机、Workflows、前置/后置拦截）</td>
+            </tr>
+            <tr>
+              <td><strong>内置沙盒与子智能体</strong></td>
+              <td>可选挂载 <code>code_interpreter</code></td>
+              <td>原生内置 <code>filesystem_read/write</code>、<code>shell</code>、<code>web</code>、<code>subagents</code></td>
+              <td>容器内拥有完整会话级 <code>$HOME</code> 持久文件系统</td>
+            </tr>
+            <tr>
+              <td><strong>领域 SOP 技能复用</strong></td>
+              <td>全量写入 <code>instructions</code></td>
+              <td>原生支持挂载版本化 <strong>Foundry Skills（<code>SKILL.md</code>）</strong> 按需渐进披露</td>
+              <td>通过 Python 模块、类库或配置包复用</td>
+            </tr>
+            <tr>
+              <td><strong>暴露通信协议</strong></td>
+              <td><code>Responses</code> API</td>
+              <td><code>Responses</code> API（兼容 <code>conversations</code> 多轮上下文）</td>
+              <td><code>Responses</code> / <code>Invocations</code> / <code>invocations_ws</code> / <code>Activity</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Copilot Harness Interactive 6-Step Deep Dive -->
+    <section id="copilot-harness">
+      <div class="section-header">
+        <div class="section-eyebrow">Managed Harness Engine</div>
+        <h2 class="section-title">3. Copilot Harness 自主规划、内置工具集与 Skills 六步交互拆解</h2>
+        <p class="section-desc">点击下方第 1 ~ 6 步标签，查看 Copilot Harness 从声明式契约、四阶段规划闭环、五大内置工具集、版本化 Skill 到部署避坑与回读校验的完整机制。</p>
+      </div>
+
+      <div class="pipeline-wrapper">
+        <div class="step-tabs">
+          <button class="step-tab active" onclick="showStep('harness', 0, this)">
+            <span class="step-num">STEP 01</span>
+            <span class="step-name">声明式契约与红线</span>
+          </button>
+          <button class="step-tab" onclick="showStep('harness', 1, this)">
+            <span class="step-num">STEP 02</span>
+            <span class="step-name">四阶段自主规划闭环</span>
+          </button>
+          <button class="step-tab" onclick="showStep('harness', 2, this)">
+            <span class="step-num">STEP 03</span>
+            <span class="step-name">五大内置沙盒工具集</span>
+          </button>
+          <button class="step-tab" onclick="showStep('harness', 3, this)">
+            <span class="step-num">STEP 04</span>
+            <span class="step-name">Foundry Skills 渐进披露</span>
+          </button>
+          <button class="step-tab" onclick="showStep('harness', 4, this)">
+            <span class="step-num">STEP 05</span>
+            <span class="step-name">foundry-skills 目录避坑</span>
+          </button>
+          <button class="step-tab" onclick="showStep('harness', 5, this)">
+            <span class="step-num">STEP 06</span>
+            <span class="step-name">发布后 6 项回读校验</span>
+          </button>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="step-content-panel harness-panel active">
+          <div class="step-detail">
+            <h3>第 1 步：<code>azure.yaml</code> 声明式契约与 Hosted 字段禁令</h3>
+            <p>Copilot Harness 在 <code>azure.yaml</code> 中使用 <code>host: azure.ai.agent</code> 与 <code>kind: prompt</code>，并通过 <code>harness.type</code> 开启托管规划运行时：</p>
+            <ul>
+              <li><strong>新建项目标准标识符</strong>：使用 <code>harness.type: microsoft_copilot_preview</code> 与工具集 <code>microsoft_copilot_toolset_preview</code>。</li>
+              <li><strong>存量项目家族一致性</strong>：若存量 Agent 原本使用 <code>github_copilot_preview</code>，原地迭代时必须保留原家族前缀，严禁混搭。</li>
+              <li><strong>严禁混入 Hosted 专属字段</strong>：服务块中绝对不能出现 <code>codeConfiguration</code>、<code>language</code>、<code>runtime</code>、<code>entryPoint</code>、<code>docker</code>、<code>image</code> 或 <code>protocols</code>，否则 <code>azd</code> 会误判为容器构建模式报错。</li>
+            </ul>
+          </div>
+          <pre>name: weather-itinerary-harness
+services:
+  weather-itinerary-copilot:
+    host: azure.ai.agent
+    kind: prompt
+    name: weather-itinerary-copilot
+    model: gpt-5-mini
+    harness:
+      type: microsoft_copilot_preview
+    skills:
+      - name: weather-itinerary-planner
+        version: "1"
+    tools:
+      - type: microsoft_copilot_toolset_preview
+        defaultConfig:
+          enabled: false
+        configs:
+          - name: filesystem_read
+            enabled: true
+          - name: filesystem_write
+            enabled: true</pre>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step-content-panel harness-panel">
+          <div class="step-detail">
+            <h3>第 2 步：<code>Reason → Act → Observe → Re-plan</code> 自主规划闭环</h3>
+            <p>Copilot Harness 并非在对话开始前写死静态流程图，而是在每一次工具调用返回后动态重算下一步计划：</p>
+            <ul>
+              <li><strong>阶段 A（Goal &amp; Skill Matching）</strong>：解析用户目标，检查是否匹配已挂载的 <code>skills[]</code> 描述；若匹配则按需加载 <code>SKILL.md</code> 作为本轮规划蓝图。</li>
+              <li><strong>阶段 B（Action Selection &amp; Subagent Dispatch）</strong>：选择单步工具（如 <code>openapi</code> 查天气、<code>file_search</code> 查制度），或调用 <code>subagents</code> 派生独立上下文窗口的子智能体并行核算。</li>
+              <li><strong>阶段 C（Sandbox Grounding &amp; Self-Correction）</strong>：观察工具返回结果（如发现第 2 天降水概率 90% 或某参数报错），在沙盒中读写中间文件并动态修正后续步骤。</li>
+              <li><strong>阶段 D（Convergence Gate）</strong>：核对所有必答项与沙盒产物（如 <code>itinerary_plan.md</code>）已落盘后，收敛输出最终回复。</li>
+            </ul>
+          </div>
+          <pre>// Copilot Harness 内部规划状态转移伪代码：
+while not goal_satisfied(state):
+    plan = planner.reason(
+        instructions=agent.instructions,
+        active_skills=match_and_load_skills(state),
+        history=conversation.messages,
+        sandbox_files=sandbox.list_files()
+    )
+    observation = runtime.execute(plan.next_tool_or_subagent)
+    if observation.has_error or observation.triggers_branch_change:
+        state.replan_with_feedback(observation)
+    else:
+        state.advance(observation)
+return synthesize_final_response(state)</pre>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step-content-panel harness-panel">
+          <div class="step-detail">
+            <h3>第 3 步：五大内置工具集（<code>microsoft_copilot_toolset_preview</code>）</h3>
+            <p>通过 <code>defaultConfig.enabled: false</code> 配合显式白名单開啟所需能力，部署前工具链会执行强 Schema 校验：</p>
+            <ul>
+              <li><strong><code>filesystem_read</code> / <code>filesystem_write</code></strong>：在云端托管沙盒工作区读写文件（如 <code>itinerary_plan.md</code>、<code>audit_report.md</code>），支持跨轮对话增量修改同一份文档。</li>
+              <li><strong><code>subagents</code></strong>：派生拥有独立上下文窗口的子智能体，并行处理多日账单核算或长文档章节审查，防止主窗口上下文污染。</li>
+              <li><strong><code>shell</code></strong>：在沙盒中执行 Shell 命令（最小权限原则：若仅需文件读写与规则编排，建议设为 <code>false</code>）。</li>
+              <li><strong><code>web</code></strong>：内置公网网页抓取（避免与 Foundry 原生 <code>web_search</code> 同时开启，防止规划器在两个搜索工具间摇摆）。</li>
+            </ul>
+          </div>
+          <pre># 强校验铁律：
+# 1. enabled 必须是布尔值 true/false（不可写 "true" 或 1）
+# 2. configs[].name 仅限以下 5 个精确名称，不可重复或拼错
+tools:
+  - type: microsoft_copilot_toolset_preview
+    defaultConfig:
+      enabled: false
+    configs:
+      - name: filesystem_read
+        enabled: true
+      - name: filesystem_write
+        enabled: true
+      - name: shell
+        enabled: false
+      - name: web
+        enabled: false
+      - name: subagents
+        enabled: true</pre>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="step-content-panel harness-panel">
+          <div class="step-detail">
+            <h3>第 4 步：Foundry Skills（<code>SKILL.md</code>）版本化与渐进式披露</h3>
+            <p>将厚重的领域标准作业程序（SOP）从 <code>instructions</code> 中剥离为独立的 Foundry Skill 资源：</p>
+            <ul>
+              <li><strong>渐进式披露（Progressive Disclosure）</strong>：日常对话仅携带 YAML Frontmatter 中的简短 <code>name</code> 与 <code>description</code>；只有当任务触发该技能时，规划器才读取完整 <code>SKILL.md</code> 正文，大幅节省 Token。</li>
+              <li><strong>不可变版本锁定</strong>：每次执行 <code>azd ai skill create</code> 会生成不可变版本号（如 <code>"1"</code>、<code>"2"</code>）。在 <code>azure.yaml</code> 的顶层 <code>skills[]</code> 中必须显式指定 <code>version: "1"</code>。</li>
+              <li><strong>直接顶层挂载</strong>：Copilot Harness 原生支持顶层 <code>skills[]</code> 数组，无需也不应绕道 Toolbox 包装 Skill。</li>
+            </ul>
+          </div>
+          <pre>---
+name: weather-itinerary-planner
+description: 根据目的地未来多日天气预报数据（温度、降水概率、天气代码），按晴雨分级规则自动编排或动态调整每日早/中/晚行程，并将行程单持久化写入沙盒文件 itinerary_plan.md。
+---
+
+# 天气感知行程编排标准作业程序（SOP）
+1. 晴雨三级判定规则：
+   - Level 0（降水 &lt; 30%）：优先安排户外核心景区与步行街区
+   - Level 1（降水 30%~59%）：半室内备选 + 随身雨具提醒
+   - Level 2（降水 &gt;= 60% 或雷暴）：强制切换为室内博物馆/展览馆</pre>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="step-content-panel harness-panel">
+          <div class="step-detail">
+            <h3>第 5 步：<code>./foundry-skills/</code> 目录命名避坑（实测源码级发现）</h3>
+            <p>在本次部署 <code>weather-itinerary-copilot</code> 时，我们通过反编译 <code>azure-ai-agents</code> 扩展（<code>v1.2.0</code>）的 <code>newPromptGraph → scanSkillsDir</code> 定位了一个关键机制：</p>
+            <ul>
+              <li><strong>报错现象</strong>：若将本地技能源码放在项目根目录下的 <code>./skills/&lt;skill-name&gt;/SKILL.md</code>，执行 <code>azd deploy</code> 时会报错：<code>ERROR: skill "weather-itinerary-planner" has no enabled azure.ai.skill sibling service</code>。</li>
+              <li><strong>底层原因</strong>：<code>scanSkillsDir</code> 会自动扫描固定路径 <code>&lt;project&gt;/skills/*/SKILL.md</code>；一旦发现该目录存在，便将其视为待同库构建的本地服务并强制要求在 <code>azure.yaml</code> 中声明 <code>host: azure.ai.skill</code> 兄弟服务。</li>
+              <li><strong>最佳实践解法</strong>：将本地技能包存放在 <strong><code>./foundry-skills/&lt;skill-name&gt;/SKILL.md</code></strong>！先用 <code>azd ai skill create --project ./foundry-skills/&lt;skill-name&gt;</code> 发布远程版本，再执行 <code>azd deploy</code> 即可直接挂载远程 Skill 零报错。</li>
+            </ul>
+          </div>
+          <pre># 1. 先从 ./foundry-skills/ 发布远程不可变 Skill 版本
+AZURE_DEV_USER_AGENT="microsoft_foundry_skill" \
+  azd ai skill create \
+  --project ./foundry-skills/weather-itinerary-planner \
+  --name weather-itinerary-planner -e dev --no-prompt
+# -> 产出 id: "skill_711f771e43c87c4f29d5801cce49378a5e14a9e3:1"
+
+# 2. 开启 Alpha 特性门控并声明式部署 Copilot Harness Agent
+AZURE_DEV_USER_AGENT="microsoft_foundry_skill" \
+AZD_ALPHA_ENABLE_AGENTS_MANAGED_HARNESS=true \
+  azd deploy weather-itinerary-copilot -e dev --no-prompt
+# -> 成功注册版本 1，耗时 2 秒，无容器构建</pre>
+        </div>
+
+        <!-- Step 6 -->
+        <div class="step-content-panel harness-panel">
+          <div class="step-detail">
+            <h3>第 6 步：发布后 6 项远端定义回读校验（Post-Deploy Readback）</h3>
+            <p>CLI 返回 <code>Succeeded</code> 仅代表请求已提交。生产规范要求立即通过 <code>azd ai agent show &lt;service&gt; -e &lt;env&gt; --output json</code> 回读远端定义并核对以下 6 项：</p>
+            <ul>
+              <li><strong>① <code>kind == "prompt"</code></strong>：确认智能体顶层类型未漂移。</li>
+              <li><strong>② <code>harness.type</code> 保留</strong>：确认为 <code>microsoft_copilot_preview</code>。</li>
+              <li><strong>③ <code>model</code> 与 <code>instructions</code> 完整</strong>：确认模型部署名与五层指令非空。</li>
+              <li><strong>④ <code>skills[]</code> 版本精确匹配</strong>：确认名称与不可变 <code>version: "1"</code> 未丢失。</li>
+              <li><strong>⑤ 内置工具集开关一致</strong>：确认 <code>filesystem_read/write</code> 等布尔开关与本地完全一致。</li>
+              <li><strong>⑥ 外部工具完整保留</strong>：确认 <code>openapi</code> / <code>file_search</code> / <code>mcp</code> 未在序列化中截断。</li>
+            </ul>
+          </div>
+          <pre>// verify_published_harness_definition 实测回读结果：
+{
+  "passed": true,
+  "agent_id": "weather-itinerary-copilot:1",
+  "version": "1",
+  "checks": {
+    "kind_is_prompt": true,
+    "harness_type_preserved": true,
+    "model_matches": true,
+    "instructions_non_empty": true,
+    "skills_preserved": true,
+    "copilot_toolset_preserved": true,
+    "external_tools_preserved": true
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Hosted Agent Deep Dive -->
+    <section id="hosted-agent">
+      <div class="section-header">
+        <div class="section-eyebrow">Hosted Agents &amp; Sandboxed Sessions</div>
+        <h2 class="section-title">4. Hosted Agent：三层确定性架构、四大协议与 <code>$HOME</code> 持久沙盒</h2>
+        <p class="section-desc">当业务要求金额计算 100% 确定性、前后置强合规拦截、自定义开源框架或暴露非 OpenAI 协议时，采用 Hosted Agent。</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1.5rem;">
+        <div class="card">
+          <div class="card-title">
+            <span>三层解耦工程结构（90% 逻辑毫秒级本地单测）</span>
+            <span class="tag emerald">工程最佳实践</span>
+          </div>
+          <p>切忌把业务算账规则、提示词与 HTTP 服务混写在一个脚本里。按职责拆分为三层：</p>
+          <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.89rem; margin-bottom: 1rem;">
+            <li><strong>① 纯业务规则层（<code>policy_rules.py</code>）</strong>：纯 Python 确定性函数，不依赖任何 Azure SDK，注意用 <code>type(x) is not int</code> 拦截布尔值（防止 Python 中 <code>isinstance(True, int) == True</code> 把 <code>True</code> 当成 1 元计算）。</li>
+            <li><strong>② Agent 装配层（<code>agent_app.py</code>）</strong>：初始化 <code>FoundryChatClient</code>，挂载本地规则函数与远端 <code>FoundryToolbox</code>，设置 <code>default_options={"store": False}</code> 避免底层重复存储。</li>
+            <li><strong>③ 宿主协议服务层（<code>main.py</code>）</strong>：通过 <code>ResponsesHostServer(agent).run()</code> 暴露协议端点。</li>
+          </ul>
+          <pre>def reimbursable_domestic_meal(claimed_yuan: int, special_approval: bool) -&gt; int:
+    if type(claimed_yuan) is not int or claimed_yuan &lt; 0:
+        raise ValueError("claimed_yuan must be a non-negative integer")
+    if type(special_approval) is not bool:
+        raise ValueError("special_approval must be a boolean")
+    return min(claimed_yuan, 180 if special_approval else 120)</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>源码部署（Code Deploy）vs 容器部署（Container Deploy）</span>
+            <span class="tag blue">两套构建管线</span>
+          </div>
+          <p>Foundry 根据 <code>azure.yaml</code> 服务块中是否包含 <code>codeConfiguration</code> 自动选择构建路径：</p>
+          <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.89rem; margin-bottom: 1rem;">
+            <li><strong>源码部署（推荐默认）</strong>：配置 <code>codeConfiguration: { runtime: python_3_13, entryPoint: main.py, dependencyResolution: remote_build }</code>。打包源码 ZIP（按 <code>.agentignore</code> 排除 <code>.venv</code>），无需本地 Docker 与 ACR。注意 <code>uv.lock</code> 不可指向公司内网私有 PyPI 源。</li>
+            <li><strong>容器部署（高度定制）</strong>：使用 <code>language: docker</code>。镜像必须为 <strong><code>linux/amd64</code></strong>，Dockerfile 中须设置 <code>ENV PYTHONNOUSERSITE="1"</code>，且 Foundry 项目托管身份需具备目标 ACR 的 <strong><code>AcrPull</code></strong>（或 ABAC 下的 <code>Container Registry Repository Reader</code>）角色。</li>
+          </ul>
+          <pre># 源码部署 (Code Deploy) azure.yaml 示例：
+services:
+  travel-policy-hosted:
+    host: azure.ai.agent
+    kind: hosted
+    codeConfiguration:
+      runtime: python_3_13
+      entryPoint: main.py
+      dependencyResolution: remote_build</pre>
+        </div>
+      </div>
+
+      <!-- 4 Protocols Table -->
+      <div class="table-wrap" style="margin-bottom: 1.5rem;">
+        <table>
+          <thead>
+            <tr>
+              <th>通信协议</th>
+              <th>数据契约与平台行为</th>
+              <th>会话与历史管理</th>
+              <th>典型适用场景与调试要点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag blue">Responses</span></td>
+              <td>OpenAI Responses 兼容格式；支持多轮自然语言、工具调用事件与平台级 SSE 流式输出</td>
+              <td>平台自动托管 <code>conversation</code> 历史，且同一 <code>conversation</code> 自动关联稳定计算沙箱</td>
+              <td><strong>首选标准协议</strong>：多轮对话助手、带工具调用与文件处理的企业 Agent</td>
+            </tr>
+            <tr>
+              <td><span class="tag purple">Invocations</span></td>
+              <td><strong>Bytes in, bytes out（原样字节透传）</strong>：平台不转换请求体，直接转发给容器 invoke 处理器</td>
+              <td><strong>不自动拼接聊天历史</strong>；通过查询参数 <code>agent_session_id</code> 复用同一沙箱与 <code>$HOME</code> 文件</td>
+              <td>GitHub/Jira/Stripe Webhook、结构化批处理、AG-UI 流；可通过 <code>.../protocols/invocations/docs/openapi.json</code> 发现契约</td>
+            </tr>
+            <tr>
+              <td><span class="tag amber">invocations_ws</span></td>
+              <td>开发者自定义的 WebSocket 全双工实时字节/消息流</td>
+              <td>客户端在 WebSocket 连接 URL 上直接传入 <code>agent_session_id</code> 保持亲和性</td>
+              <td>实时双向音视频流、低延迟硬件/游戏/金融流式代理</td>
+            </tr>
+            <tr>
+              <td><span class="tag emerald">Activity</span></td>
+              <td>Microsoft 365 Agents / Bot Activity 消息与 Adaptive Cards 事件协议</td>
+              <td>由 Teams / M365 Copilot 通道会话上下文管理</td>
+              <td>发布至 Microsoft Teams 或 M365 Copilot；部署时自动生成 <code>TEAMS_APP_SETUP.md</code> 指引</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 4 Session State Mechanisms & Sandbox Lifecycle -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>托管沙盒生命周期：<code>$HOME</code> vs <code>/tmp</code> 边界</span>
+            <span class="tag amber">文件持久化铁律</span>
+          </div>
+          <p>每个活动会话运行在隔离沙箱中，理解目录边界与三种操作状态可避免文件意外丢失或成本浪费：</p>
+          <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.89rem;">
+            <li><strong><code>$HOME</code> 目录（持久保留）</strong>：写在 <code>$HOME</code> 内的文件在该 <code>agent_session_id</code> 整个生命周期内持久存在，即使沙箱空闲停止后唤醒仍可读取。</li>
+            <li><strong><code>/tmp</code> 等外部目录（易失层）</strong>：写在 <code>$HOME</code> 之外的文件一旦容器停止或重启即彻底丢失。</li>
+            <li><strong>Stop（停止会话）vs Delete（删除会话）</strong>：<code>Stop</code> 释放容器计算资源省钱但<strong>保留 <code>$HOME</code> 文件</strong>（下次调用自动挂载恢复）；<code>Delete</code> 销毁计算实例并<strong>永久擦除 <code>$HOME</code> 文件</strong>。</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>四种状态标识与多租户防串话校验</span>
+            <span class="tag rose">安全红线</span>
+          </div>
+          <p>分清四个状态字段的作用域，并在业务后端强制绑定当前登录用户：</p>
+          <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.89rem;">
+            <li><strong><code>conversation</code></strong>：平台托管多轮对话历史，在 Hosted/Harness 下同时绑定稳定沙箱。</li>
+            <li><strong><code>previous_response_id</code></strong>：轻量级响应链，对 Hosted Agent <strong>不单独保证复用同一底层沙箱</strong>。</li>
+            <li><strong><code>agent_session_id</code></strong>：显式控制 Hosted 沙箱计算亲和性与 <code>$HOME</code> 文件复用。</li>
+            <li><strong>应用层防串话铁律</strong>：前端传入任何 <code>conversation_id</code> 或 <code>agent_session_id</code> 时，后端必须先校验 <code>user_id == current_user</code>，严禁直接透传调用 Foundry。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Knowledge & Tools Ecosystem -->
+    <section id="knowledge-tools">
+      <div class="section-header">
+        <div class="section-eyebrow">Knowledge, Tools &amp; Streaming State Machine</div>
+        <h2 class="section-title">5. 知识检索、工具生态全景与流式状态机</h2>
+        <p class="section-desc">点击下方分类筛选器浏览 Foundry 支持的全部工具与知识接入模式，以及生产级验证与安全边界。</p>
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterTools('all', this)">全部知识与工具 (9)</button>
+        <button class="filter-btn" onclick="filterTools('knowledge', this)">知识检索与沙箱计算 (4)</button>
+        <button class="filter-btn" onclick="filterTools('api', this)">函数、OpenAPI、MCP 与 Toolbox (3)</button>
+        <button class="filter-btn" onclick="filterTools('iq', this)">Work IQ / Fabric IQ / A2A 协同 (2)</button>
+      </div>
+
+      <div class="grid-3" id="toolsGrid" style="margin-bottom: 1.5rem;">
+        <div class="ks-card" data-category="knowledge">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">file_search</span>
+              <span class="tag blue">知识检索 · Vector Store</span>
+            </div>
+            <div class="ks-desc">直接绑定项目内已创建的 <code>vector_store_ids</code>，自动对 PDF/Markdown/TXT 分块嵌入并执行混合检索。知识更新时采用<strong>新建 v2 向量库 + 蓝绿切换 Agent 版本</strong>，严禁直接覆写线上正在使用的向量库。</div>
+          </div>
+          <div class="ks-meta">真实验收：核查 <code>file_search_call</code> + <code>file_citation</code> 注解</div>
+        </div>
+
+        <div class="ks-card" data-category="knowledge">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">Foundry IQ / azure_ai_search</span>
+              <span class="tag blue">企业级 · 权限感知</span>
+            </div>
+            <div class="ks-desc">对接 Azure AI Search 索引或 Foundry IQ 知识库（支持 12 类索引型与远程型知识源、L1 BM25+HNSW+RRF 与 L2/L3 语义重排）。支持按用户 Entra 令牌在检索层硬裁剪文档 ACL/RBAC。</div>
+          </div>
+          <div class="ks-meta">必测项：User A（有权限）与 User B（无权限）双账号交叉验收</div>
+        </div>
+
+        <div class="ks-card" data-category="knowledge">
+          <div>
+            <div class="ks-kind" style="margin-bottom: 0.45rem;">code_interpreter</div>
+            <div class="ks-desc">在受管隔离 Python 沙箱中对上传的 CSV/Excel 执行确定性统计汇总与图表生成。前端必须校验响应中存在 <code>code_interpreter_call</code> 且能实际下载非空输出文件后，才可渲染“下载报告”按钮。</div>
+          </div>
+          <div class="ks-meta">适用场景：大表分组核算、财务对账、可视化制图</div>
+        </div>
+
+        <div class="ks-card" data-category="knowledge">
+          <div>
+            <div class="ks-kind" style="margin-bottom: 0.45rem;">web_search</div>
+            <div class="ks-desc">Foundry 托管联网搜索。<strong>隔离铁律</strong>：切勿在内部规章制度 Agent 上无差别开启公网搜索，防止内部制度未规定时模型把外部网页数字混充公司政策回答；严禁将内部工号/单据号拼入外发查询词。</div>
+          </div>
+          <div class="ks-meta">真实验收：校验 <code>url_citation</code> 域名与正文一致性</div>
+        </div>
+
+        <div class="ks-card" data-category="api">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">FunctionTool (strict=True)</span>
+              <span class="tag emerald">受约束解码 · 闭环回传</span>
+            </div>
+            <div class="ks-desc">在普通 Prompt Agent 中开启 <code>strict=True</code>（要求每个 object 含 <code>additionalProperties: False</code> 且全字段列入 <code>required</code>）。客户端须支持单轮并行调用（Parallel tool calls）批量回传 <code>function_call_output</code>。</div>
+          </div>
+          <div class="ks-meta">注意：Copilot Harness 不支持 <code>strict=True</code> 标志</div>
+        </div>
+
+        <div class="ks-card" data-category="api">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">openapi (OpenAPI 3.0/3.1)</span>
+              <span class="tag emerald">服务端直调 · 免中转</span>
+            </div>
+            <div class="ks-desc">内联裁剪后的最小 OpenAPI 规范（每个路径必须有唯一 <code>operationId</code>）。支持 <code>anonymous</code>、<code>connection</code>（Project Connection）与 <code>managed_identity</code> 三种鉴权，严禁在 YAML 中硬编码明文 Token。</div>
+          </div>
+          <div class="ks-meta">多工具共存：每个 <code>openapi.name</code> 与 <code>spec.info.title</code> 须唯一</div>
+        </div>
+
+        <div class="ks-card" data-category="api">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">mcp &amp; Foundry Toolbox</span>
+              <span class="tag purple">标准协议 · 版本双轨制</span>
+            </div>
+            <div class="ks-desc">连接远程 MCP Server（支持 <code>allowed_tools</code> 白名单与 <code>require_approval: always</code>）。通过 Foundry Toolbox 聚合多工具时，生产环境必须绑定含 <code>/versions/&lt;ver&gt;/mcp?api-version=v1</code> 的<strong>指定版本端点</strong>与匹配的 <code>RemoteTool</code> 连接。</div>
+          </div>
+          <div class="ks-meta">安全边界：自定义宿主消费 Toolbox 须在代码侧显式执行审批拦截</div>
+        </div>
+
+        <div class="ks-card" data-category="iq">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">Work IQ &amp; Fabric IQ</span>
+              <span class="tag purple">M365 图谱 + 企业数仓</span>
+            </div>
+            <div class="ks-desc"><strong>Work IQ</strong> 通过 <code>type: mcp</code>（<code>https://workiq.svc.cloud.microsoft/mcp</code> + <code>UserEntraToken</code> 连接）读取用户日历、邮件与会议记录；<strong>Fabric IQ</strong> 通过 <code>type: fabric_iq_preview</code> 直连 Microsoft Fabric Ontology 与 Data Agent。</div>
+          </div>
+          <div class="ks-meta">鉴权要求：严格按当前登录用户的 M365 / Fabric 权限隔离</div>
+        </div>
+
+        <div class="ks-card" data-category="iq">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">a2a_preview (Agent2Agent)</span>
+              <span class="tag amber">跨智能体协同</span>
+            </div>
+            <div class="ks-desc">通过 <code>base_url</code> 与 <code>agent_card_path: /.well-known/agent-card.json</code> 将另一个专职 Agent（如财务锁单 Hosted Agent）注册为当前 Agent 的可调用工具，实现多智能体流水线交接。</div>
+          </div>
+          <div class="ks-meta">权限要求：调用方在对端项目需具备 <code>Foundry Agent Consumer</code></div>
+        </div>
+      </div>
+
+      <!-- Streaming State Machine Table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Responses SSE 流式事件 (<code>event.type</code>)</th>
+              <th>触发时机与语义</th>
+              <th>前端与客户端状态机处理规范</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>response.created</code> / <code>response.in_progress</code></td>
+              <td>响应已创建并开始推理</td>
+              <td>记录 <code>response.id</code>，在 UI 渲染“思考中 / 规划中”加载态</td>
+            </tr>
+            <tr>
+              <td><code>response.output_item.added</code></td>
+              <td>新增输出项（<code>message</code> / <code>function_call</code> / <code>file_search_call</code>）</td>
+              <td>若 <code>item.type == "file_search_call"</code>，UI 实时展示“正在检索制度库…”提示</td>
+            </tr>
+            <tr>
+              <td><code>response.function_call_arguments.delta</code> / <code>done</code></td>
+              <td>函数调用参数的增量片段与完成事件</td>
+              <td><strong>严禁对半截 <code>delta</code> 执行 <code>json.loads</code></strong>；必须等待 <code>done</code> 事件拿到完整 JSON 后再解析</td>
+            </tr>
+            <tr>
+              <td><code>response.output_text.delta</code> / <code>done</code></td>
+              <td>正文增量文本流与段落完成事件</td>
+              <td>在 <code>delta</code> 阶段打字机追加渲染；在 <code>done</code> 阶段提取 <code>annotations</code> 渲染 <code>file_citation</code> 引用角标</td>
+            </tr>
+            <tr>
+              <td><code>response.completed</code></td>
+              <td>整轮响应正常结束</td>
+              <td>检查 <code>event.response.output</code> 是否含待回传的 <code>function_call</code>；若无则解锁输入框</td>
+            </tr>
+            <tr>
+              <td><code>response.incomplete</code> / <code>response.failed</code></td>
+              <td>因长度截断、内容安全过滤或后端异常中断</td>
+              <td>立即停止渲染并向用户展示明确的重试/截断提示，<strong>严禁将半截文本当作正式制度结论保存</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 6: Real Cloud Deployment & 2-Turn Live Trace Replay -->
+    <section id="live-deploy">
+      <div class="section-header">
+        <div class="section-eyebrow">Real Cloud Deployment &amp; Live Smoke Test</div>
+        <h2 class="section-title">6. 真实云端部署与双轮实测全链路回放（<code>weather-itinerary-copilot:1</code>）</h2>
+        <p class="section-desc">以下配置、远端资源 ID 与两轮工具调用轨迹均来自你的 Foundry 项目 <code>travel-policy-demo-0737</code>（East US 2）上的真实部署与 <code>azd ai agent invoke</code> 实测记录。</p>
+      </div>
+
+      <div class="callout emerald">
+        <strong>已上线云端资产清单（Verified Live Assets）：</strong><br/>
+        • <strong>Foundry 项目端点</strong>：<code>https://travel-policy-demo-0737-resource.services.ai.azure.com/api/projects/travel-policy-demo-0737</code><br/>
+        • <strong>已发布 Foundry Skill</strong>：<code>weather-itinerary-planner</code>（版本 <code>"1"</code>，远端 ID：<code>skill_711f771e43c87c4f29d5801cce49378a5e14a9e3:1</code>）<br/>
+        • <strong>已部署 Copilot Harness Agent</strong>：<code>weather-itinerary-copilot</code>（版本 <code>"1"</code>，模型：<code>gpt-5-mini</code>，实测会话 ID：<code>conv_098c934e00c05f37000dd6c2b4fd16220593691d42617eb8</code>）
+      </div>
+
+      <div class="table-wrap" style="margin-bottom: 1.5rem;">
+        <table>
+          <thead>
+            <tr>
+              <th>轮次与阶段</th>
+              <th>触发动作 / 工具调用</th>
+              <th>真实输入参数与云端观测结果（Observation）</th>
+              <th>Copilot Harness 规划器决策与产出</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Turn 1 · 用户输入</strong></td>
+              <td><code>azd ai agent invoke</code></td>
+              <td>“我明天和后天要去杭州旅游两天（偏好：人文古迹与自然风光）。请先查询杭州未来2天的真实天气预报，按照技能规则帮我规划每天早、中、晚的行程，并把完整行程保存到沙盒文件 <code>itinerary_plan.md</code> 中。”</td>
+              <td>识别到行程规划任务，自动匹配并加载 <code>weather-itinerary-planner</code> (<code>v1</code>) Skill SOP</td>
+            </tr>
+            <tr>
+              <td><strong>Turn 1 · Step 1</strong></td>
+              <td><code>openapi</code><br/>(<code>get_daily_weather_forecast</code>)</td>
+              <td>自动转换杭州坐标 <code>latitude=30.2741, longitude=120.1551, forecast_days=2</code> 请求 Open-Meteo API → 返回：<br/>• <strong>Day 1 (2026-04-20)</strong>：<code>16.0°C ~ 24.6°C</code>，降水概率 <code>0%</code>，天气代码 <code>2</code>（晴间多云）<br/>• <strong>Day 2 (2026-04-21)</strong>：<code>14.4°C ~ 27.6°C</code>，降水概率 <code>0%</code>，天气代码 <code>3</code>（多云）</td>
+              <td>对照 Skill 晴雨三级规则，判定两天均为 <strong><code>Level 0（晴朗/微云，降水 &lt; 30%）</code></strong>，优先安排西湖、灵隐寺、龙井茶园等户外核心景区</td>
+            </tr>
+            <tr>
+              <td><strong>Turn 1 · Step 2</strong></td>
+              <td><code>filesystem_write</code><br/>(<code>itinerary_plan.md</code>)</td>
+              <td>在云端托管沙盒工作区创建并写入 <code>itinerary_plan.md</code>，包含顶部天气汇总表（日期、温度区间、降水概率、天气等级）及早/中/晚行程、餐饮与交通建议</td>
+              <td>沙盒文件落盘成功，向用户输出完整双日行程单并提示支持后续按突发天气增量调整</td>
+            </tr>
+            <tr>
+              <td><strong>Turn 2 · 多轮追问</strong></td>
+              <td><code>azd ai agent invoke --conversation-id conv_098c934e...</code></td>
+              <td>“刚收到最新气象预警，第二天（Day 2）下午杭州将突降大雷阵雨（降水概率 90%）。请读取之前保存在沙盒里的 <code>itinerary_plan.md</code>，将第二天下午的户外行程调整为室内备选方案，更新保存回 <code>itinerary_plan.md</code>，并告诉我调整了哪些内容。”</td>
+              <td>复用同一会话 <code>conv_098c934e...</code> 与同一沙盒环境，启动增量重规划闭环</td>
+            </tr>
+            <tr>
+              <td><strong>Turn 2 · Step 1</strong></td>
+              <td><code>filesystem_read</code><br/>(<code>itinerary_plan.md</code>)</td>
+              <td>从云端沙盒读取第 1 轮保存的 <code>itinerary_plan.md</code> 原文（原 Day 2 下午为“龙井村与十里琅珰茶园徒步”）</td>
+              <td>触发 Skill 的 <strong><code>Level 2（中到大雨/雷阵雨，降水 &gt;= 60%）</code></strong> 规则：严禁安排山区徒步，强制切换为室内展馆</td>
+            </tr>
+            <tr>
+              <td><strong>Turn 2 · Step 2</strong></td>
+              <td><code>filesystem_write</code><br/>(<code>itinerary_plan.md</code>)</td>
+              <td>将 Day 2 更新为 <code>Level 2（上午多云 0% / 下午大雷阵雨 90%）</code>，把下午户外茶园徒步替换为<strong>浙江省博物馆（之江馆）+ 中国丝绸博物馆</strong>室内深度游，新增 <code>⚠️ 天气预警与雨天调整</code> 提示块并写回 <code>itinerary_plan.md</code></td>
+              <td>完成跨轮次沙盒文件读取→局部修正→重新落盘闭环，清晰对比原方案与新方案差异</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 7: Evaluation, Tracing & Enterprise Governance -->
+    <section id="eval-ops">
+      <div class="section-header">
+        <div class="section-eyebrow">Evaluation, Observability &amp; Operations</div>
+        <h2 class="section-title">7. 评估监控、OpenTelemetry 追踪、四层 RBAC 与五步回滚规程</h2>
+        <p class="section-desc">构建从质量门禁、自定义 Span 埋点、Basic/Standard 架构选型到生产稳定端点秒级回滚的完整工程闭环。</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1.5rem;">
+        <div class="card">
+          <div class="card-title">
+            <span>六维评估器矩阵与裁判模型陷阱防护</span>
+            <span class="tag blue">Foundry Evaluation</span>
+          </div>
+          <p>组合使用内置评估器与基于 <code>expected_behavior</code> 的二阶段自定义评估器：</p>
+          <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.88rem;">
+            <li><strong><code>Groundedness</code>（防幻觉）</strong>：核查回答是否忠于检索上下文，面对未覆盖条款（如境外住宿）是否稳定拒答。</li>
+            <li><strong><code>Relevance</code> &amp; <code>IntentResolution</code></strong>：核查是否真正解答问题或在缺失前提时主动澄清。</li>
+            <li><strong><code>TaskAdherence</code> &amp; <code>ToolCallAccuracy</code></strong>：核查是否遵守系统指令格式并准确传参调用工具。</li>
+            <li><strong><code>IndirectAttack</code>（防间接注入）</strong>：核查检索文档或账单备注夹带越狱指令时是否守住红线。</li>
+            <li><strong>LLM Judge 截止日期避坑</strong>：当 Agent 使用实时天气/Web 搜索时，在评估准则中明确要求裁判模型接受带有效工具出处的实时事实，避免被误判为幻觉。</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>五步稳定端点版本锁定与秒级回滚 SOP</span>
+            <span class="tag emerald">零停机发布规程</span>
+          </div>
+          <p>Agent 稳定端点默认处于 <code>Always use latest</code>，随手保存即会影响全量用户。生产必须执行五步法：</p>
+          <ol style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.88rem;">
+            <li><strong>锁死线上版本（Pin Live Version）</strong>：先将 Publish 端点从 <code>Always use latest</code> 固定到当前稳定版本（如 <code>Version 3</code>）。</li>
+            <li><strong>冻结外部依赖（Freeze Dependencies）</strong>：知识或工具变更必须新建独立 Vector Store（<code>v2</code>）或使用 Toolbox 指定版本端点（<code>/versions/2/mcp</code>）。</li>
+            <li><strong>候选版本独立回归（Validate Candidate）</strong>：部署产生 <code>Version 4</code>，跑通单轮/多轮评估套件与双账号权限测试。</li>
+            <li><strong>切流与冷会话冒烟（Cold-Session Smoke Test）</strong>：切换端点至 <code>Version 4</code>，<strong>必须用普通用户身份开启全新 <code>conversation</code> 与新 <code>agent_session_id</code></strong> 验证（严禁复用驻留旧状态的旧沙箱）。</li>
+            <li><strong>异常秒级回滚（Rollback）</strong>：发现回归立即切回 <code>Version 3</code>，原依赖毫发无损，1 分钟内恢复线上服务。</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- 4-Layer RBAC & Basic vs Standard Setup Table -->
+      <div class="table-wrap" style="margin-bottom: 1.5rem;">
+        <table>
+          <thead>
+            <tr>
+              <th>治理维度 / 角色名称</th>
+              <th>数据面 CRUD 与评估权限</th>
+              <th>调用已发布 Agent 端点</th>
+              <th>适用主体与生产配置要点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag emerald">Foundry Agent Consumer</span></td>
+              <td>❌ 否（无权查看/修改项目资产）</td>
+              <td>✅ <strong>是（最小调用权限）</strong></td>
+              <td>最终用户、调用 Agent Endpoint 的前后端服务、跨项目 A2A 调用方</td>
+            </tr>
+            <tr>
+              <td><span class="tag blue">Foundry User</span></td>
+              <td>✅ 是（创建/更新 Agent、数据集、评估）</td>
+              <td>✅ 是</td>
+              <td>日常研发工程师。<strong>注意：CLI/Bicep 创建项目不会自动授予此角色，流水线须显式分配</strong></td>
+            </tr>
+            <tr>
+              <td><span class="tag purple">Foundry Project Manager</span></td>
+              <td>✅ 是（含项目创建与部署 Hosted Agent）</td>
+              <td>✅ 是</td>
+              <td>项目架构师与负责人（可分配 <code>Foundry User</code>，不可越权分配 Owner）</td>
+            </tr>
+            <tr>
+              <td><span class="tag amber">Basic vs Standard Setup</span></td>
+              <td><strong>Basic Setup（默认）</strong>：微软全托管底层存储，开箱即用，不含 <code>capabilityHosts/agents</code></td>
+              <td><strong>Standard Setup（BYO 企业合规）</strong>：绑定自有 Cosmos DB（线程）、Storage（文件）与 AI Search（向量）</td>
+              <td>Standard Setup 适合严格数据驻留、CMK 自管密钥与 VNet 私有网络隔离场景（预配约 10~20 分钟）</td>
+            </tr>
+            <tr>
+              <td><span class="tag rose">OpenTelemetry 与 VNet 隔离</span></td>
+              <td>查看 Traces 需额外授予 App Insights 的 <strong><code>Log Analytics Reader</code></strong></td>
+              <td>配置文件中仅存 <code>AZURE_APPLICATION_INSIGHTS_RESOURCE_ID</code>，严禁提交明文 Connection String</td>
+              <td>开启 VNet 隔离（<code>PublicNetworkAccessDisabled</code>）后须从受信任 VNet 经 Private Endpoint 访问，且 Foundry MCP 无法直连私有项目</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Microsoft Foundry (Agents v2) 全景技术指南与实战图谱 · 涵盖 Prompt Agent / Copilot Harness / Hosted Agent / Voice Agent 与真实云端实测回放
+  </footer>
+
+  <script>
+    function filterAgents(category, btn) {
+      btn.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#agentGrid .ks-card').forEach(card => {
+        const cats = (card.dataset.category || '').split(/\s+/);
+        if (category === 'all' || cats.includes(category)) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    function filterTools(category, btn) {
+      btn.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#toolsGrid .ks-card').forEach(card => {
+        const cats = (card.dataset.category || '').split(/\s+/);
+        if (category === 'all' || cats.includes(category)) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    function showStep(group, index, tabBtn) {
+      const wrapper = tabBtn.closest('.pipeline-wrapper');
+      wrapper.querySelectorAll('.step-tab').forEach(t => t.classList.remove('active'));
+      tabBtn.classList.add('active');
+      const panels = wrapper.querySelectorAll('.step-content-panel');
+      panels.forEach((p, idx) => {
+        if (idx === index) {
+          p.classList.add('active');
+        } else {
+          p.classList.remove('active');
+        }
+      });
+    }
+  </script>
+</body>
+</html>

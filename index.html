@@ -583,7 +583,7 @@
         <span>Microsoft Foundry 技术文档与演示门户</span>
       </a>
       <nav class="nav-links">
-        <a href="#html-docs">交互式 HTML 文档 (2)</a>
+        <a href="#html-docs">交互式 HTML 文档 (3)</a>
         <a href="#live-preview">在线同屏预览</a>
         <a href="#manuals">配套实战手册与工程 (9)</a>
         <a href="https://github.com/nickhou1983/Foundry-Learning" target="_blank" rel="noopener" class="repo-btn">GitHub 仓库 ↗</a>
@@ -609,8 +609,8 @@
           <input type="search" id="searchInput" placeholder="搜索文档标题、算法关键字（如 BM25、HNSW、RRF、MCP、Harness、Agent 365）..." aria-label="搜索文档" />
         </div>
         <div class="filter-pills">
-          <button class="filter-btn active" data-filter="all">全部资源 (11)</button>
-          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (2)</button>
+          <button class="filter-btn active" data-filter="all">全部资源 (12)</button>
+          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (3)</button>
           <button class="filter-btn" data-filter="manual">Markdown 深度手册 (6)</button>
           <button class="filter-btn" data-filter="project">架构图与示例工程 (3)</button>
         </div>
@@ -628,6 +628,48 @@
       </div>
 
       <div class="html-grid">
+        <!-- HTML Doc 0: Microsoft Foundry Guide -->
+        <article class="html-card filterable" data-category="html" data-keywords="microsoft foundry agents v2 prompt agent copilot harness hosted agent voice agent skills toolbox responses invocations 沙盒 评估 rbac weather-itinerary-copilot">
+          <div>
+            <div class="card-top">
+              <span class="tag emerald">交互式全景技术指南 · HTML</span>
+              <span class="doc-Path">microsoft-foundry-guide.zh-CN.html</span>
+            </div>
+            <h3>
+              <a href="./microsoft-foundry-guide.zh-CN.html">
+                Microsoft Foundry (Agents v2) 全景技术指南与实战图谱
+              </a>
+            </h3>
+            <p class="card-desc">
+              系统拆解 Microsoft Foundry 四大一等公民形态（Prompt Agent、Copilot Harness、Hosted Agent、Voice Agent），涵盖自主规划闭环、Foundry Skills 渐进式披露、<code>$HOME</code> 持久沙盒、双端点契约与 <code>weather-itinerary-copilot:1</code> 真实云端部署回放。
+            </p>
+            <ul class="feature-list">
+              <li>内置 <strong>四大 Agent 运行形态筛选器</strong> 与 <strong>9 类知识/工具生态分类器</strong></li>
+              <li>内置 <strong>Copilot Harness STEP 01 ~ 06 交互切换器</strong>（含 <code>./foundry-skills/</code> 源码级避坑与 6 项回读校验）</li>
+              <li>详解 <strong>Hosted Agent 三层解耦架构、四大通信协议与 <code>$HOME</code> vs <code>/tmp</code> 沙盒生命周期</strong></li>
+              <li>收录 <code>travel-policy-demo-0737</code> 上真实部署的 <code>weather-itinerary-copilot:1</code> 双轮晴雨行程编排实测轨迹</li>
+            </ul>
+
+            <div class="quick-jumps">
+              <span class="quick-jumps-label">章节快速直达：</span>
+              <div class="jump-links">
+                <a href="./microsoft-foundry-guide.zh-CN.html#overview">1. 架构全景与双端点</a>
+                <a href="./microsoft-foundry-guide.zh-CN.html#agent-types">2. 四大 Agent 选型</a>
+                <a href="./microsoft-foundry-guide.zh-CN.html#copilot-harness">3. Copilot Harness 闭环</a>
+                <a href="./microsoft-foundry-guide.zh-CN.html#hosted-agent">4. Hosted 多协议与沙盒</a>
+                <a href="./microsoft-foundry-guide.zh-CN.html#knowledge-tools">5. 知识与工具生态</a>
+                <a href="./microsoft-foundry-guide.zh-CN.html#live-deploy">6. 真实云端部署回放</a>
+                <a href="./microsoft-foundry-guide.zh-CN.html#eval-ops">7. 评估追踪与治理</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <a href="./microsoft-foundry-guide.zh-CN.html" class="btn btn-primary">打开完整 HTML 指南 →</a>
+            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-foundry-guide.zh-CN.html', 0)">在下方预览窗加载</button>
+          </div>
+        </article>
+
         <!-- HTML Doc 1: Foundry IQ Guide -->
         <article class="html-card filterable" data-category="html" data-keywords="foundry iq azure ai search agentic retrieval bm25 hnsw rrf semantic ranker l2 l3 mcp 知识库 知识源 语义重排器">
           <div>
@@ -665,7 +707,7 @@
 
           <div class="card-actions">
             <a href="./microsoft-foundry-iq-guide.zh-CN.html" class="btn btn-primary">打开完整 HTML 指南 →</a>
-            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-foundry-iq-guide.zh-CN.html', 0)">在下方预览窗加载</button>
+            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-foundry-iq-guide.zh-CN.html', 1)">在下方预览窗加载</button>
           </div>
         </article>
 
@@ -702,7 +744,7 @@
 
           <div class="card-actions">
             <a href="./microsoft-agent-framework-foundry-slides.html" class="btn btn-primary">打开全屏交互式幻灯片 →</a>
-            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 1)">在下方预览窗加载</button>
+            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 2)">在下方预览窗加载</button>
           </div>
         </article>
       </div>
@@ -711,19 +753,22 @@
       <div id="live-preview" class="preview-panel">
         <div class="preview-bar">
           <div class="preview-tabs">
-            <button type="button" class="preview-tab active" id="tab-0" onclick="switchPreview('./microsoft-foundry-iq-guide.zh-CN.html', 0)">
+            <button type="button" class="preview-tab active" id="tab-0" onclick="switchPreview('./microsoft-foundry-guide.zh-CN.html', 0)">
+              预览：Microsoft Foundry 全景技术指南
+            </button>
+            <button type="button" class="preview-tab" id="tab-1" onclick="switchPreview('./microsoft-foundry-iq-guide.zh-CN.html', 1)">
               预览：Foundry IQ 全景技术指南
             </button>
-            <button type="button" class="preview-tab" id="tab-1" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 1)">
+            <button type="button" class="preview-tab" id="tab-2" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 2)">
               预览：Agent Framework &amp; Foundry 107页幻灯片
             </button>
           </div>
-          <a id="previewOpenLink" href="./microsoft-foundry-iq-guide.zh-CN.html" target="_blank" rel="noopener" class="btn btn-secondary" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;">
+          <a id="previewOpenLink" href="./microsoft-foundry-guide.zh-CN.html" target="_blank" rel="noopener" class="btn btn-secondary" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;">
             新窗口全屏打开当前文档 ↗
           </a>
         </div>
         <div class="preview-frame-wrap">
-          <iframe id="docPreviewFrame" src="./microsoft-foundry-iq-guide.zh-CN.html" title="HTML 文档实时预览"></iframe>
+          <iframe id="docPreviewFrame" src="./microsoft-foundry-guide.zh-CN.html" title="HTML 文档实时预览"></iframe>
         </div>
       </div>
     </section>
@@ -865,8 +910,9 @@
       var openLink = document.getElementById('previewOpenLink');
       frame.src = url;
       openLink.href = url;
-      document.getElementById('tab-0').classList.toggle('active', tabIndex === 0);
-      document.getElementById('tab-1').classList.toggle('active', tabIndex === 1);
+      document.querySelectorAll('.preview-tab').forEach(function (tab, idx) {
+        tab.classList.toggle('active', idx === tabIndex);
+      });
       document.getElementById('live-preview').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
