@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Microsoft Foundry IQ（Azure AI Search）全景技术指南与原理解析</title>
+  <style>
+    :root {
+      --bg-primary: #0b1020;
+      --bg-secondary: #11182d;
+      --bg-card: #161f38;
+      --bg-card-hover: #1c2847;
+      --bg-code: #0d1326;
+      --border-color: rgba(148, 163, 184, 0.18);
+      --border-highlight: rgba(56, 189, 248, 0.45);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-purple: #c084fc;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --shadow-lg: 0 20px 45px -15px rgba(2, 6, 23, 0.75);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.65;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.12), transparent 32%),
+        radial-gradient(circle at 88% 15%, rgba(129, 140, 248, 0.12), transparent 35%),
+        radial-gradient(circle at 50% 85%, rgba(52, 211, 153, 0.07), transparent 40%),
+        var(--bg-primary);
+      min-height: 100vh;
+    }
+
+    /* Sticky Top Navigation */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      background: rgba(11, 16, 32, 0.85);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.85rem 2rem;
+    }
+
+    .nav-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-indigo));
+      color: #0b1020;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.88rem;
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem 5rem;
+    }
+
+    /* Hero Header */
+    .hero {
+      position: relative;
+      padding: 3rem 2.5rem;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(145deg, rgba(22, 31, 56, 0.92), rgba(15, 23, 42, 0.95));
+      border: 1px solid var(--border-highlight);
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 3rem;
+      overflow: hidden;
+    }
+
+    .hero-tags {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.1rem;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+    }
+
+    .tag.blue { border-color: rgba(56, 189, 248, 0.4); color: var(--accent-blue); background: rgba(56, 189, 248, 0.1); }
+    .tag.emerald { border-color: rgba(52, 211, 153, 0.4); color: var(--accent-emerald); background: rgba(52, 211, 153, 0.1); }
+    .tag.purple { border-color: rgba(192, 132, 252, 0.4); color: var(--accent-purple); background: rgba(192, 132, 252, 0.1); }
+    .tag.amber { border-color: rgba(251, 191, 36, 0.4); color: var(--accent-amber); background: rgba(251, 191, 36, 0.1); }
+
+    .hero h1 {
+      font-size: 2.35rem;
+      line-height: 1.25;
+      margin-bottom: 1rem;
+      background: linear-gradient(90deg, #ffffff, #bae6fd, #c7d2fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 920px;
+      margin-bottom: 1.8rem;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .stat-box {
+      background: rgba(11, 16, 32, 0.55);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.2rem;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+      margin-bottom: 0.2rem;
+    }
+
+    .stat-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* Section Headers */
+    section {
+      margin-bottom: 4rem;
+      scroll-margin-top: 5rem;
+    }
+
+    .section-header {
+      margin-bottom: 1.6rem;
+    }
+
+    .section-eyebrow {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-blue);
+      margin-bottom: 0.35rem;
+    }
+
+    .section-title {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.45rem;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    /* Grid & Cards */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-highlight);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.7rem;
+      color: var(--text-primary);
+    }
+
+    .card p {
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+      margin-bottom: 0.85rem;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.92rem;
+    }
+
+    th {
+      background: rgba(11, 16, 32, 0.75);
+      color: var(--accent-blue);
+      font-weight: 700;
+      padding: 0.95rem 1.2rem;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.9rem 1.2rem;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(56, 189, 248, 0.04);
+    }
+
+    code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+      font-size: 0.84em;
+      background: rgba(15, 23, 42, 0.85);
+      color: #7dd3fc;
+      padding: 0.18rem 0.45rem;
+      border-radius: 5px;
+      border: 1px solid rgba(125, 211, 252, 0.2);
+    }
+
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.25rem;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+
+    /* Filter Buttons for Knowledge Sources */
+    .filter-bar {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      padding: 0.5rem 1.1rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active,
+    .filter-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent-blue);
+      border-color: var(--accent-blue);
+    }
+
+    .ks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 1.1rem;
+    }
+
+    .ks-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+
+    .ks-card:hover {
+      border-color: var(--border-highlight);
+      transform: translateY(-2px);
+    }
+
+    .ks-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.65rem;
+    }
+
+    .ks-kind {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+    }
+
+    .ks-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.9rem;
+    }
+
+    .ks-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border-top: 1px dashed var(--border-color);
+      padding-top: 0.65rem;
+    }
+
+    /* Interactive 6-Step Pipeline Stepper */
+    .pipeline-wrapper {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+    }
+
+    .step-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.65rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .step-tab {
+      background: rgba(11, 16, 32, 0.65);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .step-tab:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .step-tab.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(129, 140, 248, 0.18));
+      border-color: var(--accent-blue);
+      color: var(--text-primary);
+    }
+
+    .step-num {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent-blue);
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    .step-name {
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .step-content-panel {
+      display: none;
+      background: rgba(11, 16, 32, 0.65);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.6rem;
+    }
+
+    .step-content-panel.active {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .step-content-panel.active {
+        grid-template-columns: 1fr;
+      }
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .step-detail h3 {
+      font-size: 1.25rem;
+      color: var(--accent-blue);
+      margin-bottom: 0.65rem;
+    }
+
+    .step-detail ul {
+      padding-left: 1.2rem;
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+    }
+
+    .step-detail li {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Algorithm Formula & Score Bars */
+    .formula-box {
+      background: var(--bg-code);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      padding: 0.95rem 1.2rem;
+      border-radius: var(--radius-sm);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.9rem;
+      color: #c7d2fe;
+      margin: 0.9rem 0;
+    }
+
+    .score-meter {
+      margin-top: 0.85rem;
+    }
+
+    .score-row {
+      margin-bottom: 0.75rem;
+    }
+
+    .score-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 0.3rem;
+      color: var(--text-secondary);
+    }
+
+    .score-bar-bg {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-color);
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <nav class="top-nav">
+    <div class="nav-container">
+      <a href="#" class="brand">
+        <span class="brand-badge">FOUNDRY IQ</span>
+        <span>Microsoft Foundry IQ 全景技术指南</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#overview">1. 定位与三大 IQ</a></li>
+        <li><a href="#sources">2. 12 种知识源</a></li>
+        <li><a href="#pipeline">3. 六步查询逻辑</a></li>
+        <li><a href="#algorithms">4. BM25 / HNSW / RRF / L2精排</a></li>
+        <li><a href="#live-trace">5. 真实查询全链路回放</a></li>
+        <li><a href="#configs">6. 核心配置选项速查</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- Hero Section -->
+    <header class="hero">
+      <div class="hero-tags">
+        <span class="tag blue">Azure AI Search 演进形态</span>
+        <span class="tag emerald">REST API 2026-10-01 (GA)</span>
+        <span class="tag purple">2026-11-01-preview (MCP &amp; Auto)</span>
+        <span class="tag amber">Permission-Aware Agentic Retrieval</span>
+      </div>
+      <h1>Microsoft Foundry IQ：智能体时代的检索引擎与知识底座</h1>
+      <p>
+        Foundry IQ 将传统的“单次索引搜索（Classic Search）”升级为面向多轮对话与多智能体协同的<strong>智能体检索（Agentic Retrieval）</strong>。通过顶层<strong>知识库（Knowledge Base）</strong>统一编排 12 类索引型与远程型<strong>知识源（Knowledge Sources）</strong>，内置查询规划拆解、BM25+HNSW 混合召回、RRF 融合、L2/L3 跨编码器语义重排、文档级 ACL 权限裁剪以及原生 MCP 工具暴露。
+      </p>
+      <div class="hero-stats">
+        <div class="stat-box">
+          <div class="stat-value">12 类</div>
+          <div class="stat-label">原生知识源（6 种索引型 + 6 种远程联邦型）</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">4 级</div>
+          <div class="stat-label">推理深度（Minimal / Low / Medium / Auto）</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">0.0 ~ 4.0</div>
+          <div class="stat-label">L2/L3 Cross-Encoder 语义重排标准量纲</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value">MCP 原生</div>
+          <div class="stat-label">固定暴露 <code>knowledge_base_retrieve</code> 工具</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Overview & 3 IQs -->
+    <section id="overview">
+      <div class="section-header">
+        <div class="section-eyebrow">Architecture &amp; Positioning</div>
+        <h2 class="section-title">1. 核心定位：Classic Search 与 Agentic Retrieval 对比及三大 IQ 协同</h2>
+        <p class="section-desc">Foundry IQ 向下兼容全部 Azure AI Search 索引能力，向上提供开箱即用的多源知识库编排与微软三大 IQ 跨生态联邦。</p>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: 1.5rem;">
+        <div class="card">
+          <div class="card-title">
+            <span>Foundry IQ（知识检索底座）</span>
+            <span class="tag blue">核心引擎</span>
+          </div>
+          <p>负责跨结构化与非结构化数据的摄取、多模态图表口述化、混合向量检索、L2/L3 语义重排以及检索层 ACL/RBAC 安全裁剪。</p>
+          <div class="ks-meta">核心载体：<code>Knowledge Base</code> + <code>Knowledge Source</code></div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span>Fabric IQ（商业数据与本体智能）</span>
+            <span class="tag purple">远程联邦</span>
+          </div>
+          <p>承载 Microsoft Fabric 中的湖仓分析智能体（Data Agent）、Power BI 语义模型与企业业务本体（Ontology）实体关系图谱。</p>
+          <div class="ks-meta">接入方式：<code>fabricDataAgent</code> / <code>fabricOntology</code> 远程源</div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span>Work IQ（M365 组织协作智能）</span>
+            <span class="tag emerald">远程联邦</span>
+          </div>
+          <p>汇聚用户在 Microsoft 365 中的邮件、Teams 聊天、会议纪要与组织协作图谱信号，严格遵循个人与组织边界。</p>
+          <div class="ks-meta">接入方式：<code>workIq</code> / <code>remoteSharePoint</code> 远程源</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>Classic Search（经典搜索 API）</th>
+              <th>Foundry IQ Agentic Retrieval（智能体知识库 API）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>顶层操作对象</strong></td>
+              <td>单一 <code>Search Index</code>（需手动管理 Indexer / Skillset / DataSource）</td>
+              <td><code>Knowledge Base</code>（可同时绑定多个异构 <code>Knowledge Source</code>）</td>
+            </tr>
+            <tr>
+              <td><strong>查询输入与规划</strong></td>
+              <td>单次查询字符串或预构造向量，无对话上下文消解</td>
+              <td>传入多轮 <code>messages</code>，由 LLM 查询规划器自动消解指代、拆解并行子查询并动态选源</td>
+            </tr>
+            <tr>
+              <td><strong>排序与反思机制</strong></td>
+              <td>BM25 + 向量 HNSW + RRF + 单次 L2 语义重排</td>
+              <td>各子查询独立混合检索与 L2 重排 + <strong>L3 语义分类器</strong>（<code>medium</code> 模式支持自动二次补查）</td>
+            </tr>
+            <tr>
+              <td><strong>返回数据结构</strong></td>
+              <td>扁平匹配的文档 JSON 数组</td>
+              <td>标准三元组：<code>response</code>（答案/片段）+ <code>references</code>（带得分与溯源 URL）+ <code>activity</code>（执行轨迹与 Token 账单）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: 12 Knowledge Sources -->
+    <section id="sources">
+      <div class="section-header">
+        <div class="section-eyebrow">Data Connectors</div>
+        <h2 class="section-title">2. Foundry IQ 支持对接的 12 种原生知识源</h2>
+        <p class="section-desc">点击下方分类按钮筛选「索引型知识源（自动摄取落盘）」与「远程型知识源（零数据复制、查询时实时联邦调用）」。</p>
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterKS('all', this)">全部知识源 (12)</button>
+        <button class="filter-btn" onclick="filterKS('indexed', this)">索引型知识源 Indexed (6)</button>
+        <button class="filter-btn" onclick="filterKS('remote', this)">远程联邦型知识源 Remote (6)</button>
+      </div>
+
+      <div class="ks-grid" id="ksGrid">
+        <!-- Indexed Sources -->
+        <div class="ks-card" data-category="indexed">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">azureBlob</span>
+              <span class="tag blue">索引型 · GA</span>
+            </div>
+            <div class="ks-desc">对接 Azure Blob Storage 与 ADLS Gen2。自动创建底层 <code>datasource / skillset / index / indexer</code> 四件套，支持 Content Understanding 复杂排版解析与多模态图片口述化。</div>
+          </div>
+          <div class="ks-meta">权限支持：原生同步 <code>rbacScope</code> 与 POSIX <code>acl</code></div>
+        </div>
+
+        <div class="ks-card" data-category="indexed">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">searchIndex</span>
+              <span class="tag blue">索引型 · GA</span>
+            </div>
+            <div class="ks-desc">包装任意已有或自定义构建的 Azure AI Search 索引（含通过 Cosmos DB / MySQL / PostgreSQL Indexer 或 Push API 写入的索引）。</div>
+          </div>
+          <div class="ks-meta">必配项：需开启 <code>SemanticSearch</code> 与绑定 <code>Vectorizer</code></div>
+        </div>
+
+        <div class="ks-card" data-category="indexed">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">file</span>
+              <span class="tag blue">索引型 · Preview</span>
+            </div>
+            <div class="ks-desc">直接向 Foundry IQ 上传本地文档生成受管索引，无需外部存储账户与定时轮询索引器，开箱即用。</div>
+          </div>
+          <div class="ks-meta">适用场景：静态制度包、独立产品手册快速注入</div>
+        </div>
+
+        <div class="ks-card" data-category="indexed">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">azureSql</span>
+              <span class="tag blue">索引型 · GA</span>
+            </div>
+            <div class="ks-desc">对接 Azure SQL Database 的表或视图，每行映射为一个检索文档，并自动对 <code>embeddingColumns</code> 生成向量化管线。</div>
+          </div>
+          <div class="ks-meta">适用场景：结构化产品目录、价目表、主数据检索</div>
+        </div>
+
+        <div class="ks-card" data-category="indexed">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">oneLake</span>
+              <span class="tag blue">索引型 · GA</span>
+            </div>
+            <div class="ks-desc">从 Microsoft Fabric OneLake Lakehouse（含指向 Amazon S3 / GCS 的 OneLake 快捷方式）自动拉取非结构化文件并构建向量索引。</div>
+          </div>
+          <div class="ks-meta">权限支持：支持系统或用户分配的托管身份读取</div>
+        </div>
+
+        <div class="ks-card" data-category="indexed">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">indexedSharePoint</span>
+              <span class="tag blue">索引型 · GA</span>
+            </div>
+            <div class="ks-desc">将选定 SharePoint Online 站点文档同步至 Search 索引副本，支持提取文档内嵌图片并同步文档级 ACL 权限。</div>
+          </div>
+          <div class="ks-meta">优势：亚秒级高并发检索 + 多模态图片提取</div>
+        </div>
+
+        <!-- Remote Sources -->
+        <div class="ks-card" data-category="remote">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">remoteSharePoint</span>
+              <span class="tag purple">远程型 · Preview</span>
+            </div>
+            <div class="ks-desc">数据零落盘，查询时通过 Microsoft 365 Copilot Retrieval API 实时检索 SharePoint 内容，严格遵守 M365 原生权限与 Purview 标签。</div>
+          </div>
+          <div class="ks-meta">鉴权要求：强制透传 <code>x-ms-query-source-authorization</code> 用户令牌</div>
+        </div>
+
+        <div class="ks-card" data-category="remote">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">fabricDataAgent</span>
+              <span class="tag purple">远程型 · Preview</span>
+            </div>
+            <div class="ks-desc">实时调用 Microsoft Fabric Data Agent（Fabric IQ），对湖仓、数仓和语义模型执行自然语言指标查询与汇总。</div>
+          </div>
+          <div class="ks-meta">鉴权要求：透传终端用户身份，遵循 OneLake/Fabric 权限</div>
+        </div>
+
+        <div class="ks-card" data-category="remote">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">fabricOntology</span>
+              <span class="tag purple">远程型 · Preview</span>
+            </div>
+            <div class="ks-desc">实时查询 Microsoft Fabric 业务本体中的实体定义、业务规则与跨表关联关系。</div>
+          </div>
+          <div class="ks-meta">适用场景：供应链图谱、客户 360 实体关系问答</div>
+        </div>
+
+        <div class="ks-card" data-category="remote">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">workIq</span>
+              <span class="tag purple">远程型 · Preview</span>
+            </div>
+            <div class="ks-desc">实时从 Microsoft 365 Work IQ 获取当前登录用户的邮件、会议记录、Teams 群聊与项目协作上下文。</div>
+          </div>
+          <div class="ks-meta">鉴权要求：严格按当前登录用户的 M365 图谱权限隔离</div>
+        </div>
+
+        <div class="ks-card" data-category="remote">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">mcpServer</span>
+              <span class="tag purple">远程型 · Preview</span>
+            </div>
+            <div class="ks-desc">将任意外部标准 MCP Server 暴露的工具作为实时知识源接入检索管线（如实时查询工单、库存或 ERP 状态）。</div>
+          </div>
+          <div class="ks-meta">特色配置：支持工具级 <code>resultsProcessing: "none"</code></div>
+        </div>
+
+        <div class="ks-card" data-category="remote">
+          <div>
+            <div class="ks-header">
+              <span class="ks-kind">web</span>
+              <span class="tag emerald">远程型 · GA</span>
+            </div>
+            <div class="ks-desc">通过 Bing Custom Search 实时检索公共网页并触发 <code>modelWebSummarization</code> 由 LLM 汇总摘要。</div>
+          </div>
+          <div class="ks-meta">边界控制：支持配置 <code>allowedDomains</code> 白名单与 <code>blockedDomains</code></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive 6-Step Query Pipeline -->
+    <section id="pipeline">
+      <div class="section-header">
+        <div class="section-eyebrow">Execution Engine</div>
+        <h2 class="section-title">3. Foundry IQ 六步查询逻辑交互拆解</h2>
+        <p class="section-desc">点击下方第 1 ~ 6 步标签，查看请求从进入知识库到最终生成带角标回答的每一步内部机制与数据流转。</p>
+      </div>
+
+      <div class="pipeline-wrapper">
+        <div class="step-tabs">
+          <button class="step-tab active" onclick="showStep(0, this)">
+            <span class="step-num">STEP 01</span>
+            <span class="step-name">入口契约与推理分流</span>
+          </button>
+          <button class="step-tab" onclick="showStep(1, this)">
+            <span class="step-num">STEP 02</span>
+            <span class="step-name">LLM 查询规划与选源</span>
+          </button>
+          <button class="step-tab" onclick="showStep(2, this)">
+            <span class="step-num">STEP 03</span>
+            <span class="step-name">检索前权限与条件硬裁剪</span>
+          </button>
+          <button class="step-tab" onclick="showStep(3, this)">
+            <span class="step-num">STEP 04</span>
+            <span class="step-name">L1 双路混合召回 + RRF</span>
+          </button>
+          <button class="step-tab" onclick="showStep(4, this)">
+            <span class="step-num">STEP 05</span>
+            <span class="step-name">L2 语义重排与 L3 补查</span>
+          </button>
+          <button class="step-tab" onclick="showStep(5, this)">
+            <span class="step-num">STEP 06</span>
+            <span class="step-name">预算裁剪与双模输出</span>
+          </button>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="step-content-panel active">
+          <div class="step-detail">
+            <h3>第 1 步：入口契约与四级推理深度分流</h3>
+            <p>客户端调用 <code>POST /knowledgebases('{kb}')/retrieve</code>，根据传入的 <code>retrievalReasoningEffort</code> 决定走直通车道还是智能规划车道：</p>
+            <ul>
+              <li><strong><code>minimal</code>（免模型直通）</strong>：调用方传入 <code>intents</code> 数组，完全跳过 LLM 查询规划，零规划 Token 开销，直接向全部候选知识源广播检索。</li>
+              <li><strong><code>low</code>（单轮 LLM 规划）</strong>：调用方传入多轮 <code>messages</code>，执行单轮子查询拆解与知识源路由。</li>
+              <li><strong><code>medium</code>（反思迭代规划）</strong>：在 <code>low</code> 基础上启用 L3 语义分类器，若首轮召回存在信息缺口，自动触发第 2 轮补充检索（最多重试 1 次）。</li>
+              <li><strong><code>auto</code>（Preview 自适应）</strong>：结合专属 <code>microsoftRetriever1</code> 与外部 LLM，按问题复杂度动态升级推理深度。</li>
+            </ul>
+          </div>
+          <pre>{
+  "messages": [
+    {
+      "role": "user",
+      "content": [{
+        "type": "text",
+        "text": "我去上海出差，没有特别批准，每天餐费和每晚住宿最多能报多少？回程后多久内必须交报销单？"
+      }]
+    }
+  ],
+  "retrievalReasoningEffort": { "kind": "low" },
+  "includeActivity": true
+}</pre>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step-content-panel">
+          <div class="step-detail">
+            <h3>第 2 步：LLM 查询规划与动态选源（<code>modelQueryPlanning</code>）</h3>
+            <p>规划模型读取完整多轮对话历史，在一次推理中完成三项核心工作：</p>
+            <ul>
+              <li><strong>多轮指代消解</strong>：将用户追问中的“那趟行程”、“上述标准”自动结合历史还原为具体城市与条件。</li>
+              <li><strong>复合问题正交拆解（Subqueries）</strong>：将一句话中的多个问题拆解为多条互不干扰的独立子查询，避免单一向量混杂多个主题。</li>
+              <li><strong>动态知识源路由</strong>：依据各知识源的 <code>description</code> 与知识库的 <code>retrievalInstructions</code> 挑选目标源（设为 <code>alwaysQuerySource: true</code> 的源强制必查）。</li>
+            </ul>
+          </div>
+          <pre>// activity[0]: modelQueryPlanning (耗时 2117ms)
+// 自动拆解出 3 条并行子查询：
+Subquery #1 -> "上海 出差 餐费 每天 报销 上限 未经 特别 批准"
+Subquery #2 -> "上海 出差 住宿 每晚 报销 上限 未经 特别 批准"
+Subquery #3 -> "出差 报销 单 回程后 多久 内 交"</pre>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step-content-panel">
+          <div class="step-detail">
+            <h3>第 3 步：检索前安全与条件硬裁剪（Pre-Filtering）</h3>
+            <p>在计算任何文本或向量得分<strong>之前</strong>，检索引擎先在底层扫描阶段执行布尔硬过滤，确保越权文档零召回：</p>
+            <ul>
+              <li><strong>三层过滤布尔与（AND）</strong>：<code>KS.baseFilter AND Request.filterAddOn AND User_ACL_RBAC</code>。</li>
+              <li><strong>索引型权限裁剪</strong>：解析请求头 <code>x-ms-query-source-authorization</code> 中的用户 Entra 令牌，比对索引中的 <code>RbacScope</code> 或 <code>acl</code> 权限字段。</li>
+              <li><strong>远程型身份透传</strong>：对于 <code>remoteSharePoint</code> / <code>fabricDataAgent</code> / <code>workIq</code>，将用户令牌原样转发给源系统实时鉴权。</li>
+            </ul>
+          </div>
+          <pre>// 检索层硬过滤等效逻辑：
+Effective_Filter =
+  (baseFilter)
+  AND (filterAddOn: "doc_title eq '差旅制度'")
+  AND (user_oid IN doc.acl_user_ids
+       OR user_groups INTERSECT doc.acl_group_ids
+       OR user_rbac IN doc.RbacScope)</pre>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="step-content-panel">
+          <div class="step-detail">
+            <h3>第 4 步：单子查询内的双路混合召回与 RRF 融合</h3>
+            <p>对拆解出的每条子查询，在目标知识源内部并行发起两条检索通道：</p>
+            <ul>
+              <li><strong>BM25 词法通道</strong>：在倒排索引中精准匹配“第 2 条”、“120 元”、“22:00”等字面专有词。</li>
+              <li><strong>HNSW 向量通道</strong>：自动调用索引绑定的 <code>vectorizer</code>（如 <code>text-embedding-3-large</code>）将子查询转为 3072 维向量，在多层小世界图中检索语义相近切片。</li>
+              <li><strong>RRF（倒数秩融合）</strong>：按两路榜单的名次倒数求和（<code>1/(60+rank)</code>），将不同量纲的两路结果合并为统一的 Top 50 粗排候选集。</li>
+            </ul>
+          </div>
+          <pre>// 对每条 Subquery 独立执行：
+L1_BM25_Hits   = InvertedIndex.search(subquery_text, top=50)
+query_vector   = AOAI_Vectorizer.embed(subquery_text) // 3072 dims
+L1_Vector_Hits = HNSW_Graph.search(query_vector, k=50)
+
+// 倒数秩融合 (k = 60)
+L1_Top50 = RRF_Merge(L1_BM25_Hits, L1_Vector_Hits, top=50)</pre>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="step-content-panel">
+          <div class="step-detail">
+            <h3>第 5 步：L2 语义重排与 L3 反思式二次迭代</h3>
+            <p>将 L1 选出的 Top 50 候选送入深度交叉编码器（Cross-Encoder）做精细相关性验证：</p>
+            <ul>
+              <li><strong>L2 语义重排器</strong>：按 <code>SemanticConfiguration</code> 抽取标题与正文，与子查询逐词交互打分，输出 <code>rerankerScore (0.00 ~ 4.00)</code>，直接剔除低于 <code>rerankerThreshold</code> 的片段。</li>
+              <li><strong>跨子查询去重</strong>：按文档唯一键 <code>docKey</code> / <code>uid</code> 合并多条子查询的结果，保留最高得分。</li>
+              <li><strong>L3 语义分类器（<code>medium</code> / <code>auto</code>）</strong>：对照原问题检查是否所有分支都已答全；若存在缺口，立即生成补充子查询触发第 2 轮检索并统一执行 L3 重打分。</li>
+            </ul>
+          </div>
+          <pre>// 实测 4 条候选切片经 L2 重排后的得分：
+[ref_id:0] policy-submit-03 (30天内提交)  -> rerankerScore: 2.824
+[ref_id:1] policy-meal-02   (餐费120/180) -> rerankerScore: 2.812
+[ref_id:2] hotel-tier1-01   (上海住宿600) -> rerankerScore: 1.923
+[ref_id:3] hotel-taxi-02    (夜间打车规则) -> rerankerScore: 1.816</pre>
+        </div>
+
+        <!-- Step 6 -->
+        <div class="step-content-panel">
+          <div class="step-detail">
+            <h3>第 6 步：全局预算裁剪与双模输出组装</h3>
+            <p>最后按全局配额裁剪上下文，并根据 <code>outputMode</code> 输出结果（支持 <code>Accept: text/event-stream</code> SSE 流式推送）：</p>
+            <ul>
+              <li><strong>三重预算门控</strong>：受 <code>maxRuntimeInSeconds (10~600s)</code>、全局 <code>maxOutputDocuments (1~200)</code> 与 <code>maxOutputSizeInTokens (&gt;=5000)</code> 约束。</li>
+              <li><strong><code>extractiveData</code> 模式</strong>：直接返回高分原文切片（适合上层已挂载 Foundry Agent 时使用，省去二次生成耗时）。</li>
+              <li><strong><code>answerSynthesis</code> 模式</strong>：调用 LLM（<code>modelAnswerSynthesis</code>）遵循 <code>answerInstructions</code> 生成自然语言回答，自动剔除无关切片并绑定 <code>[ref_id:N]</code> 引用角标。</li>
+            </ul>
+          </div>
+          <pre>// 最终返回三元组结构：
+{
+  "response": [{ "role": "assistant", "content": [{ "text": "...[ref_id:1]" }] }],
+  "references": [{ "id": "1", "docKey": "policy-meal-02", "rerankerScore": 2.812, "citationUrl": "..." }],
+  "activity": [{ "type": "modelQueryPlanning", ... }, { "type": "searchIndex", ... }]
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Core Algorithms Deep Dive -->
+    <section id="algorithms">
+      <div class="section-header">
+        <div class="section-eyebrow">Core Retrieval Algorithms</div>
+        <h2 class="section-title">4. 四大核心检索与排序算法深度解析：BM25、HNSW、RRF 与语义重排器</h2>
+        <p class="section-desc">理解 Foundry IQ 内部如何结合词法精确性、高维向量语义、无量纲秩融合与交叉注意力精排。</p>
+      </div>
+
+      <div class="grid-2">
+        <!-- BM25 -->
+        <div class="card">
+          <div class="card-title">
+            <span>① BM25（Best Matching 25）</span>
+            <span class="tag blue">L1 词法精确召回</span>
+          </div>
+          <p>基于倒排索引（Inverted Index）的经典词法打分算法，由三大核心因子共同决定得分：</p>
+          <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.8rem;">
+            <li><strong>逆文档频率（IDF）</strong>：越稀有的词（如 <code>"22:00"</code>、<code>"上海"</code>、<code>"第 2 条"</code>）命中时权重越高；常见停用词权重趋近于 0。</li>
+            <li><strong>词频饱和度（TF, 参数 <code>k<sub>1</sub></code>）</strong>：查询词出现次数越多分越高，但增长存在渐近上限，防止长文靠重复词刷分。</li>
+            <li><strong>文档长度归一化（参数 <code>b</code>）</strong>：同样命中关键词，短小精悍的制度条款比冗长报告得分更高。</li>
+          </ul>
+          <div class="ks-meta">强项：专有名词、金额数字、精确单据号｜短板：不懂同义替换（搜“回程后”无法匹配“行程结束后”）</div>
+        </div>
+
+        <!-- HNSW -->
+        <div class="card">
+          <div class="card-title">
+            <span>② HNSW（分层可导航小世界图）</span>
+            <span class="tag purple">L1 向量语义召回</span>
+          </div>
+          <p>将 Embedding 模型生成的 3072 维向量组织成<strong>“上疏下密的多层跳表图”</strong>，实现毫秒级近似最近邻（ANN）搜索：</p>
+          <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.8rem;">
+            <li><strong>顶层（高速稀疏层）</strong>：节点极少、连接跨度极大（如同全国高铁网），查询时从顶层进入，几步跳跃即可定位目标语义大区。</li>
+            <li><strong>底层（第 0 层全量节点）</strong>：在目标锚点周围精细遍历局部邻居（受 <code>m</code> 双向连接数、<code>efConstruction</code> 与 <code>efSearch</code> 控制），找出余弦相似度最高的 Top-K 切片。</li>
+          </ul>
+          <div class="ks-meta">强项：跨越口语与书面语差异｜短板：双塔独立编码（Bi-Encoder）对否定词与细微条件区分度较弱</div>
+        </div>
+
+        <!-- RRF -->
+        <div class="card">
+          <div class="card-title">
+            <span>③ RRF（Reciprocal Rank Fusion 倒数秩融合）</span>
+            <span class="tag emerald">L1 双路合并裁判</span>
+          </div>
+          <p>BM25 分数（0 ~ 无上限）与 HNSW 余弦相似度（0 ~ 1）量纲完全不同，无法直接相加。RRF <strong>只看各文档在两路榜单中的名次（Rank）</strong>：</p>
+          <div class="formula-box">
+            RRF_Score(d) = 1 / (60 + Rank_BM25(d)) + 1 / (60 + Rank_HNSW(d))
+          </div>
+          <p style="margin-bottom: 0;">常数 <code>k = 60</code> 用于平滑头部名次差距。在词法榜和向量榜<strong>双路名次都靠前</strong>的文档会稳居融合榜第一，单路第一的文档也能保底进入 Top 50。</p>
+        </div>
+
+        <!-- Semantic Ranker -->
+        <div class="card">
+          <div class="card-title">
+            <span>④ L2 语义重排器（Cross-Encoder）</span>
+            <span class="tag amber">L2 深度交叉精排</span>
+          </div>
+          <p>不同于向量检索的“先各自编码再点积”，语义重排器把 <code>[子查询 + 文档标题 + 文档正文]</code> <strong>同时送入同一个 Transformer</strong> 做逐词交叉注意力比对，输出 <code>0.00 ~ 4.00</code> 的标准得分：</p>
+          <div class="score-meter">
+            <div class="score-row">
+              <div class="score-label"><span>3.00 ~ 4.00（极高相关：直接包含精确答案）</span><span>4.00 Max</span></div>
+              <div class="score-bar-bg"><div class="score-bar-fill" style="width: 92%; background: var(--accent-emerald);"></div></div>
+            </div>
+            <div class="score-row">
+              <div class="score-label"><span>2.00 ~ 2.99（主力召回区：如实测报销时限 2.82 / 餐费 2.81）</span><span>2.82</span></div>
+              <div class="score-bar-bg"><div class="score-bar-fill" style="width: 71%; background: var(--accent-blue);"></div></div>
+            </div>
+            <div class="score-row">
+              <div class="score-label"><span>1.50 ~ 1.99（局部/跨概念相关：如上海匹配一线城市 1.92）</span><span>1.92</span></div>
+              <div class="score-bar-bg"><div class="score-bar-fill" style="width: 48%; background: var(--accent-amber);"></div></div>
+            </div>
+            <div class="score-row" style="margin-bottom: 0;">
+              <div class="score-label"><span>0.00 ~ 1.49（边缘噪音：可通过 rerankerThreshold 截断剔除）</span><span>&lt; 1.50</span></div>
+              <div class="score-bar-bg"><div class="score-bar-fill" style="width: 25%; background: var(--accent-rose);"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Live Trace Walkthrough -->
+    <section id="live-trace">
+      <div class="section-header">
+        <div class="section-eyebrow">Real Execution Trace</div>
+        <h2 class="section-title">5. 真实查询全链路回放（基于 <code>travel-policy-kb</code> 实测日志）</h2>
+        <p class="section-desc">以下数据来自你的 Azure 订阅（<code>travel-policy-demo-0737-srch-kvd2</code>）上真实运行的两轮多轮检索 Trace。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>执行阶段 / Activity ID</th>
+              <th>动作类型 (<code>type</code>)</th>
+              <th>实际输入 / 拆解出的查询词 / 命中详情</th>
+              <th>耗时 / Token / 得分指标</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Turn 1 · 用户提问</strong></td>
+              <td><code>user.message</code></td>
+              <td>“我去上海出差，没有特别批准，每天餐费和每晚住宿最多能报多少？回程后多久内必须交报销单？”</td>
+              <td>复合问题（含 3 个子问题）</td>
+            </tr>
+            <tr>
+              <td><strong>Activity #0</strong></td>
+              <td><code>modelQueryPlanning</code></td>
+              <td>调用 <code>gpt-5-mini</code> 将原问题正交拆解为 3 条独立子查询并派发至 <code>travel-policy-idx-ks</code></td>
+              <td><code>2,117 ms</code>｜In: <code>1276</code> / Out: <code>83</code></td>
+            </tr>
+            <tr>
+              <td><strong>Activity #1</strong></td>
+              <td><code>searchIndex</code></td>
+              <td>子查询 1：<code>"上海 出差 餐费 每天 报销 上限 未经 特别 批准"</code> → 命中 <code>policy-meal-02</code></td>
+              <td>L2 得分：<strong><code>2.812</code></strong> (<code>[ref_id:1]</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Activity #2</strong></td>
+              <td><code>searchIndex</code></td>
+              <td>子查询 2：<code>"上海 出差 住宿 每晚 报销 上限 未经 特别 批准"</code> → 命中 <code>hotel-tier1-01</code></td>
+              <td>L2 得分：<strong><code>1.923</code></strong> (<code>[ref_id:2]</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Activity #3</strong></td>
+              <td><code>searchIndex</code></td>
+              <td>子查询 3：<code>"出差 报销 单 回程后 多久 内 交"</code> → 命中 <code>policy-submit-03</code></td>
+              <td>L2 得分：<strong><code>2.824</code></strong> (<code>[ref_id:0]</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Activity #4</strong></td>
+              <td><code>modelAnswerSynthesis</code></td>
+              <td>自动忽略无关的夜间打车切片 (<code>1.816</code>)，合成最终回答：<br/>• 餐费每天最多 <strong>120 元</strong> <code>[ref_id:1]</code>｜• 上海住宿上限 <strong>600 元/晚</strong> <code>[ref_id:2]</code>｜• <strong>30 个自然日</strong>内提交 <code>[ref_id:0]</code></td>
+              <td><code>2,254 ms</code>｜In: <code>1616</code> / Out: <code>103</code></td>
+            </tr>
+            <tr>
+              <td><strong>Turn 2 · 追问消解</strong></td>
+              <td><code>modelQueryPlanning</code></td>
+              <td>用户追问：“如果<strong>那趟行程</strong>拿到了项目特别批准，而且航班是晚上22:45落地呢？”<br/>→ 规划器自动将“那趟行程”还原为<strong>“上海出差”</strong>，改写子查询：<code>"特别批准 出差 上海 住宿 上限 夜间到达 22:45 报销 单 提交 期限"</code>，将餐费更新为 <strong>180 元/天</strong> 并激活夜间 22:00 后打车<strong>实报实销</strong>条款。</td>
+              <td><code>2,580 ms</code>｜精准跨轮指代消解</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 6: Key Configuration Reference -->
+    <section id="configs">
+      <div class="section-header">
+        <div class="section-eyebrow">Configuration Reference</div>
+        <h2 class="section-title">6. Foundry IQ 核心配置选项速查表</h2>
+        <p class="section-desc">涵盖知识源（Knowledge Source）、知识库（Knowledge Base）与单次检索请求（Retrieval Request）三个层级的生产调优参数。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>所属层级</th>
+              <th>配置参数名称</th>
+              <th>可选值 / 范围</th>
+              <th>作用说明与生产调优建议</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag blue">知识源 KS</span></td>
+              <td><code>contentExtractionMode</code></td>
+              <td><code>"minimal"</code> | <code>"standard"</code></td>
+              <td><code>minimal</code> 为纯文本低成本提取；<code>standard</code> 启用 Azure Content Understanding 深度解析复杂跨页表格与版面。</td>
+            </tr>
+            <tr>
+              <td><span class="tag blue">知识源 KS</span></td>
+              <td><code>disableImageVerbalization</code></td>
+              <td><code>true</code> | <code>false</code></td>
+              <td>设为 <code>false</code> 时，摄取管线自动调用多模态 LLM 将 PDF/PPT 内的架构图、流程图转化为可检索的文本描述。</td>
+            </tr>
+            <tr>
+              <td><span class="tag blue">知识源 KS</span></td>
+              <td><code>ingestionPermissionOptions</code></td>
+              <td><code>["rbacScope"]</code> / <code>["acl"]</code></td>
+              <td>同步存储层的 RBAC 或 ACL 权限位；注意开启后底层索引默认启用 <code>permissionFilterOption: enabled</code>，查询时必须传入匹配受众的令牌。</td>
+            </tr>
+            <tr>
+              <td><span class="tag purple">知识库 KB</span></td>
+              <td><code>retrievalReasoningEffort</code></td>
+              <td><code>minimal</code> | <code>low</code> | <code>medium</code> | <code>auto</code></td>
+              <td>控制查询规划深度：<code>minimal</code> 免模型（仅接受 <code>intents</code>）；<code>low</code> 单轮拆解；<code>medium</code> 含 L3 二次补查；<code>auto</code> 自适应调度。</td>
+            </tr>
+            <tr>
+              <td><span class="tag purple">知识库 KB</span></td>
+              <td><code>outputMode</code></td>
+              <td><code>extractiveData</code> | <code>answerSynthesis</code></td>
+              <td>若上层已由 Foundry Agent 消费检索结果，推荐设为 <code>extractiveData</code> 仅返回高分原文切片，省去知识库内部二次调用 LLM 合成的延迟。</td>
+            </tr>
+            <tr>
+              <td><span class="tag purple">知识库 KB</span></td>
+              <td><code>retrievalInstructions</code> / <code>answerInstructions</code></td>
+              <td>自然语言指令字符串</td>
+              <td>前者指导查询规划器如何选源与展开业务缩写；后者控制 <code>answerSynthesis</code> 合成答案的格式、语气与无结果兜底话术。</td>
+            </tr>
+            <tr>
+              <td><span class="tag emerald">检索请求</span></td>
+              <td><code>maxRuntimeInSeconds</code></td>
+              <td><code>10 ~ 600</code> 秒（默认 <code>90</code>）</td>
+              <td>单次检索管线总超时上限；达到上限前会优雅降级并返回已完成轮次的部分结果。</td>
+            </tr>
+            <tr>
+              <td><span class="tag emerald">检索请求</span></td>
+              <td><code>maxOutputDocuments</code> &amp; <code>maxOutputSizeInTokens</code></td>
+              <td><code>1 ~ 200</code> 篇 / <code>&gt;= 5000</code> Tokens</td>
+              <td>全局去重后最终保留的最大文档片段数与最大 Grounding Token 预算（单知识源级别 <code>maxOutputDocuments</code> 范围为 <code>50 ~ 200</code>）。</td>
+            </tr>
+            <tr>
+              <td><span class="tag amber">单源覆盖参数</span></td>
+              <td><code>rerankerThreshold</code></td>
+              <td><code>0.0 ~ 4.0</code></td>
+              <td>L2/L3 语义重排最低保留分数线（生产推荐 <code>1.8 ~ 2.4</code>）。<strong>注意：与 <code>resultsProcessing: "none"</code> 互斥，不可同时传入。</strong></td>
+            </tr>
+            <tr>
+              <td><span class="tag amber">单源覆盖参数</span></td>
+              <td><code>filterAddOn</code> &amp; <code>alwaysQuerySource</code></td>
+              <td>OData 表达式 / 布尔值</td>
+              <td><code>filterAddOn</code> 在运行时与底层 <code>baseFilter</code> 以 <code>AND</code> 拼接；<code>alwaysQuerySource: true</code> 强制必查该核心知识源。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    Microsoft Foundry IQ（Azure AI Search）全景技术指南 · 基于 REST API <code>2026-10-01</code> (GA) 与 <code>2026-11-01-preview</code> 编写
+  </footer>
+
+  <script>
+    function filterKS(category, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#ksGrid .ks-card').forEach(card => {
+        if (category === 'all' || card.dataset.category === category) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    function showStep(index, tabBtn) {
+      document.querySelectorAll('.step-tab').forEach(t => t.classList.remove('active'));
+      tabBtn.classList.add('active');
+      const panels = document.querySelectorAll('.step-content-panel');
+      panels.forEach((p, idx) => {
+        if (idx === index) {
+          p.classList.add('active');
+        } else {
+          p.classList.remove('active');
+        }
+      });
+    }
+  </script>
+</body>
+</html>
