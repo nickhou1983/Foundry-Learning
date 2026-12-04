@@ -40,37 +40,49 @@ svg {
     position: sticky;
     top: 0;
     z-index: 1100;
-    height: 58px;
+    min-height: 58px;
     background: rgba(6, 10, 20, 0.94);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border-cyan);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 28px;
+    gap: 16px;
+    padding: 8px 24px;
     font-family: var(--font-mono);
 }
 
 .doc-topbar-left {
     display: flex;
     align-items: center;
-    gap: 14px;
-    font-size: 14px;
+    gap: 12px;
+    font-size: 13.5px;
     color: var(--accent-cyan);
     font-weight: 600;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.doc-topbar-left span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .doc-topbar-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 /* Main Document Layout: Left Sticky TOC + Right Content Stream */
 .doc-layout {
     display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    max-width: 1880px;
+    grid-template-columns: 290px minmax(0, 1fr);
+    max-width: 1920px;
     margin: 0 auto;
     align-items: start;
 }
@@ -82,7 +94,7 @@ svg {
     overflow-y: auto;
     background: #060B15;
     border-right: 1px solid var(--border-subtle);
-    padding: 20px 16px 36px 16px;
+    padding: 20px 14px 36px 14px;
     scrollbar-width: thin;
     scrollbar-color: var(--border-cyan) transparent;
 }
@@ -126,14 +138,17 @@ svg {
 
 .deck-viewport {
     position: static;
-    overflow: visible;
-    padding: 28px 32px 80px 32px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    padding: 28px 28px 80px 28px;
     background: var(--stage-bg, #04070D);
 }
 
 .deck-stage {
     position: static;
     width: 100%;
+    min-width: 0;
     max-width: 1480px;
     height: auto;
     margin: 0 auto;
@@ -148,6 +163,8 @@ svg {
     position: relative;
     inset: auto;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     height: auto;
     overflow: visible;
     display: block;
@@ -221,47 +238,61 @@ svg {
 /* === SECTION: DOCUMENT CHAPTER CARD SHELL === */
 .blueprint-shell {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     height: auto;
     border: 1px solid var(--border-cyan);
     background: var(--shell-bg);
     display: grid;
-    grid-template-rows: 52px auto 42px;
-    overflow: visible;
+    grid-template-rows: auto 1fr auto;
+    overflow: hidden;
 }
 
 .hud-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24px;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    min-height: 50px;
+    padding: 10px 24px;
     border-bottom: 1px solid var(--border-subtle);
     background: #080D19;
     font-family: var(--font-mono);
-    font-size: calc(14.5px * var(--font-scale));
+    font-size: calc(13.5px * var(--font-scale));
     color: var(--accent-cyan);
     letter-spacing: 0.04em;
+}
+
+.hud-header > div:last-child {
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .hud-header-left {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    min-width: 0;
 }
 
 .status-dot {
     display: inline-block;
     width: 8px;
     height: 8px;
+    flex-shrink: 0;
     border-radius: 50%;
     background: var(--accent-emerald);
 }
 
 .hud-pill {
+    display: inline-block;
+    white-space: nowrap;
     padding: 3px 10px;
     background: #10233A;
     border: 1px solid var(--border-cyan);
     color: var(--accent-cyan);
-    font-size: calc(13.5px * var(--font-scale));
+    font-size: calc(13px * var(--font-scale));
 }
 
 .hud-pill.amber {
@@ -274,17 +305,22 @@ svg {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24px;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    min-height: 42px;
+    padding: 8px 24px;
     border-top: 1px solid var(--border-subtle);
     background: #080D19;
     font-family: var(--font-mono);
-    font-size: calc(14px * var(--font-scale));
+    font-size: calc(13px * var(--font-scale));
     color: var(--text-muted);
 }
 
 /* === SECTION: SLIDE BODY LAYOUTS === */
 .slide-body {
-    padding: 28px 34px;
+    padding: 26px 30px;
+    min-width: 0;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -293,83 +329,103 @@ svg {
 
 .slide-title-bar {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
     border-bottom: 1px solid var(--border-subtle);
-    padding-bottom: 12px;
-    gap: 20px;
+    padding-bottom: 14px;
+    gap: 8px;
 }
 
 .kicker {
     font-family: var(--font-mono);
-    font-size: calc(14.5px * var(--font-scale));
+    font-size: calc(14px * var(--font-scale));
     color: var(--accent-amber);
     letter-spacing: 0.06em;
     margin-bottom: 4px;
 }
 
 .slide-h2 {
-    font-size: calc(37px * var(--font-scale));
+    font-size: calc(32px * var(--font-scale));
     font-weight: 800;
-    line-height: 1.2;
+    line-height: 1.28;
     color: var(--text-primary);
 }
 
+.slide-h2 .inline-code {
+    font-size: 0.84em;
+    padding: 2px 8px;
+    vertical-align: middle;
+}
+
 .slide-subtitle {
-    font-size: calc(18px * var(--font-scale));
+    font-size: calc(17.5px * var(--font-scale));
     color: var(--text-secondary);
-    max-width: 720px;
-    text-align: right;
-    line-height: 1.48;
+    max-width: 100%;
+    text-align: left;
+    line-height: 1.55;
 }
 
 /* === SECTION: GRID & CARD SYSTEMS === */
 .grid-2 {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
-    flex: 1 0 auto;
+    min-width: 0;
 }
 
 .grid-2-wide-left {
     display: grid;
-    grid-template-columns: 1.25fr 0.75fr;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
     gap: 18px;
-    flex: 1 0 auto;
+    min-width: 0;
 }
 
 .grid-2-wide-right {
     display: grid;
-    grid-template-columns: 0.82fr 1.18fr;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
     gap: 18px;
-    flex: 1 0 auto;
+    min-width: 0;
 }
 
 .grid-3 {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
-    flex: 1 0 auto;
+    min-width: 0;
 }
 
 .grid-4 {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
-    flex: 1 0 auto;
+    min-width: 0;
 }
 
 .grid-5 {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 14px;
-    flex: 1 0 auto;
+    min-width: 0;
+}
+
+.grid-2 > *,
+.grid-2-wide-left > *,
+.grid-2-wide-right > *,
+.grid-3 > *,
+.grid-4 > *,
+.grid-5 > *,
+.layer-band > *,
+.layer-chips > * {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .bp-card {
     background: var(--card-bg);
     border: 1px solid var(--border-subtle);
     padding: 18px 20px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -410,11 +466,17 @@ svg {
 
 .card-tag {
     font-family: var(--font-mono);
-    font-size: calc(14px * var(--font-scale));
+    font-size: calc(13px * var(--font-scale));
     color: var(--accent-cyan);
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 4px 10px;
+}
+
+.card-tag > span {
+    white-space: nowrap;
 }
 
 .card-tag.amber { color: var(--accent-amber); }
@@ -423,15 +485,19 @@ svg {
 .card-tag.violet { color: var(--accent-violet); }
 
 .card-title {
-    font-size: calc(22px * var(--font-scale));
+    font-size: calc(21px * var(--font-scale));
     font-weight: 700;
     color: var(--text-primary);
-    line-height: 1.32;
+    line-height: 1.35;
+}
+
+.card-title .inline-code {
+    font-size: 0.86em;
 }
 
 .card-text {
-    font-size: calc(17.5px * var(--font-scale));
-    line-height: 1.58;
+    font-size: calc(17px * var(--font-scale));
+    line-height: 1.6;
     color: var(--text-secondary);
 }
 
@@ -440,8 +506,8 @@ svg {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    font-size: calc(17.5px * var(--font-scale));
-    line-height: 1.55;
+    font-size: calc(17px * var(--font-scale));
+    line-height: 1.58;
     color: var(--text-secondary);
 }
 
@@ -470,30 +536,37 @@ svg {
 .bp-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: calc(16.5px * var(--font-scale));
+    font-size: calc(16px * var(--font-scale));
     background: var(--card-bg);
     border: 1px solid var(--border-subtle);
+    table-layout: auto;
 }
 
 .bp-table th {
     background: #122038;
     color: var(--accent-cyan);
     font-family: var(--font-mono);
-    font-size: calc(15px * var(--font-scale));
+    font-size: calc(14.5px * var(--font-scale));
     font-weight: 600;
     text-align: left;
-    padding: 11px 16px;
+    padding: 11px 14px;
     border-bottom: 1px solid var(--border-cyan);
     border-right: 1px solid var(--border-subtle);
 }
 
 .bp-table td {
-    padding: 10px 16px;
+    padding: 10px 14px;
     border-bottom: 1px solid var(--border-subtle);
     border-right: 1px solid var(--border-subtle);
     color: var(--text-secondary);
-    line-height: 1.5;
+    line-height: 1.55;
     vertical-align: top;
+    overflow-wrap: break-word;
+}
+
+.bp-table td .inline-code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .bp-table tr:nth-child(even) td {
@@ -508,12 +581,14 @@ svg {
     background: var(--code-bg);
     border: 1px solid var(--border-subtle);
     padding: 16px 20px;
+    min-width: 0;
+    max-width: 100%;
     font-family: var(--font-mono);
-    font-size: calc(15.5px * var(--font-scale));
-    line-height: 1.55;
+    font-size: calc(14.5px * var(--font-scale));
+    line-height: 1.58;
     color: #F1F5F9;
     white-space: pre;
-    overflow: auto;
+    overflow-x: auto;
 }
 
 .code-panel .cm { color: #8FA3BE; }
@@ -524,7 +599,7 @@ svg {
 
 .inline-code {
     font-family: var(--font-mono);
-    font-size: calc(15px * var(--font-scale));
+    font-size: calc(14.5px * var(--font-scale));
     padding: 2px 6px;
     background: #080E1A;
     border: 1px solid var(--border-subtle);
@@ -534,44 +609,54 @@ svg {
 .inline-code.amber { color: var(--accent-amber); }
 .inline-code.emerald { color: var(--accent-emerald); }
 
-/* === SECTION: ARCHITECTURE LAYER DIAGRAM === */
+/* === SECTION: ARCHITECTURE LAYER DIAGRAM & COVER === */
+.cover-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.cover-parts-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .layer-stack {
     display: flex;
     flex-direction: column;
-    gap: 11px;
-    flex: 1 0 auto;
+    gap: 12px;
 }
 
 .layer-band {
     display: grid;
-    grid-template-columns: 245px 1fr;
+    grid-template-columns: 220px minmax(0, 1fr);
     border: 1px solid var(--border-subtle);
     background: var(--card-bg);
     align-items: center;
-    padding: 12px 18px;
-    gap: 18px;
+    padding: 14px 18px;
+    gap: 16px;
 }
 
 .layer-band-label {
     border-right: 1px solid var(--border-subtle);
-    padding-right: 16px;
+    padding-right: 14px;
 }
 
 .layer-band-id {
     font-family: var(--font-mono);
-    font-size: calc(14px * var(--font-scale));
+    font-size: calc(13px * var(--font-scale));
     color: var(--accent-cyan);
 }
 
 .layer-band-name {
-    font-size: calc(19.5px * var(--font-scale));
+    font-size: calc(18.5px * var(--font-scale));
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .layer-chips {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 10px;
 }
 
@@ -579,32 +664,68 @@ svg {
     background: #080E1A;
     border: 1px solid var(--border-subtle);
     padding: 10px 12px;
+    min-width: 0;
 }
 
 .layer-chip-title {
     font-family: var(--font-mono);
-    font-size: calc(15px * var(--font-scale));
+    font-size: calc(14px * var(--font-scale));
     font-weight: 600;
     color: var(--text-primary);
     margin-bottom: 4px;
+    overflow-wrap: anywhere;
 }
 
 .layer-chip-sub {
-    font-size: calc(14.5px * var(--font-scale));
+    font-size: calc(13.5px * var(--font-scale));
     color: var(--text-secondary);
+    line-height: 1.42;
 }
 
-/* === SECTION: RESPONSIVE GRIDS & REVEAL RESET === */
-@media (max-width: 1100px) {
+/* === SECTION: DOCUMENT MODE RESPONSIVE BREAKPOINTS === */
+@media (max-width: 1680px) {
+    /* When 290px sidebar is active on laptop/desktop screens (<=1680px),
+       stack 2-column table/code splits so tables & code blocks get 100% width */
     .grid-2,
     .grid-2-wide-left,
-    .grid-2-wide-right,
-    .grid-3,
-    .grid-4,
-    .grid-5 {
-        grid-template-columns: 1fr !important;
+    .grid-2-wide-right {
+        grid-template-columns: 1fr;
+    }
+    .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cover-parts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .layer-band {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    .layer-band-label {
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+        padding-right: 0;
+        padding-bottom: 8px;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 1280px) {
+    .cover-hero-grid,
+    .grid-3 {
+        grid-template-columns: 1fr;
+    }
+    .layer-chips {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .grid-4,
+    .grid-5,
+    .cover-parts-grid {
         grid-template-columns: 1fr !important;
     }
     .layer-chips {
@@ -622,9 +743,11 @@ svg {
     background: #102038;
     color: var(--text-primary);
     border: 1px solid var(--border-subtle);
-    padding: 6px 12px;
+    padding: 6px 11px;
     font-family: var(--font-mono);
     font-size: 12.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
 }
 
@@ -639,6 +762,7 @@ svg {
     color: var(--text-primary);
     border: 1px solid var(--border-subtle);
     padding: 5px 10px;
+    max-width: 280px;
     font-family: var(--font-mono);
     font-size: 12.5px;
 }
@@ -684,23 +808,23 @@ body.editing [contenteditable="true"] {
                         <span>SYSTEM ARCHITECTURE BLUEPRINT // MICROSOFT AI AGENT STACK</span>
                     </div>
                     <div>AGENT-FRAMEWORK 1.26.0 · MICROSOFT FOUNDRY · RESPONSES PROTOCOL v2.0.0</div>
-                    <div>SLIDE 01 / 22</div>
+                    <div>SECTION 01 / 22</div>
                 </div>
 
-                <div style="display:grid; grid-template-rows:1fr auto; height:100%; overflow-y:auto;">
-                    <div style="display:grid; grid-template-columns:1.22fr 0.78fr; border-bottom:1px solid var(--border-subtle);">
-                        <div class="reveal d1" style="padding:36px 44px; border-right:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:space-between;">
+                <div style="display:flex; flex-direction:column;">
+                    <div class="cover-hero-grid">
+                        <div class="reveal d1" style="padding:36px 40px; border-right:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div class="kicker">// ENTERPRISE MULTI-AGENT &amp; CLOUD PLATFORM CURRICULUM</div>
-                                <h1 style="font-size:calc(52px * var(--font-scale)); font-weight:900; line-height:1.15; margin:12px 0 18px 0;">
-                                    <span style="font-family:var(--font-display); font-size:calc(56px * var(--font-scale)); display:block; color:#FFFFFF;">Microsoft Agent Framework</span>
+                                <h1 style="font-size:calc(46px * var(--font-scale)); font-weight:900; line-height:1.18; margin:12px 0 18px 0;">
+                                    <span style="font-family:var(--font-display); font-size:calc(50px * var(--font-scale)); display:block; color:#FFFFFF;">Microsoft Agent Framework</span>
                                     与 Microsoft Foundry 深度架构教程
                                 </h1>
-                                <p style="font-size:calc(20px * var(--font-scale)); line-height:1.62; color:var(--text-secondary); max-width:960px;">
+                                <p style="font-size:calc(19px * var(--font-scale)); line-height:1.65; color:var(--text-secondary); max-width:960px;">
                                     全面拆解微软新一代开源智能体开发框架（Semantic Kernel + AutoGen 官方统一继任者）与 Microsoft Foundry 云端平台：从底层工具、会话、三层护栏中间件，到长程自主 HarnessAgent、五大编排拓扑及云端生产交付闭环。
                                 </p>
                             </div>
-                            <div style="display:flex; flex-wrap:wrap; gap:10px; font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); margin-top:16px;">
+                            <div style="display:flex; flex-wrap:wrap; gap:10px; font-family:var(--font-mono); font-size:calc(13.5px * var(--font-scale)); margin-top:20px;">
                                 <span class="hud-pill amber">HandoffBuilder × HarnessAgent</span>
                                 <span class="hud-pill">Prompt / Hosted / Copilot Harness / Voice</span>
                                 <span class="hud-pill">Foundry IQ &amp; Agent 365</span>
@@ -708,8 +832,8 @@ body.editing [contenteditable="true"] {
                             </div>
                         </div>
 
-                        <div class="reveal d2" style="padding:28px 32px; background:#080D19; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
-                            <div style="font-family:var(--font-mono); font-size:calc(14.5px * var(--font-scale)); color:var(--text-secondary);">
+                        <div class="reveal d2" style="padding:28px 30px; background:#080D19; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+                            <div style="font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); color:var(--text-secondary);">
                                 LIVE REFERENCE TOPOLOGY // <span class="inline-code">travel-concierge-af</span>
                             </div>
                             <div class="bp-card cyan-left">
@@ -730,26 +854,26 @@ body.editing [contenteditable="true"] {
                         </div>
                     </div>
 
-                    <div class="reveal d3" style="display:grid; grid-template-columns:repeat(4, 1fr);">
-                        <div style="padding:20px 24px; border-right:1px solid var(--border-subtle);">
-                            <div style="font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); color:var(--accent-cyan); margin-bottom:6px;">PART 01 // SDK CORE (SLIDES 02–08)</div>
-                            <div style="font-size:calc(21px * var(--font-scale)); font-weight:700; margin-bottom:6px;">Agent Framework 核心底座</div>
-                            <div style="font-size:calc(16.5px * var(--font-scale)); color:var(--text-secondary); line-height:1.55;">演进定位、五层架构、ChatClient、@tool 与 HITL 审批、AgentSession、Compaction、Middleware 与 FIDES。</div>
+                    <div class="reveal d3 cover-parts-grid">
+                        <div style="padding:20px 24px; border-right:1px solid var(--border-subtle); border-bottom:1px solid var(--border-subtle);">
+                            <div style="font-family:var(--font-mono); font-size:calc(13.5px * var(--font-scale)); color:var(--accent-cyan); margin-bottom:6px;">PART 01 // SDK CORE (SECTIONS 02–08)</div>
+                            <div style="font-size:calc(20px * var(--font-scale)); font-weight:700; margin-bottom:6px;">Agent Framework 核心底座</div>
+                            <div style="font-size:calc(16px * var(--font-scale)); color:var(--text-secondary); line-height:1.58;">演进定位、五层架构、ChatClient、@tool 与 HITL 审批、AgentSession、Compaction、Middleware 与 FIDES。</div>
                         </div>
-                        <div style="padding:20px 24px; border-right:1px solid var(--border-subtle);">
-                            <div style="font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); color:var(--accent-amber); margin-bottom:6px;">PART 02 // HARNESS &amp; WORKFLOW (SLIDES 09–13)</div>
-                            <div style="font-size:calc(21px * var(--font-scale)); font-weight:700; margin-bottom:6px;">HarnessAgent 与多智能体编排</div>
-                            <div style="font-size:calc(16.5px * var(--font-scale)); color:var(--text-secondary); line-height:1.55;">内置 Harness 五层能力栈、三种 Harness 辨析、Pregel 图引擎、5 大编排器及纵向×横向正交混合架构。</div>
+                        <div style="padding:20px 24px; border-right:1px solid var(--border-subtle); border-bottom:1px solid var(--border-subtle);">
+                            <div style="font-family:var(--font-mono); font-size:calc(13.5px * var(--font-scale)); color:var(--accent-amber); margin-bottom:6px;">PART 02 // HARNESS &amp; WORKFLOW (SECTIONS 09–13)</div>
+                            <div style="font-size:calc(20px * var(--font-scale)); font-weight:700; margin-bottom:6px;">HarnessAgent 与多智能体编排</div>
+                            <div style="font-size:calc(16px * var(--font-scale)); color:var(--text-secondary); line-height:1.58;">内置 Harness 五层能力栈、三种 Harness 辨析、Pregel 图引擎、5 大编排器及纵向×横向正交混合架构。</div>
                         </div>
-                        <div style="padding:20px 24px; border-right:1px solid var(--border-subtle);">
-                            <div style="font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); color:var(--accent-emerald); margin-bottom:6px;">PART 03 // FOUNDRY PLATFORM (SLIDES 14–19)</div>
-                            <div style="font-size:calc(21px * var(--font-scale)); font-weight:700; margin-bottom:6px;">Microsoft Foundry 云端平台</div>
-                            <div style="font-size:calc(16.5px * var(--font-scale)); color:var(--text-secondary); line-height:1.55;">四大 Agent 形态、五层指令工程、Hosted 容器协议、Foundry IQ 检索、Eval/Optimizer 与 Agent 365。</div>
+                        <div style="padding:20px 24px; border-right:1px solid var(--border-subtle); border-bottom:1px solid var(--border-subtle);">
+                            <div style="font-family:var(--font-mono); font-size:calc(13.5px * var(--font-scale)); color:var(--accent-emerald); margin-bottom:6px;">PART 03 // FOUNDRY PLATFORM (SECTIONS 14–19)</div>
+                            <div style="font-size:calc(20px * var(--font-scale)); font-weight:700; margin-bottom:6px;">Microsoft Foundry 云端平台</div>
+                            <div style="font-size:calc(16px * var(--font-scale)); color:var(--text-secondary); line-height:1.58;">四大 Agent 形态、五层指令工程、Hosted 容器协议、Foundry IQ 检索、Eval/Optimizer 与 Agent 365。</div>
                         </div>
-                        <div style="padding:20px 24px;">
-                            <div style="font-family:var(--font-mono); font-size:calc(14px * var(--font-scale)); color:var(--accent-violet); margin-bottom:6px;">PART 04 // PRODUCTION CASE (SLIDES 20–22)</div>
-                            <div style="font-size:calc(21px * var(--font-scale)); font-weight:700; margin-bottom:6px;">端到端工程实战与排障清单</div>
-                            <div style="font-size:calc(16.5px * var(--font-scale)); color:var(--text-secondary); line-height:1.55;">travel-concierge-af 混合架构源码映射、四步自主审计云端轨迹与 14 条生产黄金 Checklist。</div>
+                        <div style="padding:20px 24px; border-bottom:1px solid var(--border-subtle);">
+                            <div style="font-family:var(--font-mono); font-size:calc(13.5px * var(--font-scale)); color:var(--accent-violet); margin-bottom:6px;">PART 04 // PRODUCTION CASE (SECTIONS 20–22)</div>
+                            <div style="font-size:calc(20px * var(--font-scale)); font-weight:700; margin-bottom:6px;">端到端工程实战与排障清单</div>
+                            <div style="font-size:calc(16px * var(--font-scale)); color:var(--text-secondary); line-height:1.58;">travel-concierge-af 混合架构源码映射、四步自主审计云端轨迹与 14 条生产黄金 Checklist。</div>
                         </div>
                     </div>
                 </div>
@@ -769,7 +893,7 @@ body.editing [contenteditable="true"] {
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 01 // AGENT FRAMEWORK CORE FOUNDATION</span></div>
                     <div>DIRECT SUCCESSOR TO SEMANTIC KERNEL &amp; AUTOGEN</div>
-                    <div>SLIDE 02 / 22</div>
+                    <div>SECTION 02 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -783,7 +907,7 @@ body.editing [contenteditable="true"] {
                         </div>
                     </div>
 
-                    <div class="grid-3 reveal d2" style="flex:0 0 210px;">
+                    <div class="grid-3 reveal d2">
                         <div class="bp-card cyan-top">
                             <div class="card-tag"><span>HERITAGE 01 // AUTOGEN</span><span>ORCHESTRATION DNA</span></div>
                             <div class="card-title">吸收 AutoGen 极简多智能体编排</div>
@@ -840,7 +964,7 @@ body.editing [contenteditable="true"] {
                                     <td><strong>跨语言与云端协议</strong></td>
                                     <td>Python 为主（.NET 覆盖有限）</td>
                                     <td>C#、Python、Java</td>
-                                    <td><strong>Python (`>=3.11`) / .NET / Go (`1.26+`) 三端对齐；原生支持 Foundry Responses、A2A、MCP、AG-UI</strong></td>
+                                    <td><strong>Python (<span class="inline-code">&gt;=3.11</span>) / .NET / Go (<span class="inline-code">1.26+</span>) 三端对齐；原生支持 Foundry Responses、A2A、MCP、AG-UI</strong></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -862,7 +986,7 @@ body.editing [contenteditable="true"] {
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 01 // AGENT FRAMEWORK CORE FOUNDATION</span></div>
                     <div>FIVE-LAYER ARCHITECTURAL TAXONOMY</div>
-                    <div>SLIDE 03 / 22</div>
+                    <div>SECTION 03 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -969,7 +1093,7 @@ body.editing [contenteditable="true"] {
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 01 // AGENT FRAMEWORK CORE FOUNDATION</span></div>
                     <div>CHATCLIENT · AGENT · STRUCTURED OUTPUT</div>
-                    <div>SLIDE 04 / 22</div>
+                    <div>SECTION 04 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -1078,14 +1202,14 @@ report: TravelAuditReport = res.value</div>
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 01 // AGENT FRAMEWORK CORE FOUNDATION</span></div>
                     <div>@TOOL · HUMAN-IN-THE-LOOP · MODEL CONTEXT PROTOCOL</div>
-                    <div>SLIDE 05 / 22</div>
+                    <div>SECTION 05 / 22</div>
                 </div>
 
                 <div class="slide-body">
                     <div class="slide-title-bar reveal d1">
                         <div>
                             <div class="kicker">01.4 FUNCTION TOOLS, HITL &amp; MCP</div>
-                            <h2 class="slide-h2">核心配置（二）：强类型工具 (`@tool`)、人机审批闭环与 MCP 集成</h2>
+                            <h2 class="slide-h2">核心配置（二）：强类型工具 (<span class="inline-code">@tool</span>)、人机审批闭环与 MCP 集成</h2>
                         </div>
                         <div class="slide-subtitle">
                             利用类型注解自动生成 JSON Schema，支持高危操作挂起审批（HITL）与四类标准 MCP 工具服务器即插即用。
@@ -1161,14 +1285,14 @@ response = <span class="kw">await</span> agent.run(
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 01 // AGENT FRAMEWORK CORE FOUNDATION</span></div>
                     <div>AGENTSESSION · HISTORYPROVIDER · CONTEXTPROVIDER</div>
-                    <div>SLIDE 06 / 22</div>
+                    <div>SECTION 06 / 22</div>
                 </div>
 
                 <div class="slide-body">
                     <div class="slide-title-bar reveal d1">
                         <div>
                             <div class="kicker">01.5 SESSIONS, DYNAMIC RAG &amp; MEMORY</div>
-                            <h2 class="slide-h2">核心配置（三）：会话持久化 (`AgentSession`) 与动态上下文提供器 (`ContextProvider`)</h2>
+                            <h2 class="slide-h2">核心配置（三）：会话持久化 (<span class="inline-code">AgentSession</span>) 与动态上下文提供器 (<span class="inline-code">ContextProvider</span>)</h2>
                         </div>
                         <div class="slide-subtitle">
                             将“对话历史存储 (<span class="inline-code">HistoryProvider</span>)”与“每次推理前动态注入知识/工具 (<span class="inline-code">ContextProvider</span>)”彻底解耦。
@@ -1187,7 +1311,7 @@ response = <span class="kw">await</span> agent.run(
 
                             <div class="bp-card emerald-top">
                                 <div class="card-tag emerald"><span>CONTEXT LIFECYCLE</span><span>before_run / after_run</span></div>
-                                <div class="card-title">`ContextProvider` 双阶段生命周期钩子</div>
+                                <div class="card-title"><span class="inline-code">ContextProvider</span> 双阶段生命周期钩子</div>
                                 <ul class="bp-list emerald">
                                     <li><strong><span class="inline-code">before_run(...)</span></strong>：在每次调用模型前触发，可通过 <span class="inline-code">context.extend_instructions(source_id, text)</span> 动态注入最新企业规章/RAG 检索片段，或通过 <span class="inline-code">context.extend_tools(...)</span> 按权限动态挂载工具。</li>
                                     <li><strong><span class="inline-code">after_run(...)</span></strong>：在模型响应完成后触发，可异步提取用户偏好写入长期记忆库（如 <span class="inline-code">Mem0ContextProvider</span> 或 <span class="inline-code">FoundryMemoryProvider</span>）。</li>
@@ -1249,21 +1373,21 @@ restored_session = AgentSession.<span class="fn">from_dict</span>(json.loads(pay
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 01 // AGENT FRAMEWORK CORE FOUNDATION</span></div>
                     <div>ATOMIC MESSAGE GROUPS · 5 COMPACTION STRATEGIES</div>
-                    <div>SLIDE 07 / 22</div>
+                    <div>SECTION 07 / 22</div>
                 </div>
 
                 <div class="slide-body">
                     <div class="slide-title-bar reveal d1">
                         <div>
                             <div class="kicker">01.6 CONTEXT COMPACTION ENGINE</div>
-                            <h2 class="slide-h2">核心配置（四）：上下文压缩 (`Compaction`) 与原子消息组保护</h2>
+                            <h2 class="slide-h2">核心配置（四）：上下文压缩 (<span class="inline-code">Compaction</span>) 与原子消息组保护</h2>
                         </div>
                         <div class="slide-subtitle">
                             长程任务中工具输出极易撑爆 Token 窗口。框架通过<strong>原子消息组（Atomic Groups）</strong>确保压缩时绝不截断成对的 <span class="inline-code">tool_call</span> 与 <span class="inline-code">tool_result</span>。
                         </div>
                     </div>
 
-                    <div class="grid-3 reveal d2" style="flex:0 0 185px;">
+                    <div class="grid-3 reveal d2">
                         <div class="bp-card cyan-left">
                             <div class="card-tag"><span>INVARIANT 01 // ATOMIC GROUPING</span><span>NO BROKEN CALLS</span></div>
                             <div class="card-title">工具调用链原子完整性</div>
@@ -1285,10 +1409,10 @@ restored_session = AgentSession.<span class="fn">from_dict</span>(json.loads(pay
                         <table class="bp-table">
                             <thead>
                                 <tr>
-                                    <th style="width:24%;">内置压缩策略类</th>
-                                    <th style="width:24%;">核心触发参数</th>
-                                    <th style="width:28%;">压缩机制详解</th>
-                                    <th>适用场景</th>
+                                    <th style="width:22%;">内置压缩策略类</th>
+                                    <th style="width:20%;">核心触发参数</th>
+                                    <th style="width:32%;">压缩机制详解</th>
+                                    <th style="width:26%;">适用场景</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1342,7 +1466,7 @@ restored_session = AgentSession.<span class="fn">from_dict</span>(json.loads(pay
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 01 // AGENT FRAMEWORK CORE FOUNDATION</span></div>
                     <div>AGENT / FUNCTION / CHAT MIDDLEWARE · FIDES IFC</div>
-                    <div>SLIDE 08 / 22</div>
+                    <div>SECTION 08 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -1432,7 +1556,7 @@ restored_session = AgentSession.<span class="fn">from_dict</span>(json.loads(pay
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 02 // AGENT HARNESS &amp; MULTI-AGENT ORCHESTRATION</span></div>
                     <div>CREATE_HARNESS_AGENT · BATTERIES-INCLUDED RUNTIME</div>
-                    <div>SLIDE 09 / 22</div>
+                    <div>SECTION 09 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -1450,7 +1574,7 @@ restored_session = AgentSession.<span class="fn">from_dict</span>(json.loads(pay
                         <div style="display:flex; flex-direction:column; gap:12px;">
                             <div class="bp-card cyan-left" style="padding:14px 18px;">
                                 <div class="card-tag"><span>LAYER 01 // PROMPT STACK</span><span>DEFAULT_HARNESS_INSTRUCTIONS</span></div>
-                                <div class="card-title">双层指令栈（`harness_instructions` + `agent_instructions`）</div>
+                                <div class="card-title">双层指令栈（<span class="inline-code">harness_instructions</span> + <span class="inline-code">agent_instructions</span>）</div>
                                 <div class="card-text">自动前置注入脚手架操作规范（如何拆解 Todo、何时切换 Plan/Execute 模式、如何持久化文件记忆），再拼接业务领域指令。</div>
                             </div>
                             <div class="bp-card amber-left" style="padding:14px 18px;">
@@ -1460,7 +1584,7 @@ restored_session = AgentSession.<span class="fn">from_dict</span>(json.loads(pay
                             </div>
                             <div class="bp-card emerald-left" style="padding:14px 18px;">
                                 <div class="card-tag emerald"><span>LAYER 03 // MIDDLEWARE &amp; LOOP</span><span>APPROVAL + BOUNDED LOOP</span></div>
-                                <div class="card-title">自动审批白名单与有界自检循环 (`AgentLoopMiddleware`)</div>
+                                <div class="card-title">自动审批白名单与有界自检循环 (<span class="inline-code">AgentLoopMiddleware</span>)</div>
                                 <div class="card-text">最外层挂载 <span class="inline-code">ToolApprovalMiddleware</span>；当 <span class="inline-code">loop_should_continue=todos_remaining</span> 时，若待办未清零则自动重入继续执行。</div>
                             </div>
                             <div class="bp-card violet-top" style="padding:14px 18px;">
@@ -1541,14 +1665,14 @@ restored_session = AgentSession.<span class="fn">from_dict</span>(json.loads(pay
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 02 // AGENT HARNESS &amp; MULTI-AGENT ORCHESTRATION</span></div>
                     <div>21 BUILT-IN HARNESS TOOLS · PYTHON 1.26.0 SIGNATURE</div>
-                    <div>SLIDE 10 / 22</div>
+                    <div>SECTION 10 / 22</div>
                 </div>
 
                 <div class="slide-body">
                     <div class="slide-title-bar reveal d1">
                         <div>
                             <div class="kicker">02.2 HARNESS BUILT-IN TOOL INVENTORY</div>
-                            <h2 class="slide-h2">`create_harness_agent` 自动注入的 21 个内置工具与配置实战</h2>
+                            <h2 class="slide-h2"><span class="inline-code">create_harness_agent</span> 自动注入的 21 个内置工具与配置实战</h2>
                         </div>
                         <div class="slide-subtitle">
                             无需手写任何文件操作或待办状态管理函数，各内置 Provider 在 <span class="inline-code">before_run</span> 阶段自动向模型挂载全套工具。
@@ -1650,7 +1774,7 @@ audit_harness = <span class="fn">create_harness_agent</span>(
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 02 // AGENT HARNESS &amp; MULTI-AGENT ORCHESTRATION</span></div>
                     <div>DISAMBIGUATING THE 3 "HARNESS" CONCEPTS</div>
-                    <div>SLIDE 11 / 22</div>
+                    <div>SECTION 11 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -1664,28 +1788,28 @@ audit_harness = <span class="fn">create_harness_agent</span>(
                         </div>
                     </div>
 
-                    <div class="grid-3 reveal d2" style="flex:0 0 240px;">
+                    <div class="grid-3 reveal d2">
                         <div class="bp-card cyan-top">
                             <div class="card-tag"><span>CONCEPT 01 // SDK NATIVE</span><span>create_harness_agent()</span></div>
-                            <div class="card-title">Agent Framework 内置 `HarnessAgent`</div>
+                            <div class="card-title">Agent Framework 内置 <span class="inline-code">HarnessAgent</span></div>
                             <div class="card-text">
-                                <strong>代码级可编程脚手架</strong>：运行在开发者自己的 Python / .NET 进程或 Hosted 容器内，由框架组合 `TodoProvider`、`FileMemoryProvider`、`FileAccessProvider` 与 `CompactionProvider` 驱动，可搭配任意大模型与自定义中间件。
+                                <strong>代码级可编程脚手架</strong>：运行在开发者自己的 Python / .NET 进程或 Hosted 容器内，由框架组合 <span class="inline-code">TodoProvider</span>、<span class="inline-code">FileMemoryProvider</span>、<span class="inline-code">FileAccessProvider</span> 与 <span class="inline-code">CompactionProvider</span> 驱动，可搭配任意大模型与自定义中间件。
                             </div>
                         </div>
 
                         <div class="bp-card amber-top">
                             <div class="card-tag amber"><span>CONCEPT 02 // EXTERNAL ADAPTER</span><span>GitHubCopilotAgent</span></div>
-                            <div class="card-title">外部编码底座适配器 (`agent-framework-github-copilot`)</div>
+                            <div class="card-title">外部编码底座适配器 (<span class="inline-code">agent-framework-github-copilot</span>)</div>
                             <div class="card-text">
-                                <strong>外部 Harness 桥接器</strong>：底层执行循环（文件编辑、终端命令、规划）由本地或远端 GitHub Copilot CLI / Claude Code 驱动，Agent Framework 将其包装为统一 `Agent` 接口以便接入工作流与 OpenTelemetry。
+                                <strong>外部 Harness 桥接器</strong>：底层执行循环（文件编辑、终端命令、规划）由本地或远端 GitHub Copilot CLI / Claude Code 驱动，Agent Framework 将其包装为统一 <span class="inline-code">Agent</span> 接口以便接入工作流与 OpenTelemetry。
                             </div>
                         </div>
 
                         <div class="bp-card emerald-top">
                             <div class="card-tag emerald"><span>CONCEPT 03 // FOUNDRY CLOUD</span><span>microsoft_copilot_preview</span></div>
-                            <div class="card-title">Foundry 云端 `Managed Copilot Harness`</div>
+                            <div class="card-title">Foundry 云端 <span class="inline-code">Managed Copilot Harness</span></div>
                             <div class="card-text">
-                                <strong>云端零代码全托管运行时</strong>：在 `azure.yaml` 中声明 `kind: prompt` + `harness.type: microsoft_copilot_preview`，无需编写 Python 代码或管理容器，由 Foundry 云端托管多步规划与 Skills 调用。
+                                <strong>云端零代码全托管运行时</strong>：在 <span class="inline-code">azure.yaml</span> 中声明 <span class="inline-code">kind: prompt</span> + <span class="inline-code">harness.type: microsoft_copilot_preview</span>，无需编写 Python 代码或管理容器，由 Foundry 云端托管多步规划与 Skills 调用。
                             </div>
                         </div>
                     </div>
@@ -1695,9 +1819,9 @@ audit_harness = <span class="fn">create_harness_agent</span>(
                             <thead>
                                 <tr>
                                     <th style="width:16%;">对比维度</th>
-                                    <th style="width:28%;">1. SDK 内置 `HarnessAgent`</th>
-                                    <th style="width:26%;">2. `GitHubCopilotAgent` 适配器</th>
-                                    <th style="width:30%;">3. Foundry `Managed Copilot Harness`</th>
+                                    <th style="width:28%;">1. SDK 内置 <span class="inline-code">HarnessAgent</span></th>
+                                    <th style="width:26%;">2. <span class="inline-code">GitHubCopilotAgent</span> 适配器</th>
+                                    <th style="width:30%;">3. Foundry <span class="inline-code">Managed Copilot Harness</span></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1721,7 +1845,7 @@ audit_harness = <span class="fn">create_harness_agent</span>(
                                 </tr>
                                 <tr>
                                     <td><strong>与多智能体编排结合</strong></td>
-                                    <td><strong>直接作为 `HandoffBuilder` / `SequentialBuilder` 的重装专家节点</strong></td>
+                                    <td><strong>直接作为 <span class="inline-code">HandoffBuilder</span> / <span class="inline-code">SequentialBuilder</span> 的重装专家节点</strong></td>
                                     <td>可作为编码专家节点接入编排图</td>
                                     <td>通过 Agent 专属 Responses 端点或 A2A 远程调用</td>
                                 </tr>
@@ -1745,44 +1869,44 @@ audit_harness = <span class="fn">create_harness_agent</span>(
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 02 // AGENT HARNESS &amp; MULTI-AGENT ORCHESTRATION</span></div>
                     <div>@WORKFLOW · PREGEL GRAPH · 5 MULTI-AGENT ORCHESTRATIONS</div>
-                    <div>SLIDE 12 / 22</div>
+                    <div>SECTION 12 / 22</div>
                 </div>
 
                 <div class="slide-body">
                     <div class="slide-title-bar reveal d1">
                         <div>
                             <div class="kicker">02.4 WORKFLOWS &amp; ORCHESTRATION PATTERNS</div>
-                            <h2 class="slide-h2">工作流引擎（`Workflows`）与五大内置多智能体编排模式</h2>
+                            <h2 class="slide-h2">工作流引擎（<span class="inline-code">Workflows</span>）与五大内置多智能体编排模式</h2>
                         </div>
                         <div class="slide-subtitle">
                             提供确定性图计算引擎（<span class="inline-code">WorkflowBuilder</span> Pregel 超步模型）与开箱即用的五大经典多智能体拓扑构建器。
                         </div>
                     </div>
 
-                    <div class="grid-5 reveal d2" style="flex:0 0 225px;">
+                    <div class="grid-5 reveal d2">
                         <div class="bp-card cyan-top">
                             <div class="card-tag"><span>01 // SEQUENTIAL</span></div>
-                            <div class="card-title">`SequentialBuilder`</div>
+                            <div class="card-title"><span class="inline-code">SequentialBuilder</span></div>
                             <div class="card-text"><strong>顺序流水线</strong>：前序 Agent 的输出自动追加到共享对话历史传给下一棒（如：提取 ➔ 审计 ➔ 格式化）。</div>
                         </div>
                         <div class="bp-card amber-top">
                             <div class="card-tag amber"><span>02 // CONCURRENT</span></div>
-                            <div class="card-title">`ConcurrentBuilder`</div>
+                            <div class="card-title"><span class="inline-code">ConcurrentBuilder</span></div>
                             <div class="card-text"><strong>并发扇出/扇入</strong>：同一输入同时广播给多位专家并行推理，最后由聚合器（Aggregator）合并多维结论。</div>
                         </div>
                         <div class="bp-card emerald-top">
                             <div class="card-tag emerald"><span>03 // HANDOFF</span></div>
-                            <div class="card-title">`HandoffBuilder`</div>
+                            <div class="card-title"><span class="inline-code">HandoffBuilder</span></div>
                             <div class="card-text"><strong>分诊与动态移交</strong>：框架自动为各 Agent 生成 <span class="inline-code">handoff_to_&lt;target&gt;</span> 工具，按意图动态转移会话控制权。</div>
                         </div>
                         <div class="bp-card violet-top">
                             <div class="card-tag violet"><span>04 // GROUP CHAT</span></div>
-                            <div class="card-title">`GroupChatBuilder`</div>
+                            <div class="card-title"><span class="inline-code">GroupChatBuilder</span></div>
                             <div class="card-text"><strong>群聊圆桌协同</strong>：由中心协调者（Orchestrator / 规则函数）在共享群聊上下文中按轮次点名最佳发言专家。</div>
                         </div>
                         <div class="bp-card rose-top">
                             <div class="card-tag rose"><span>05 // MAGENTIC</span></div>
-                            <div class="card-title">`MagenticBuilder`</div>
+                            <div class="card-title"><span class="inline-code">MagenticBuilder</span></div>
                             <div class="card-text"><strong>动态任务账本</strong>：源自 Magentic-One，由 Manager 维护 Task/Progress Ledger，停滞超阈值时自动触发 Replan。</div>
                         </div>
                     </div>
@@ -1844,7 +1968,7 @@ audit_harness = <span class="fn">create_harness_agent</span>(
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 02 // AGENT HARNESS &amp; MULTI-AGENT ORCHESTRATION</span></div>
                     <div>VERTICAL DEPTH (HARNESS) × HORIZONTAL TOPOLOGY (ORCHESTRATION)</div>
-                    <div>SLIDE 13 / 22</div>
+                    <div>SECTION 13 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -1858,28 +1982,28 @@ audit_harness = <span class="fn">create_harness_agent</span>(
                         </div>
                     </div>
 
-                    <div class="grid-3 reveal d2" style="flex:0 0 250px;">
+                    <div class="grid-3 reveal d2">
                         <div class="bp-card emerald-top">
                             <div class="card-tag emerald"><span>PATTERN 01 // RECOMMENDED</span><span>Handoff + Harness Specialist</span></div>
                             <div class="card-title">外层多智能体分诊 + 内层重度专家用 Harness</div>
                             <div class="card-text">
-                                前台分诊（`triage_agent`）与高频轻量问答（`domestic_specialist`、`overseas_specialist`）使用轻量普通 `Agent` 保证秒级响应；一旦路由到复杂报销审计（`audit_specialist`），则移交给重装 `HarnessAgent` 启动 Todo 规划与文件记忆归档。
+                                前台分诊（<span class="inline-code">triage_agent</span>）与高频轻量问答（<span class="inline-code">domestic_specialist</span>、<span class="inline-code">overseas_specialist</span>）使用轻量普通 <span class="inline-code">Agent</span> 保证秒级响应；一旦路由到复杂报销审计（<span class="inline-code">audit_specialist</span>），则移交给重装 <span class="inline-code">HarnessAgent</span> 启动 Todo 规划与文件记忆归档。
                             </div>
                         </div>
 
                         <div class="bp-card cyan-top">
                             <div class="card-tag"><span>PATTERN 02 // STAR DELEGATION</span><span>Harness + background_agents</span></div>
-                            <div class="card-title">主控 `HarnessAgent` + `background_agents` 星型委派</div>
+                            <div class="card-title">主控 <span class="inline-code">HarnessAgent</span> + <span class="inline-code">background_agents</span> 星型委派</div>
                             <div class="card-text">
-                                由一个主 `HarnessAgent` 始终掌握用户对话控制权与全局 Todo 清单，通过内置的 `agent_start` / `agent_status` / `agent_send` 工具将多个专业子 Agent 当作后台异步工人并发调度。
+                                由一个主 <span class="inline-code">HarnessAgent</span> 始终掌握用户对话控制权与全局 Todo 清单，通过内置的 <span class="inline-code">agent_start</span> / <span class="inline-code">agent_status</span> / <span class="inline-code">agent_send</span> 工具将多个专业子 Agent 当作后台异步工人并发调度。
                             </div>
                         </div>
 
                         <div class="bp-card amber-top">
                             <div class="card-tag amber"><span>PATTERN 03 // LEDGER DRIVEN</span><span>Magentic + Harness Nodes</span></div>
-                            <div class="card-title">`MagenticBuilder` 动态账本 + 多专精 `HarnessAgent`</div>
+                            <div class="card-title"><span class="inline-code">MagenticBuilder</span> 动态账本 + 多专精 <span class="inline-code">HarnessAgent</span></div>
                             <div class="card-text">
-                                面向事先无法确定固定路由拓扑的开放式科研或大型工程重构：外层由 `MagenticManager` 维护全局 Task Ledger 与防停滞 Replan，内层各专家节点各自具备独立文件工作区与上下文压缩。
+                                面向事先无法确定固定路由拓扑的开放式科研或大型工程重构：外层由 <span class="inline-code">MagenticManager</span> 维护全局 Task Ledger 与防停滞 Replan，内层各专家节点各自具备独立文件工作区与上下文压缩。
                             </div>
                         </div>
                     </div>
@@ -1887,12 +2011,12 @@ audit_harness = <span class="fn">create_harness_agent</span>(
                     <div class="grid-2 reveal d3" style="flex:1;">
                         <div class="bp-card cyan-left">
                             <div class="card-tag"><span>ENGINEERING RULES FOR HANDOFF + HARNESS</span><span>4 GOLDEN RULES</span></div>
-                            <div class="card-title">生产环境组合 `HandoffBuilder` 与 `HarnessAgent` 的四大黄金守则</div>
+                            <div class="card-title">生产环境组合 <span class="inline-code">HandoffBuilder</span> 与 <span class="inline-code">HarnessAgent</span> 的四大黄金守则</div>
                             <ul class="bp-list">
-                                <li><strong>守则 1（持久化标志）</strong>：所有参与 `HandoffBuilder` 的普通 `Agent` 必须设置 <span class="inline-code">require_per_service_call_history_persistence=True</span>（`create_harness_agent` 已默认开启）。</li>
-                                <li><strong>守则 2（Execute 模式）</strong>：作为 Handoff 后端专家的 `HarnessAgent` 应配置 <span class="inline-code">AgentModeProvider(default_mode="execute")</span>，避免停在 `plan` 模式等待用户二次确认。</li>
-                                <li><strong>守则 3（迭代预算）</strong>：`HarnessAgent` 单轮会连续调用 `todos_add` ➔ 领域工具 ➔ `file_memory_write` ➔ `todos_complete`（4~6 次调用），需将 <span class="inline-code">max_iterations</span> 设为 <span class="inline-code">12</span>。</li>
-                                <li><strong>守则 4（容器可写路径）</strong>：在云端托管容器中，将 `FileSystemAgentFileStore` 指向 <span class="inline-code">/tmp/...</span> 可写沙箱目录并开启 <span class="inline-code">file_access_session_scoped=True</span>。</li>
+                                <li><strong>守则 1（持久化标志）</strong>：所有参与 <span class="inline-code">HandoffBuilder</span> 的普通 <span class="inline-code">Agent</span> 必须设置 <span class="inline-code">require_per_service_call_history_persistence=True</span>（<span class="inline-code">create_harness_agent</span> 已默认开启）。</li>
+                                <li><strong>守则 2（Execute 模式）</strong>：作为 Handoff 后端专家的 <span class="inline-code">HarnessAgent</span> 应配置 <span class="inline-code">AgentModeProvider(default_mode="execute")</span>，避免停在 <span class="inline-code">plan</span> 模式等待用户二次确认。</li>
+                                <li><strong>守则 3（迭代预算）</strong>：<span class="inline-code">HarnessAgent</span> 单轮会连续调用 <span class="inline-code">todos_add</span> ➔ 领域工具 ➔ <span class="inline-code">file_memory_write</span> ➔ <span class="inline-code">todos_complete</span>（4~6 次调用），需将 <span class="inline-code">max_iterations</span> 设为 <span class="inline-code">12</span>。</li>
+                                <li><strong>守则 4（容器可写路径）</strong>：在云端托管容器中，将 <span class="inline-code">FileSystemAgentFileStore</span> 指向 <span class="inline-code">/tmp/...</span> 可写沙箱目录并开启 <span class="inline-code">file_access_session_scoped=True</span>。</li>
                             </ul>
                         </div>
 
@@ -1938,7 +2062,7 @@ workflow = (
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 03 // MICROSOFT FOUNDRY AGENT PLATFORM</span></div>
                     <div>PROMPT · COPILOT HARNESS · HOSTED · VOICE AGENTS</div>
-                    <div>SLIDE 14 / 22</div>
+                    <div>SECTION 14 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -1952,7 +2076,7 @@ workflow = (
                         </div>
                     </div>
 
-                    <div class="grid-4 reveal d2" style="flex:0 0 215px;">
+                    <div class="grid-4 reveal d2">
                         <div class="bp-card cyan-top">
                             <div class="card-tag"><span>TYPE 01 // PROMPT</span><span>kind: prompt</span></div>
                             <div class="card-title">Ordinary Prompt Agent</div>
@@ -1961,7 +2085,7 @@ workflow = (
                         <div class="bp-card amber-top">
                             <div class="card-tag amber"><span>TYPE 02 // MANAGED HARNESS</span><span>microsoft_copilot_preview</span></div>
                             <div class="card-title">Managed Copilot Harness</div>
-                            <div class="card-text">`kind: prompt` + `harness.type: microsoft_copilot_preview`，运行在受管 Copilot 底座上，零容器代码即享多步任务规划、Skills 与工作区能力。</div>
+                            <div class="card-text"><span class="inline-code">kind: prompt</span> + <span class="inline-code">harness.type: microsoft_copilot_preview</span>，运行在受管 Copilot 底座上，零容器代码即享多步任务规划、Skills 与工作区能力。</div>
                         </div>
                         <div class="bp-card emerald-top">
                             <div class="card-tag emerald"><span>TYPE 03 // HOSTED</span><span>kind: hosted</span></div>
@@ -1982,8 +2106,8 @@ workflow = (
                                     <th style="width:15%;">维度</th>
                                     <th style="width:21%;">Ordinary Prompt Agent</th>
                                     <th style="width:22%;">Managed Copilot Harness</th>
-                                    <th style="width:22%;">Hosted Agent (`kind: hosted`)</th>
-                                    <th style="width:20%;">Voice Agent (`kind: voice`)</th>
+                                    <th style="width:22%;">Hosted Agent (<span class="inline-code">kind: hosted</span>)</th>
+                                    <th style="width:20%;">Voice Agent (<span class="inline-code">kind: voice</span>)</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -2012,7 +2136,7 @@ workflow = (
                                     <td><strong>典型生产场景</strong></td>
                                     <td>企业知识库问答、标准 API 助手</td>
                                     <td>零容器运维的多步技能协同助手</td>
-                                    <td><strong>多智能体分诊、严格前置合规拦截、复杂长程审计（如 `travel-concierge-af`）</strong></td>
+                                    <td><strong>多智能体分诊、严格前置合规拦截、复杂长程审计（如 <span class="inline-code">travel-concierge-af</span>）</strong></td>
                                     <td>7×24 智能语音客服、实时语音礼宾</td>
                                 </tr>
                             </tbody>
@@ -2035,7 +2159,7 @@ workflow = (
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 03 // MICROSOFT FOUNDRY AGENT PLATFORM</span></div>
                     <div>FIVE-LAYER INSTRUCTION ENGINEERING · MANAGED COPILOT HARNESS</div>
-                    <div>SLIDE 15 / 22</div>
+                    <div>SECTION 15 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -2067,7 +2191,7 @@ workflow = (
                                 <div class="card-tag amber"><span>MANAGED COPILOT HARNESS INVARIANTS</span><span>microsoft_copilot_preview</span></div>
                                 <div class="card-title">云端 Managed Copilot Harness 三大硬性约束</div>
                                 <ul class="bp-list amber">
-                                    <li><strong>Agent 专属端点</strong>：不可使用普通 Project 级 `/openai/v1/responses`，必须调用 <span class="inline-code">.../agents/{name}/endpoint/protocols/openai/responses</span>。</li>
+                                    <li><strong>Agent 专属端点</strong>：不可使用普通 Project 级 <span class="inline-code">/openai/v1/responses</span>，必须调用 <span class="inline-code">.../agents/{name}/endpoint/protocols/openai/responses</span>。</li>
                                     <li><strong>显式一等会话</strong>：调用前必须先通过 <span class="inline-code">openai_client.conversations.create()</span> 创建会话并传入 <span class="inline-code">conversation=conv.id</span>。</li>
                                     <li><strong>Schema 兼容性</strong>：Managed Copilot Harness 的函数工具定义不支持普通 OpenAI 端点的 <span class="inline-code">strict=True</span> 标志。</li>
                                 </ul>
@@ -2122,14 +2246,14 @@ response = openai_client.responses.<span class="fn">create</span>(
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 03 // MICROSOFT FOUNDRY AGENT PLATFORM</span></div>
                     <div>KIND: HOSTED · RESPONSES PROTOCOL v2.0.0 · CODE DEPLOY</div>
-                    <div>SLIDE 16 / 22</div>
+                    <div>SECTION 16 / 22</div>
                 </div>
 
                 <div class="slide-body">
                     <div class="slide-title-bar reveal d1">
                         <div>
                             <div class="kicker">03.3 FOUNDRY HOSTED AGENT ARCHITECTURE</div>
-                            <h2 class="slide-h2">Foundry Hosted Agent (`kind: hosted`) 托管架构与四大协议</h2>
+                            <h2 class="slide-h2">Foundry Hosted Agent (<span class="inline-code">kind: hosted</span>) 托管架构与四大协议</h2>
                         </div>
                         <div class="slide-subtitle">
                             通过 <span class="inline-code">azure-ai-agentserver-agentframework</span> 在 <span class="inline-code">8088</span> 端口一键暴露标准 OpenAI Responses 协议，支持免 Docker 源码直传部署。
@@ -2173,12 +2297,12 @@ response = openai_client.responses.<span class="fn">create</span>(
                             <div class="grid-2" style="gap:14px;">
                                 <div class="bp-card emerald-left" style="padding:14px 16px;">
                                     <div class="card-tag emerald"><span>CODE DEPLOY</span><span>NO DOCKER NEEDED</span></div>
-                                    <div class="card-title">源码直传托管构建 (`codeConfiguration`)</div>
+                                    <div class="card-title">源码直传托管构建 (<span class="inline-code">codeConfiguration</span>)</div>
                                     <div class="card-text">在 <span class="inline-code">azure.yaml</span> 配置 <span class="inline-code">runtime: python_3_13</span> 与 <span class="inline-code">entryPoint: main.py</span>，执行 <span class="inline-code">azd deploy</span> 即可将源码打包上传至 Foundry 受管环境运行，无需本地安装 Docker 或创建 ACR。</div>
                                 </div>
                                 <div class="bp-card amber-left" style="padding:14px 16px;">
                                     <div class="card-tag amber"><span>CONTAINER DEPLOY</span><span>BYO DOCKER / ACR</span></div>
-                                    <div class="card-title">自定义容器镜像部署 (`image`)</div>
+                                    <div class="card-title">自定义容器镜像部署 (<span class="inline-code">image</span>)</div>
                                     <div class="card-text">当需要安装特定系统级 C 库、自定义二进制依赖或严格镜像签名时，通过 ACR 远程构建并托管自定义 Dockerfile 镜像。</div>
                                 </div>
                             </div>
@@ -2230,7 +2354,7 @@ services:
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 03 // MICROSOFT FOUNDRY AGENT PLATFORM</span></div>
                     <div>FOUNDRY IQ · AGENTIC RETRIEVAL · ACL &amp; OBO SECURITY</div>
-                    <div>SLIDE 17 / 22</div>
+                    <div>SECTION 17 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -2244,7 +2368,7 @@ services:
                         </div>
                     </div>
 
-                    <div class="grid-4 reveal d2" style="flex:0 0 195px;">
+                    <div class="grid-4 reveal d2">
                         <div class="bp-card cyan-top">
                             <div class="card-tag"><span>STEP 01 // PLANNING</span></div>
                             <div class="card-title">Agentic Query Planning</div>
@@ -2263,7 +2387,7 @@ services:
                         <div class="bp-card violet-top">
                             <div class="card-tag violet"><span>STEP 04 // CITATION &amp; ACL</span></div>
                             <div class="card-title">OBO 权限过滤与溯源引用</div>
-                            <div class="card-text">支持携带调用方用户的 Entra OBO 令牌在检索底层按文档 ACL 过滤，并自动生成可审计的 `file_citation` 标注。</div>
+                            <div class="card-text">支持携带调用方用户的 Entra OBO 令牌在检索底层按文档 ACL 过滤，并自动生成可审计的 <span class="inline-code">file_citation</span> 标注。</div>
                         </div>
                     </div>
 
@@ -2272,28 +2396,28 @@ services:
                             <thead>
                                 <tr>
                                     <th style="width:18%;">选型维度</th>
-                                    <th style="width:26%;">1. `ContextProvider` 本地文本注入</th>
-                                    <th style="width:27%;">2. Foundry 内置 `FileSearchTool`</th>
-                                    <th style="width:29%;">3. Foundry IQ (`AzureAISearchContextProvider`)</th>
+                                    <th style="width:26%;">1. <span class="inline-code">ContextProvider</span> 本地文本注入</th>
+                                    <th style="width:27%;">2. Foundry 内置 <span class="inline-code">FileSearchTool</span></th>
+                                    <th style="width:29%;">3. Foundry IQ (<span class="inline-code">AzureAISearchContextProvider</span>)</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
                                     <td><strong>最佳数据规模</strong></td>
-                                    <td>几千字以内的核心制度或动态配置表（如 `travel-policy.txt`）</td>
+                                    <td>几千字以内的核心制度或动态配置表（如 <span class="inline-code">travel-policy.txt</span>）</td>
                                     <td>几十至几百份 PDF / Word / Markdown 静态文档（Vector Store）</td>
                                     <td><strong>万级以上企业多源异构知识库、SharePoint / OneLake 实时同步</strong></td>
                                 </tr>
                                 <tr>
                                     <td><strong>检索推理模式</strong></td>
                                     <td>全量或规则筛选注入 System 指令</td>
-                                    <td>单次向量 + 关键词检索（支持 `max_num_results` 与 `ranker` 配置）</td>
-                                    <td><strong>支持 `"semantic"`（低延迟混合重排）与 `"agentic"`（多跳子查询自主规划）双模式</strong></td>
+                                    <td>单次向量 + 关键词检索（支持 <span class="inline-code">max_num_results</span> 与 <span class="inline-code">ranker</span> 配置）</td>
+                                    <td><strong>支持 <span class="inline-code">"semantic"</span>（低延迟混合重排）与 <span class="inline-code">"agentic"</span>（多跳子查询自主规划）双模式</strong></td>
                                 </tr>
                                 <tr>
                                     <td><strong>文档级权限隔离</strong></td>
                                     <td>应用代码内自行判断</td>
-                                    <td>按 Vector Store 级隔离（支持蓝绿切换 `vector_store_ids`）</td>
+                                    <td>按 Vector Store 级隔离（支持蓝绿切换 <span class="inline-code">vector_store_ids</span>）</td>
                                     <td><strong>原生支持文档级 ACL 与用户身份 On-Behalf-Of (OBO) 令牌透传</strong></td>
                                 </tr>
                                 <tr>
@@ -2322,14 +2446,14 @@ services:
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 03 // MICROSOFT FOUNDRY AGENT PLATFORM</span></div>
                     <div>EVALUATORS · OPENTELEMETRY GENAI · AGENT OPTIMIZER</div>
-                    <div>SLIDE 18 / 22</div>
+                    <div>SECTION 18 / 22</div>
                 </div>
 
                 <div class="slide-body">
                     <div class="slide-title-bar reveal d1">
                         <div>
                             <div class="kicker">03.5 OBSERVE, TRACE &amp; OPTIMIZE LOOP</div>
-                            <h2 class="slide-h2">全链路可观测性、自动化评估门禁与 `Agent Optimizer` 闭环</h2>
+                            <h2 class="slide-h2">全链路可观测性、自动化评估门禁与 <span class="inline-code">Agent Optimizer</span> 闭环</h2>
                         </div>
                         <div class="slide-subtitle">
                             将“线上遥测追踪 (Trace) ➔ 生产轨迹转数据集 (Eval Datasets) ➔ 批量/持续评估 (Observe) ➔ 指令自动寻优 (Optimizer)”连成工程闭环。
@@ -2351,7 +2475,7 @@ services:
 
                             <div class="bp-card amber-left" style="flex:1;">
                                 <div class="card-tag amber"><span>TRACE-TO-DATASET &amp; OPTIMIZER</span><span>CONTINUOUS IMPROVEMENT</span></div>
-                                <div class="card-title">从生产 Trace 回流到 `Agent Optimizer` 自动调优</div>
+                                <div class="card-title">从生产 Trace 回流到 <span class="inline-code">Agent Optimizer</span> 自动调优</div>
                                 <ul class="bp-list amber">
                                     <li><strong>OpenTelemetry GenAI 标准埋点</strong>：调用 <span class="inline-code">configure_otel_providers()</span> 自动采集 <span class="inline-code">invoke_agent</span>、<span class="inline-code">chat</span>、<span class="inline-code">execute_tool</span> 三级 Span 并上报 Application Insights。</li>
                                     <li><strong>Trace-to-Dataset</strong>：将线上真实失败或边缘案例 Trace 一键收割为版本化评测数据集（支持 Train / Validation 切分）。</li>
@@ -2405,7 +2529,7 @@ options:
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 03 // MICROSOFT FOUNDRY AGENT PLATFORM</span></div>
                     <div>RBAC · STANDARD SETUP (BYO) · VNET ISOLATION · AGENT 365</div>
-                    <div>SLIDE 19 / 22</div>
+                    <div>SECTION 19 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -2419,12 +2543,12 @@ options:
                         </div>
                     </div>
 
-                    <div class="grid-3 reveal d2" style="flex:0 0 230px;">
+                    <div class="grid-3 reveal d2">
                         <div class="bp-card cyan-top">
                             <div class="card-tag"><span>DATA RESIDENCY</span><span>BASIC VS STANDARD SETUP</span></div>
                             <div class="card-title">Basic vs Standard Agent Setup</div>
                             <div class="card-text">
-                                <strong>Basic Setup</strong>（`azd ai agent` 默认）：使用微软托管底层存储，零额外基础设施成本；<strong>Standard Setup</strong>：通过 `capabilityHosts/agents` 挂载客户自管（BYO）的 Cosmos DB、Azure Storage 与 AI Search，实现 CMK 客户自管密钥与严格数据驻留。
+                                <strong>Basic Setup</strong>（<span class="inline-code">azd ai agent</span> 默认）：使用微软托管底层存储，零额外基础设施成本；<strong>Standard Setup</strong>：通过 <span class="inline-code">capabilityHosts/agents</span> 挂载客户自管（BYO）的 Cosmos DB、Azure Storage 与 AI Search，实现 CMK 客户自管密钥与严格数据驻留。
                             </div>
                         </div>
 
@@ -2464,7 +2588,7 @@ options:
                                 </tr>
                                 <tr>
                                     <td><strong>不可变版本锁与灰度回滚</strong></td>
-                                    <td>每次 <span class="inline-code">azd deploy</span> 生成递增的不可变版本号（如 `travel-concierge-af:1`, `:2`）</td>
+                                    <td>每次 <span class="inline-code">azd deploy</span> 生成递增的不可变版本号（如 <span class="inline-code">travel-concierge-af:1</span>, <span class="inline-code">:2</span>）</td>
                                     <td>生产宿主可通过指定版本号锁定流量，发现回归可在秒级切回上一稳定版本</td>
                                     <td><span class="inline-code">azure.yaml</span> 中 <span class="inline-code">services.&lt;key&gt;</span> 必须与 <span class="inline-code">config.name</span> 一致，否则 postdeploy 查不到新版本</td>
                                 </tr>
@@ -2472,7 +2596,7 @@ options:
                                     <td><strong>Routines 定时/事件触发</strong></td>
                                     <td>在 <span class="inline-code">azure.yaml</span> 或通过 <span class="inline-code">azd</span> 定义 Cron 定时或事件触发器</td>
                                     <td>无需外部调度器即可驱动 Agent 每日自动汇总异常差旅单据</td>
-                                    <td>确认目标 Agent 版本处于 `active` 状态且具备无人值守执行权限</td>
+                                    <td>确认目标 Agent 版本处于 <span class="inline-code">active</span> 状态且具备无人值守执行权限</td>
                                 </tr>
                                 <tr>
                                     <td><strong>Agent 365 组织治理</strong></td>
@@ -2500,17 +2624,17 @@ options:
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 04 // PRODUCTION REFERENCE IMPLEMENTATION</span></div>
                     <div>TRAVEL-CONCIERGE-AF · HANDOFF TRIAGE + HARNESS SPECIALIST</div>
-                    <div>SLIDE 20 / 22</div>
+                    <div>SECTION 20 / 22</div>
                 </div>
 
                 <div class="slide-body">
                     <div class="slide-title-bar reveal d1">
                         <div>
                             <div class="kicker">04.1 REFERENCE ARCHITECTURE &amp; CODE MAP</div>
-                            <h2 class="slide-h2">端到端实战项目：`travel-concierge-af` 混合多智能体架构与源码映射</h2>
+                            <h2 class="slide-h2">端到端实战项目：<span class="inline-code">travel-concierge-af</span> 混合多智能体架构与源码映射</h2>
                         </div>
                         <div class="slide-subtitle">
-                            将手册中的 10 大核心特性完整落地在单个 Foundry Hosted Agent 生产工程中，已在云端 `travel-policy-demo-0737` 实测运行。
+                            将手册中的 10 大核心特性完整落地在单个 Foundry Hosted Agent 生产工程中，已在云端 <span class="inline-code">travel-policy-demo-0737</span> 实测运行。
                         </div>
                     </div>
 
@@ -2518,18 +2642,18 @@ options:
                         <div style="display:flex; flex-direction:column; gap:12px;">
                             <div class="bp-card cyan-left" style="padding:14px 16px;">
                                 <div class="card-tag"><span>ENTRY &amp; GUARDRAIL</span><span>triage_agent</span></div>
-                                <div class="card-title">1. 总台分诊专家 (`triage_agent`)</div>
-                                <div class="card-text">挂载流式兼容的 `@agent_middleware` 合规护栏（毫秒级拦截“拆分发票/假发票”），识别意图后调用 `handoff_to_*` 路由至三位专科专家。</div>
+                                <div class="card-title">1. 总台分诊专家 (<span class="inline-code">triage_agent</span>)</div>
+                                <div class="card-text">挂载流式兼容的 <span class="inline-code">@agent_middleware</span> 合规护栏（毫秒级拦截“拆分发票/假发票”），识别意图后调用 <span class="inline-code">handoff_to_*</span> 路由至三位专科专家。</div>
                             </div>
                             <div class="bp-card emerald-left" style="padding:14px 16px;">
                                 <div class="card-tag emerald"><span>LIGHTWEIGHT SPECIALISTS</span><span>domestic / overseas</span></div>
-                                <div class="card-title">2. 境内与海外差旅专家（轻量普通 `Agent`）</div>
-                                <div class="card-text">各自挂载 `TravelPolicyContextProvider` 动态读取 `travel-policy.txt`，调用 `calculate_travel_allowance` 秒级试算 RMB / USD 每日餐饮与住宿标准。</div>
+                                <div class="card-title">2. 境内与海外差旅专家（轻量普通 <span class="inline-code">Agent</span>）</div>
+                                <div class="card-text">各自挂载 <span class="inline-code">TravelPolicyContextProvider</span> 动态读取 <span class="inline-code">travel-policy.txt</span>，调用 <span class="inline-code">calculate_travel_allowance</span> 秒级试算 RMB / USD 每日餐饮与住宿标准。</div>
                             </div>
                             <div class="bp-card amber-left" style="padding:14px 16px;">
                                 <div class="card-tag amber"><span>HEAVY HARNESS SPECIALIST</span><span>audit_specialist</span></div>
-                                <div class="card-title">3. 财务报销合规审计专家（重装 `HarnessAgent`）</div>
-                                <div class="card-text">通过 `create_harness_agent` 构建，集成 `TodoProvider`、`AgentModeProvider(default_mode="execute")`、`FileMemoryProvider`、`FileAccessProvider` 与 128K 自动压缩。</div>
+                                <div class="card-title">3. 财务报销合规审计专家（重装 <span class="inline-code">HarnessAgent</span>）</div>
+                                <div class="card-text">通过 <span class="inline-code">create_harness_agent</span> 构建，集成 <span class="inline-code">TodoProvider</span>、<span class="inline-code">AgentModeProvider(default_mode="execute")</span>、<span class="inline-code">FileMemoryProvider</span>、<span class="inline-code">FileAccessProvider</span> 与 128K 自动压缩。</div>
                             </div>
                         </div>
 
@@ -2625,14 +2749,14 @@ options:
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 04 // PRODUCTION REFERENCE IMPLEMENTATION</span></div>
                     <div>LIVE TRACE: TRIAGE HANDOFF ➔ HARNESS 4-STEP AUTONOMOUS AUDIT</div>
-                    <div>SLIDE 21 / 22</div>
+                    <div>SECTION 21 / 22</div>
                 </div>
 
                 <div class="slide-body">
                     <div class="slide-title-bar reveal d1">
                         <div>
                             <div class="kicker">04.2 LIVE EXECUTION TRACE &amp; HOST ADAPTER</div>
-                            <h2 class="slide-h2">`HandoffTriageAgent` 容器桥接源码与云端四步自主审计实测轨迹</h2>
+                            <h2 class="slide-h2"><span class="inline-code">HandoffTriageAgent</span> 容器桥接源码与云端四步自主审计实测轨迹</h2>
                         </div>
                         <div class="slide-subtitle">
                             当员工提交复杂超标报销单时，系统在单轮请求内自动完成“分诊路由 ➔ 待办规划 ➔ 确定性核算 ➔ 文件记忆归档 ➔ 核销待办”全流程。
@@ -2648,21 +2772,21 @@ options:
                             <div class="bp-card cyan-left" style="padding:12px 16px;">
                                 <div class="card-tag"><span>STEP 01 // HANDOFF ROUTING</span><span>triage_agent ➔ audit_specialist</span></div>
                                 <div class="card-text">
-                                    `triage_agent` 识别出具体报销单据合规审核诉求，调用 <span class="inline-code">handoff_to_audit_specialist</span>，触发 `HandoffSentEvent` 将会话控制权移交给 `audit_specialist` (`HarnessAgent`)。
+                                    <span class="inline-code">triage_agent</span> 识别出具体报销单据合规审核诉求，调用 <span class="inline-code">handoff_to_audit_specialist</span>，触发 <span class="inline-code">HandoffSentEvent</span> 将会话控制权移交给 <span class="inline-code">audit_specialist</span> (<span class="inline-code">HarnessAgent</span>)。
                                 </div>
                             </div>
 
                             <div class="bp-card amber-left" style="padding:12px 16px;">
                                 <div class="card-tag amber"><span>STEP 02 // TODO DECOMPOSITION</span><span>TodoProvider · todos_add (0.2ms)</span></div>
                                 <div class="card-text">
-                                    `audit_specialist` 自动调用内置 <span class="inline-code">todos_add</span> 创建 4 项结构化审计待办：①核查住宿标准 ②核查餐饮与交通票据 ③判定逾期与审批矩阵 ④归档审计备忘录。
+                                    <span class="inline-code">audit_specialist</span> 自动调用内置 <span class="inline-code">todos_add</span> 创建 4 项结构化审计待办：①核查住宿标准 ②核查餐饮与交通票据 ③判定逾期与审批矩阵 ④归档审计备忘录。
                                 </div>
                             </div>
 
                             <div class="bp-card emerald-left" style="padding:12px 16px;">
                                 <div class="card-tag emerald"><span>STEP 03 // DETERMINISTIC AUDIT</span><span>@tool · evaluate_reimbursement_claim (0.4ms)</span></div>
                                 <div class="card-text">
-                                    调用业务工具精确算出：可报销总额 `¥2,900.00`、核减违规金额 `¥560.00`（住宿每晚超 ¥100、餐饮超 ¥140、¥260 打车缺电子行程单、第 40 天提交触发 CFO+VP 特批）。
+                                    调用业务工具精确算出：可报销总额 <span class="inline-code">¥2,900.00</span>、核减违规金额 <span class="inline-code">¥560.00</span>（住宿每晚超 ¥100、餐饮超 ¥140、¥260 打车缺电子行程单、第 40 天提交触发 CFO+VP 特批）。
                                 </div>
                             </div>
 
@@ -2720,7 +2844,7 @@ agent = <span class="fn">create_travel_concierge_agent</span>()
                 <div class="hud-header">
                     <div class="hud-header-left"><span class="status-dot"></span><span>PART 04 // PRODUCTION REFERENCE IMPLEMENTATION</span></div>
                     <div>14 PRODUCTION GOLDEN RULES &amp; REPOSITORY HANDBOOK INDEX</div>
-                    <div>SLIDE 22 / 22</div>
+                    <div>SECTION 22 / 22</div>
                 </div>
 
                 <div class="slide-body">
@@ -2745,20 +2869,20 @@ agent = <span class="fn">create_travel_concierge_agent</span>()
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td><strong>1. Hosted Agent `store=False`</strong></td>
+                                        <td><strong>1. Hosted Agent <span class="inline-code">store=False</span></strong></td>
                                         <td>在 <span class="inline-code">ResponsesHostServer</span> 中运行 Agent 时，显式设置 <span class="inline-code">default_options={"store": False}</span> 防止双写状态冲突</td>
                                     </tr>
                                     <tr>
-                                        <td><strong>2. `azure.yaml` 服务键名对齐</strong></td>
-                                        <td><span class="inline-code">services.&lt;key&gt;</span> 必须与 <span class="inline-code">config.name</span> 完全同名（如均为 `travel-concierge-af`），防止 `postdeploy` 找不到版本</td>
+                                        <td><strong>2. <span class="inline-code">azure.yaml</span> 服务键名对齐</strong></td>
+                                        <td><span class="inline-code">services.&lt;key&gt;</span> 必须与 <span class="inline-code">config.name</span> 完全同名（如均为 <span class="inline-code">travel-concierge-af</span>），防止 <span class="inline-code">postdeploy</span> 找不到版本</td>
                                     </tr>
                                     <tr>
                                         <td><strong>3. Handoff 持久化标志</strong></td>
                                         <td>参与 <span class="inline-code">HandoffBuilder</span> 的所有普通 <span class="inline-code">Agent</span> 必须开启 <span class="inline-code">require_per_service_call_history_persistence=True</span></td>
                                     </tr>
                                     <tr>
-                                        <td><strong>4. Harness 专家 `execute` 模式</strong></td>
-                                        <td>Handoff 后端的 <span class="inline-code">HarnessAgent</span> 传入 <span class="inline-code">AgentModeProvider(default_mode="execute")</span> 并将 <span class="inline-code">max_iterations</span> 设为 `12`</td>
+                                        <td><strong>4. Harness 专家 <span class="inline-code">execute</span> 模式</strong></td>
+                                        <td>Handoff 后端的 <span class="inline-code">HarnessAgent</span> 传入 <span class="inline-code">AgentModeProvider(default_mode="execute")</span> 并将 <span class="inline-code">max_iterations</span> 设为 <span class="inline-code">12</span></td>
                                     </tr>
                                     <tr>
                                         <td><strong>5. 流式中间件短路兼容</strong></td>
@@ -2766,7 +2890,7 @@ agent = <span class="fn">create_travel_concierge_agent</span>()
                                     </tr>
                                     <tr>
                                         <td><strong>6. 原子消息组压缩保护</strong></td>
-                                        <td>切勿手写 `messages[-N:]` 切片截断历史，务必使用内置 <span class="inline-code">CompactionStrategy</span> 保持 `tool_call`/`tool_result` 成对</td>
+                                        <td>切勿手写 <span class="inline-code">messages[-N:]</span> 切片截断历史，务必使用内置 <span class="inline-code">CompactionStrategy</span> 保持 <span class="inline-code">tool_call</span>/<span class="inline-code">tool_result</span> 成对</td>
                                     </tr>
                                     <tr>
                                         <td><strong>7. 凭据安全与 RBAC</strong></td>
@@ -2782,22 +2906,22 @@ agent = <span class="fn">create_travel_concierge_agent</span>()
                             </div>
                             <div class="bp-card cyan-left" style="padding:12px 16px;">
                                 <div class="card-tag"><span>HANDBOOK 01 // SDK &amp; HARNESS &amp; ORCHESTRATION</span></div>
-                                <div class="card-title">`microsoft-agent-framework-manual.zh-CN.md`</div>
+                                <div class="card-title"><span class="inline-code">microsoft-agent-framework-manual.zh-CN.md</span></div>
                                 <div class="card-text">Agent Framework 1.26.0 架构、快速入门、HarnessAgent 与五大编排全参数手册（108KB）。</div>
                             </div>
                             <div class="bp-card amber-left" style="padding:12px 16px;">
                                 <div class="card-tag amber"><span>HANDBOOK 02 // FOUNDRY AGENTS v2</span></div>
-                                <div class="card-title">`microsoft-foundry-agent-manual.zh-CN.md`</div>
-                                <div class="card-text">Prompt Agent 与 Hosted Agent 深度工程手册 + `quickstart.zh-CN.md` 快速实验指南。</div>
+                                <div class="card-title"><span class="inline-code">microsoft-foundry-agent-manual.zh-CN.md</span></div>
+                                <div class="card-text">Prompt Agent 与 Hosted Agent 深度工程手册 + <span class="inline-code">quickstart.zh-CN.md</span> 快速实验指南。</div>
                             </div>
                             <div class="bp-card emerald-left" style="padding:12px 16px;">
                                 <div class="card-tag emerald"><span>HANDBOOK 03 // MANAGED COPILOT HARNESS</span></div>
-                                <div class="card-title">`microsoft-foundry-copilot-harness-manual.zh-CN.md`</div>
-                                <div class="card-text">Foundry 云端受管 Copilot Harness (`microsoft_copilot_preview`) 架构与实战。</div>
+                                <div class="card-title"><span class="inline-code">microsoft-foundry-copilot-harness-manual.zh-CN.md</span></div>
+                                <div class="card-text">Foundry 云端受管 Copilot Harness (<span class="inline-code">microsoft_copilot_preview</span>) 架构与实战。</div>
                             </div>
                             <div class="bp-card violet-top" style="padding:12px 16px;">
                                 <div class="card-tag violet"><span>HANDBOOK 04 &amp; 05 // FOUNDRY IQ &amp; AGENT 365</span></div>
-                                <div class="card-title">`microsoft-foundry-iq-manual.zh-CN.md` &amp; `agent-365-manual`</div>
+                                <div class="card-title"><span class="inline-code">microsoft-foundry-iq-manual.zh-CN.md</span> &amp; <span class="inline-code">agent-365-manual</span></div>
                                 <div class="card-text">Foundry IQ 智能体混合检索与 Microsoft Agent 365 企业数字员工治理指南。</div>
                             </div>
                         </div>
