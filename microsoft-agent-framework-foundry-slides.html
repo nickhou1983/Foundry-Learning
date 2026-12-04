@@ -9,135 +9,181 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <style>
 /* ===========================================
-   FIXED 16:9 STAGE: MANDATORY BASE STYLES
-   Include this ENTIRE file in every presentation.
-   Slides are authored at 1920×1080 and scaled as a whole.
+   NATIVE HTML TECHNICAL DOCUMENT LAYOUT
+   (Non-slide mode: natural vertical page scroll,
+   sticky top bar + left TOC navigation sidebar)
    =========================================== */
 
-/* 1. Lock the browser viewport */
 html,
 body {
     width: 100%;
-    height: 100%;
+    min-height: 100%;
     margin: 0;
-    overflow: hidden;
-    background: var(--stage-bg, #000);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    background: var(--stage-bg, #04070D);
+    color: var(--text-primary);
+    font-family: var(--font-body);
 }
 
-/* 2. Full-window deck viewport */
-.deck-viewport {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    background: var(--stage-bg, #000);
-}
-
-/* 3. Adaptive 1:1 stage on desktop/laptop (>=1024px) for crisp native text;
-   scaled 16:9 stage on small mobile viewports (<1024px). */
-.deck-stage {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100vw;
-    height: 100vh;
-    overflow: hidden;
-    transform-origin: 0 0;
-    background: var(--slide-bg, #fff);
-}
-
-/* 4. Slides stack inside the stage. */
-.slide {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    display: block;
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-    background: var(--slide-bg, #fff);
-}
-
-.slide.active,
-.slide.visible {
-    visibility: visible;
-    opacity: 1;
-    pointer-events: auto;
-    z-index: 1;
-}
-
-/* 5. Keep media inside authored slide bounds */
 img,
 video,
 canvas,
 svg {
     max-width: 100%;
-    max-height: 100%;
+    height: auto;
 }
 
-/* 6. Presentation chrome stays outside the slide design system */
-.deck-controls {
-    position: fixed;
-    left: 50%;
-    bottom: 22px;
-    transform: translateX(-50%);
-    z-index: 1000;
+/* Top Sticky Document Header Bar */
+.doc-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1100;
+    height: 58px;
+    background: rgba(6, 10, 20, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-cyan);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    font-family: var(--font-mono);
 }
 
-/* 7. Print one fixed-size slide per page */
-@media print {
-    html,
-    body {
-        width: 1920px;
-        height: auto;
-        overflow: visible;
-        background: #fff;
+.doc-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+    color: var(--accent-cyan);
+    font-weight: 600;
+}
+
+.doc-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Main Document Layout: Left Sticky TOC + Right Content Stream */
+.doc-layout {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    max-width: 1880px;
+    margin: 0 auto;
+    align-items: start;
+}
+
+.doc-sidebar {
+    position: sticky;
+    top: 58px;
+    height: calc(100vh - 58px);
+    overflow-y: auto;
+    background: #060B15;
+    border-right: 1px solid var(--border-subtle);
+    padding: 20px 16px 36px 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-cyan) transparent;
+}
+
+.toc-group-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent-amber);
+    letter-spacing: 0.06em;
+    margin: 16px 0 8px 8px;
+    font-weight: 700;
+}
+
+.toc-group-title:first-child {
+    margin-top: 2px;
+}
+
+.toc-link {
+    display: block;
+    padding: 8px 10px;
+    margin-bottom: 3px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-left: 3px solid transparent;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.toc-link:hover {
+    background: rgba(34, 211, 238, 0.08);
+    color: var(--text-primary);
+}
+
+.toc-link.active {
+    background: rgba(34, 211, 238, 0.13);
+    color: var(--accent-cyan);
+    border-left-color: var(--accent-cyan);
+    font-weight: 600;
+}
+
+.deck-viewport {
+    position: static;
+    overflow: visible;
+    padding: 28px 32px 80px 32px;
+    background: var(--stage-bg, #04070D);
+}
+
+.deck-stage {
+    position: static;
+    width: 100%;
+    max-width: 1480px;
+    height: auto;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    background: transparent;
+    overflow: visible;
+}
+
+.slide {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    background: transparent;
+    padding: 0;
+    scroll-margin-top: 78px;
+}
+
+@media (max-width: 1180px) {
+    .doc-layout {
+        grid-template-columns: 1fr;
     }
-
+    .doc-sidebar {
+        display: none;
+    }
     .deck-viewport {
-        position: static;
-        overflow: visible;
-        background: #fff;
+        padding: 18px 16px 64px 16px;
     }
+}
 
-    .deck-stage {
-        position: static;
-        width: auto;
-        height: auto;
-        transform: none !important;
-        background: none;
-    }
-
-    .slide {
-        position: relative;
-        display: block !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        pointer-events: auto !important;
-        width: 1920px;
-        height: 1080px;
-        break-after: page;
-        page-break-after: always;
-    }
-
-    .slide:last-child {
-        break-after: auto;
-        page-break-after: auto;
-    }
-
-    .deck-controls {
+@media print {
+    .doc-topbar,
+    .doc-sidebar,
+    .edit-hotzone,
+    .edit-toggle {
         display: none !important;
     }
-}
-
-/* 8. Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.2s !important;
+    .doc-layout {
+        display: block;
+    }
+    .slide {
+        break-inside: avoid;
+        margin-bottom: 24px;
     }
 }
 
@@ -172,22 +218,15 @@ svg {
     padding: 0;
 }
 
-/* === SECTION: SLIDE SHELL & STRUCTURAL CHROME === */
-.slide {
-    background: linear-gradient(180deg, #070B14 0%, #0B1222 100%);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    padding: 12px 18px 46px 18px;
-}
-
+/* === SECTION: DOCUMENT CHAPTER CARD SHELL === */
 .blueprint-shell {
     width: 100%;
-    height: 100%;
+    height: auto;
     border: 1px solid var(--border-cyan);
     background: var(--shell-bg);
     display: grid;
-    grid-template-rows: 52px 1fr 42px;
-    overflow: hidden;
+    grid-template-rows: 52px auto 42px;
+    overflow: visible;
 }
 
 .hud-header {
@@ -245,14 +284,11 @@ svg {
 
 /* === SECTION: SLIDE BODY LAYOUTS === */
 .slide-body {
-    padding: 20px 26px;
+    padding: 28px 34px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-cyan) transparent;
+    gap: 20px;
+    overflow: visible;
 }
 
 .slide-title-bar {
@@ -558,118 +594,37 @@ svg {
     color: var(--text-secondary);
 }
 
-/* === SECTION: NATIVE READING MODE (FLOW LAYOUT) === */
-body.reading-mode,
-html:has(body.reading-mode) {
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    height: auto !important;
-}
-
-body.reading-mode .deck-viewport {
-    position: static !important;
-    overflow: visible !important;
-    height: auto !important;
-    padding: 20px 24px 96px 24px;
-}
-
-body.reading-mode .deck-stage {
-    position: static !important;
-    width: min(1620px, 100%) !important;
-    height: auto !important;
-    margin: 0 auto !important;
-    transform: none !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 32px !important;
-    background: transparent !important;
-    overflow: visible !important;
-}
-
-body.reading-mode .slide {
-    position: relative !important;
-    inset: auto !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 720px;
-    padding: 0 !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
-    overflow: visible !important;
-    scroll-margin-top: 20px;
-}
-
-body.reading-mode .blueprint-shell {
-    height: auto !important;
-    grid-template-rows: 52px auto 42px !important;
-    overflow: visible !important;
-}
-
-body.reading-mode .slide-body {
-    overflow: visible !important;
-    padding: 28px 34px !important;
-}
-
-body.reading-mode .reveal {
-    opacity: 1 !important;
-    transform: none !important;
-}
-
-@media (max-width: 1200px) {
-    body.reading-mode .grid-2,
-    body.reading-mode .grid-2-wide-left,
-    body.reading-mode .grid-2-wide-right,
-    body.reading-mode .grid-3,
-    body.reading-mode .grid-4,
-    body.reading-mode .grid-5 {
+/* === SECTION: RESPONSIVE GRIDS & REVEAL RESET === */
+@media (max-width: 1100px) {
+    .grid-2,
+    .grid-2-wide-left,
+    .grid-2-wide-right,
+    .grid-3,
+    .grid-4,
+    .grid-5 {
         grid-template-columns: 1fr !important;
     }
-    body.reading-mode .layer-band {
+    .layer-band {
         grid-template-columns: 1fr !important;
     }
-    body.reading-mode .layer-chips {
+    .layer-chips {
         grid-template-columns: 1fr 1fr !important;
     }
 }
 
-/* === SECTION: REVEAL ANIMATIONS === */
 .reveal {
-    opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 0.48s var(--ease-out-expo),
-                transform 0.48s var(--ease-out-expo);
-}
-
-.slide.visible .reveal {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
 }
 
-.reveal.d1 { transition-delay: 0.06s; }
-.reveal.d2 { transition-delay: 0.14s; }
-.reveal.d3 { transition-delay: 0.22s; }
-
-/* === SECTION: PRESENTATION CONTROLS & INLINE EDITOR === */
-.deck-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 16px;
-    background: rgba(8, 13, 25, 0.92);
-    border: 1px solid var(--border-cyan);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--text-primary);
-}
-
+/* === SECTION: TOPBAR CONTROLS & INLINE EDITOR === */
 .ctrl-btn {
     background: #102038;
     color: var(--text-primary);
     border: 1px solid var(--border-subtle);
-    padding: 5px 12px;
+    padding: 6px 12px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 12.5px;
     cursor: pointer;
 }
 
@@ -683,43 +638,9 @@ body.reading-mode .reveal {
     background: #080E1A;
     color: var(--text-primary);
     border: 1px solid var(--border-subtle);
-    padding: 4px 8px;
+    padding: 5px 10px;
     font-family: var(--font-mono);
-    font-size: 12px;
-}
-
-/* Inline Editor Hotzone (JS controlled with 400ms timeout) */
-.edit-hotzone {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 84px;
-    height: 84px;
-    z-index: 10000;
-    cursor: pointer;
-}
-
-.edit-toggle {
-    position: fixed;
-    top: 16px;
-    left: 16px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease;
-    z-index: 10001;
-    background: #10233A;
-    color: var(--accent-cyan);
-    border: 1px solid var(--accent-cyan);
-    padding: 8px 14px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.edit-toggle.show,
-.edit-toggle.active {
-    opacity: 1;
-    pointer-events: auto;
+    font-size: 12.5px;
 }
 
 body.editing [contenteditable="true"] {
@@ -730,13 +651,27 @@ body.editing [contenteditable="true"] {
 </head>
 <body>
 
-<!-- Inline Editing Affordance -->
-<div class="edit-hotzone" id="editHotzone" title="进入/退出编辑模式 (快捷键 E)"></div>
-<button class="edit-toggle" id="editToggle" title="编辑文本 (E) · 保存 HTML (Ctrl+S)">EDIT MODE (E)</button>
+<!-- Sticky Top Document Header -->
+<header class="doc-topbar">
+    <div class="doc-topbar-left">
+        <span class="status-dot"></span>
+        <span>MICROSOFT AGENT FRAMEWORK &amp; FOUNDRY // 全景架构与实战手册 (HTML 文档版)</span>
+    </div>
+    <div class="doc-topbar-actions">
+        <select class="slide-select" id="slideSelect" aria-label="快速跳转章节"></select>
+        <button class="ctrl-btn" id="fontDecBtn" title="缩小字号 (-)">A-</button>
+        <span id="fontScaleLabel" style="min-width:46px; text-align:center; color:var(--accent-cyan); font-size:12.5px;">106%</span>
+        <button class="ctrl-btn" id="fontIncBtn" title="放大字号 (+)">A+</button>
+        <button class="ctrl-btn" id="editToggle" title="在线编辑文本 (快捷键 E) · 保存 HTML (Ctrl/Cmd+S)">✎ EDIT (E)</button>
+        <button class="ctrl-btn" id="fullscreenBtn" title="全屏阅读 (快捷键 F)">⛶ FULLSCREEN (F)</button>
+    </div>
+</header>
 
-<!-- Fixed 16:9 Presentation Viewport -->
-<div class="deck-viewport">
-    <main class="deck-stage" id="deckStage">
+<!-- Two-Column Native Document Layout -->
+<div class="doc-layout">
+    <aside class="doc-sidebar" id="docSidebar" aria-label="章节目录导航"></aside>
+    <div class="deck-viewport">
+        <main class="deck-stage" id="deckStage">
 
         <!-- =====================================================
              SLIDE 01: COVER & ARCHITECTURE BLUEPRINT
@@ -821,7 +756,7 @@ body.editing [contenteditable="true"] {
 
                 <div class="hud-footer">
                     <span>REPO: nickhou1983/Foundry-Learning</span>
-                    <span>ARROW KEYS / SPACE TO NAVIGATE · 'R' READING MODE · 'A-/A+' FONT ZOOM · 'F' FULLSCREEN · 'E' EDIT</span>
+                    <span>SCROLL OR USE LEFT SIDEBAR TOC TO READ · 'A-/A+' FONT ZOOM · 'F' FULLSCREEN · 'E' EDIT</span>
                 </div>
             </div>
         </section>
@@ -2871,95 +2806,107 @@ agent = <span class="fn">create_travel_concierge_agent</span>()
 
                 <div class="hud-footer">
                     <span>GITHUB: https://github.com/nickhou1983/Foundry-Learning</span>
-                    <span>END OF PRESENTATION · SLIDE 22 / 22</span>
+                    <span>END OF DOCUMENT · SECTION 22 / 22</span>
                 </div>
             </div>
         </section>
 
-    </main>
+        </main>
+    </div>
 </div>
 
-<!-- Outside-stage Navigation Bar -->
-<nav class="deck-controls" aria-label="Presentation controls">
-    <button class="ctrl-btn" id="prevBtn" title="上一页 (←)">◀ PREV</button>
-    <select class="slide-select" id="slideSelect" aria-label="Jump to slide"></select>
-    <span id="slideCounter" style="min-width:68px; text-align:center;">01 / 22</span>
-    <button class="ctrl-btn" id="nextBtn" title="下一页 (→ / Space)">NEXT ▶</button>
-    <button class="ctrl-btn" id="modeBtn" title="切换连续阅读模式 / 翻页演示模式 (快捷键: R)">📖 阅读模式 (R)</button>
-    <button class="ctrl-btn" id="fontDecBtn" title="缩小字号 (-)">A-</button>
-    <span id="fontScaleLabel" style="min-width:44px; text-align:center; color:var(--accent-cyan);">106%</span>
-    <button class="ctrl-btn" id="fontIncBtn" title="放大字号 (+)">A+</button>
-    <button class="ctrl-btn" id="fullscreenBtn" title="全屏 / 退出全屏 (快捷键: F)">⛶ FULLSCREEN (F)</button>
-</nav>
-
 <script>
-/* === SECTION: ADAPTIVE 1:1 STAGE CONTROLLER, READING MODE & FONT ZOOM === */
-class SlidePresentation {
+/* === SECTION: NATIVE HTML DOCUMENT TOC, SCROLL-SPY & CONTROLS === */
+class HtmlDocumentController {
     constructor() {
-        this.slides = Array.from(document.querySelectorAll('.slide'));
-        this.currentSlide = 0;
-        this.stage = document.getElementById('deckStage');
-        this.counter = document.getElementById('slideCounter');
+        this.sections = Array.from(document.querySelectorAll('.slide'));
+        this.sidebar = document.getElementById('docSidebar');
         this.select = document.getElementById('slideSelect');
         this.fullscreenBtn = document.getElementById('fullscreenBtn');
-        this.modeBtn = document.getElementById('modeBtn');
         this.fontDecBtn = document.getElementById('fontDecBtn');
         this.fontIncBtn = document.getElementById('fontIncBtn');
         this.fontScaleLabel = document.getElementById('fontScaleLabel');
-        this.wheelLocked = false;
-        this.readingMode = false;
         this.fontScale = 1.06;
+        this.tocLinks = [];
 
-        this.populateSelect();
-        this.setupStageScale();
-        this.setupKeyboardNav();
-        this.setupButtonNav();
-        this.setupReadingAndZoom();
+        this.buildTocAndSelect();
+        this.setupScrollSpy();
+        this.setupFontZoom();
         this.setupFullscreen();
-        this.setupTouchNav();
-        this.setupWheelNav();
-        this.showSlide(0);
     }
 
-    populateSelect() {
-        this.slides.forEach((slide, idx) => {
+    buildTocAndSelect() {
+        const groups = [
+            { start: 0, title: 'PART 01 // SDK 核心底座 (01–08)' },
+            { start: 8, title: 'PART 02 // HARNESS 与多智能体编排 (09–13)' },
+            { start: 13, title: 'PART 03 // MICROSOFT FOUNDRY 平台 (14–19)' },
+            { start: 19, title: 'PART 04 // 端到端实战与黄金准则 (20–22)' }
+        ];
+        const groupMap = new Map(groups.map(g => [g.start, g.title]));
+
+        this.sections.forEach((sec, idx) => {
+            const secId = `section-${String(idx + 1).padStart(2, '0')}`;
+            sec.id = secId;
+            sec.classList.add('active', 'visible');
+
+            const title = sec.dataset.title || `Section ${idx + 1}`;
+
+            // Populate top select dropdown
             const opt = document.createElement('option');
-            opt.value = String(idx);
-            opt.textContent = slide.dataset.title || `Slide ${idx + 1}`;
+            opt.value = secId;
+            opt.textContent = title;
             this.select.appendChild(opt);
+
+            // Populate left sticky sidebar TOC
+            if (groupMap.has(idx)) {
+                const groupHeader = document.createElement('div');
+                groupHeader.className = 'toc-group-title';
+                groupHeader.textContent = groupMap.get(idx);
+                this.sidebar.appendChild(groupHeader);
+            }
+
+            const link = document.createElement('a');
+            link.href = `#${secId}`;
+            link.className = 'toc-link' + (idx === 0 ? ' active' : '');
+            link.textContent = title;
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById(secId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                history.replaceState(null, '', `#${secId}`);
+            });
+            this.sidebar.appendChild(link);
+            this.tocLinks.push(link);
         });
+
         this.select.addEventListener('change', (e) => {
-            this.showSlide( Number(e.target.value), true );
+            const targetId = e.target.value;
+            document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            history.replaceState(null, '', `#${targetId}`);
         });
     }
 
-    setupStageScale() {
-        this.scaleStage = () => {
-            if (this.readingMode) {
-                this.stage.style.width = '';
-                this.stage.style.height = '';
-                this.stage.style.transform = 'none';
-                return;
-            }
-            if (window.innerWidth >= 1024) {
-                /* 1:1 native viewport layout on desktop/laptop — zero downscale font shrink */
-                this.stage.style.width = '100vw';
-                this.stage.style.height = '100vh';
-                this.stage.style.transform = 'none';
-            } else {
-                this.stage.style.width = '1600px';
-                this.stage.style.height = '900px';
-                const factor = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
-                const x = (window.innerWidth - 1600 * factor) / 2;
-                const y = (window.innerHeight - 900 * factor) / 2;
-                this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+    setupScrollSpy() {
+        const onScroll = () => {
+            const triggerY = 140;
+            let currentIdx = 0;
+            this.sections.forEach((sec, idx) => {
+                const rect = sec.getBoundingClientRect();
+                if (rect.top <= triggerY) {
+                    currentIdx = idx;
+                }
+            });
+            this.tocLinks.forEach((link, idx) => {
+                link.classList.toggle('active', idx === currentIdx);
+            });
+            if (this.sections[currentIdx]) {
+                this.select.value = this.sections[currentIdx].id;
             }
         };
-        this.scaleStage();
-        window.addEventListener('resize', this.scaleStage);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
     }
 
-    setupReadingAndZoom() {
+    setupFontZoom() {
         this.updateFontScale = (delta) => {
             this.fontScale = Math.max(0.86, Math.min(1.45, Math.round((this.fontScale + delta) * 100) / 100));
             document.documentElement.style.setProperty('--font-scale', String(this.fontScale));
@@ -2973,104 +2920,29 @@ class SlidePresentation {
         if (this.fontIncBtn) {
             this.fontIncBtn.addEventListener('click', () => this.updateFontScale(0.08));
         }
-        if (this.modeBtn) {
-            this.modeBtn.addEventListener('click', () => this.toggleReadingMode());
-        }
-        window.addEventListener('scroll', () => {
-            if (!this.readingMode) return;
-            const mid = window.innerHeight * 0.35;
-            let bestIdx = this.currentSlide;
-            this.slides.forEach((slide, idx) => {
-                const rect = slide.getBoundingClientRect();
-                if (rect.top <= mid && rect.bottom >= 100) {
-                    bestIdx = idx;
-                }
-            });
-            if (bestIdx !== this.currentSlide) {
-                this.currentSlide = bestIdx;
-                const pad = (n) => String(n).padStart(2, '0');
-                this.counter.textContent = `${pad(this.currentSlide + 1)} / ${pad(this.slides.length)}`;
-                this.select.value = String(this.currentSlide);
-            }
-        }, { passive: true });
-    }
-
-    toggleReadingMode() {
-        this.readingMode = !this.readingMode;
-        document.body.classList.toggle('reading-mode', this.readingMode);
-        if (this.modeBtn) {
-            this.modeBtn.classList.toggle('active', this.readingMode);
-            this.modeBtn.textContent = this.readingMode ? '🖥 演示模式 (R)' : '📖 阅读模式 (R)';
-        }
-        this.scaleStage();
-        if (this.readingMode) {
-            setTimeout(() => {
-                this.slides[this.currentSlide]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 60);
-        } else {
-            window.scrollTo(0, 0);
-            this.showSlide(this.currentSlide);
-        }
-    }
-
-    setupKeyboardNav() {
         document.addEventListener('keydown', (e) => {
-            if (e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') {
-                return;
-            }
-            if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-                return;
-            }
-            if (!this.readingMode && (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown')) {
-                e.preventDefault();
-                this.showSlide(this.currentSlide + 1, true);
-            } else if (!this.readingMode && (e.key === 'ArrowLeft' || e.key === 'PageUp')) {
-                e.preventDefault();
-                this.showSlide(this.currentSlide - 1, true);
-            } else if (e.key === 'Home') {
-                e.preventDefault();
-                this.showSlide(0, true);
-            } else if (e.key === 'End') {
-                e.preventDefault();
-                this.showSlide(this.slides.length - 1, true);
-            } else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                e.preventDefault();
-                this.toggleFullscreen();
-            } else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                e.preventDefault();
-                this.toggleReadingMode();
-            } else if ((e.key === '=' || e.key === '+') && !e.ctrlKey && !e.metaKey) {
+            if (e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') return;
+            if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if ((e.key === '=' || e.key === '+') && !e.ctrlKey && !e.metaKey) {
                 e.preventDefault();
                 this.updateFontScale(0.08);
             } else if ((e.key === '-' || e.key === '_') && !e.ctrlKey && !e.metaKey) {
                 e.preventDefault();
                 this.updateFontScale(-0.08);
+            } else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                this.toggleFullscreen();
             }
-        });
-    }
-
-    setupButtonNav() {
-        document.getElementById('prevBtn').addEventListener('click', () => {
-            this.showSlide(this.currentSlide - 1, true);
-        });
-        document.getElementById('nextBtn').addEventListener('click', () => {
-            this.showSlide(this.currentSlide + 1, true);
         });
     }
 
     setupFullscreen() {
         if (!this.fullscreenBtn) return;
-        this.fullscreenBtn.addEventListener('click', () => {
-            this.toggleFullscreen();
-        });
+        this.fullscreenBtn.addEventListener('click', () => this.toggleFullscreen());
         const onFsChange = () => {
             const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
             this.fullscreenBtn.classList.toggle('active', isFs);
             this.fullscreenBtn.textContent = isFs ? '⛶ EXIT FULLSCREEN (F)' : '⛶ FULLSCREEN (F)';
-            if (this.scaleStage) {
-                this.scaleStage();
-                setTimeout(this.scaleStage, 80);
-            }
         };
         document.addEventListener('fullscreenchange', onFsChange);
         document.addEventListener('webkitfullscreenchange', onFsChange);
@@ -3080,102 +2952,28 @@ class SlidePresentation {
         const docEl = document.documentElement;
         const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
         if (!isFs) {
-            if (docEl.requestFullscreen) {
-                docEl.requestFullscreen().catch(() => {});
-            } else if (docEl.webkitRequestFullscreen) {
-                docEl.webkitRequestFullscreen();
-            }
+            if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
+            else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
         } else {
-            if (document.exitFullscreen) {
-                document.exitFullscreen().catch(() => {});
-            } else if (document.webkitExitFullscreen) {
-                document.webkitExitFullscreen();
-            }
-        }
-    }
-
-    setupTouchNav() {
-        let startX = 0;
-        window.addEventListener('touchstart', (e) => {
-            startX = e.changedTouches[0].screenX;
-        }, { passive: true });
-        window.addEventListener('touchend', (e) => {
-            if (this.readingMode) return;
-            const dx = e.changedTouches[0].screenX - startX;
-            if (Math.abs(dx) > 50) {
-                this.showSlide(this.currentSlide + (dx < 0 ? 1 : -1), true);
-            }
-        }, { passive: true });
-    }
-
-    setupWheelNav() {
-        window.addEventListener('wheel', (e) => {
-            if (this.readingMode) return;
-            const activeSlide = this.slides[this.currentSlide];
-            const bodyEl = activeSlide ? activeSlide.querySelector('.slide-body') : null;
-            if (bodyEl && bodyEl.scrollHeight > bodyEl.clientHeight + 6) {
-                const atTop = bodyEl.scrollTop <= 2;
-                const atBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 4;
-                if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) {
-                    return;
-                }
-            }
-            if (this.wheelLocked || Math.abs(e.deltaY) < 36) return;
-            this.wheelLocked = true;
-            this.showSlide(this.currentSlide + (e.deltaY > 0 ? 1 : -1), true);
-            setTimeout(() => { this.wheelLocked = false; }, 450);
-        }, { passive: true });
-    }
-
-    showSlide(index, scrollIfReading = false) {
-        this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
-        this.slides.forEach((slide, i) => {
-            const isCurrent = i === this.currentSlide;
-            slide.classList.toggle('active', isCurrent);
-            slide.classList.toggle('visible', isCurrent);
-        });
-        const pad = (n) => String(n).padStart(2, '0');
-        this.counter.textContent = `${pad(this.currentSlide + 1)} / ${pad(this.slides.length)}`;
-        this.select.value = String(this.currentSlide);
-        if (this.readingMode && scrollIfReading) {
-            this.slides[this.currentSlide]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
         }
     }
 }
 
-/* === SECTION: INLINE TEXT EDITOR (HOTZONE + 'E' SHORTCUT + CTRL+S) === */
+/* === SECTION: INLINE TEXT EDITOR ('E' SHORTCUT + CTRL/CMD+S) === */
 class InlineDeckEditor {
     constructor() {
         this.isActive = false;
         this.toggleBtn = document.getElementById('editToggle');
-        this.hotzone = document.getElementById('editHotzone');
         this.editableSelector = 'h1, h2, .slide-subtitle, .card-title, .card-text, .bp-list li, td, .layer-chip-title, .layer-chip-sub';
         this.setupInteractions();
     }
 
     setupInteractions() {
-        let hideTimeout = null;
-        this.hotzone.addEventListener('mouseenter', () => {
-            clearTimeout(hideTimeout);
-            this.toggleBtn.classList.add('show');
-        });
-        this.hotzone.addEventListener('mouseleave', () => {
-            hideTimeout = setTimeout(() => {
-                if (!this.isActive) this.toggleBtn.classList.remove('show');
-            }, 400);
-        });
-        this.toggleBtn.addEventListener('mouseenter', () => {
-            clearTimeout(hideTimeout);
-        });
-        this.toggleBtn.addEventListener('mouseleave', () => {
-            hideTimeout = setTimeout(() => {
-                if (!this.isActive) this.toggleBtn.classList.remove('show');
-            }, 400);
-        });
-
-        this.toggleBtn.addEventListener('click', () => this.toggleEditMode());
-        this.hotzone.addEventListener('click', () => this.toggleEditMode());
-
+        if (this.toggleBtn) {
+            this.toggleBtn.addEventListener('click', () => this.toggleEditMode());
+        }
         document.addEventListener('keydown', (e) => {
             if ((e.key === 'e' || e.key === 'E') && !e.target.getAttribute('contenteditable')) {
                 e.preventDefault();
@@ -3191,9 +2989,10 @@ class InlineDeckEditor {
     toggleEditMode() {
         this.isActive = !this.isActive;
         document.body.classList.toggle('editing', this.isActive);
-        this.toggleBtn.classList.toggle('active', this.isActive);
-        this.toggleBtn.textContent = this.isActive ? 'EXIT EDIT (E) · SAVE (⌘S)' : 'EDIT MODE (E)';
-
+        if (this.toggleBtn) {
+            this.toggleBtn.classList.toggle('active', this.isActive);
+            this.toggleBtn.textContent = this.isActive ? '✓ SAVE (⌘S) / EXIT (E)' : '✎ EDIT (E)';
+        }
         document.querySelectorAll(this.editableSelector).forEach((el) => {
             if (this.isActive) {
                 el.setAttribute('contenteditable', 'true');
@@ -3216,7 +3015,7 @@ class InlineDeckEditor {
     }
 }
 
-const deck = new SlidePresentation();
+const docController = new HtmlDocumentController();
 const editor = new InlineDeckEditor();
 </script>
 </body>
