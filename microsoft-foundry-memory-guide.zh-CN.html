@@ -1,0 +1,2611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Microsoft Foundry Memory 全景技术指南 · 实现原理、组件架构与工作流解析</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Core Palette: Nocturnal Synaptic Observatory */
+      --obsidian-canvas: #070b14;
+      --engram-surface: #0f1626;
+      --engram-raised: #162038;
+      --engram-code: #0a0f1c;
+      --glass-nav: rgba(7, 11, 20, 0.86);
+
+      /* Ink Hierarchy */
+      --chalk-ink: #f3f6fc;
+      --slate-ink: #b4c3dc;
+      --muted-ink: #7285a5;
+
+      /* Semantic Memory Accents (Structure = Information) */
+      --profile-amber: #f59e0b;      /* User Profile Memory: Durable Gold/Amber */
+      --profile-amber-soft: rgba(245, 158, 11, 0.14);
+      --episodic-cyan: #22d3ee;      /* Chat Summary Memory: Fluid Episodic Cyan */
+      --episodic-cyan-soft: rgba(34, 211, 238, 0.13);
+      --procedural-emerald: #10b981; /* Procedural Memory & Completed Commit: Emerald */
+      --procedural-emerald-soft: rgba(16, 185, 129, 0.14);
+      --command-indigo: #818cf8;     /* Direct Command Fast-Path & Orchestration */
+      --command-indigo-soft: rgba(129, 140, 248, 0.15);
+      --alert-rose: #f43f5e;         /* Superseded / Forget / Poisoning Alert */
+      --alert-rose-soft: rgba(244, 63, 94, 0.14);
+
+      /* Borders & Geometry */
+      --hairline: rgba(148, 163, 184, 0.16);
+      --hairline-strong: rgba(34, 211, 238, 0.42);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-elevated: 0 24px 52px -18px rgba(2, 6, 23, 0.82);
+
+      /* Deliberate 3-Role Typography */
+      --font-display: "Bricolage Grotesque", "Noto Serif SC", Georgia, serif;
+      --font-body: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--obsidian-canvas);
+      color: var(--chalk-ink);
+      font-family: var(--font-body);
+      line-height: 1.7;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 6%, rgba(245, 158, 11, 0.08), transparent 34%),
+        radial-gradient(circle at 86% 12%, rgba(34, 211, 238, 0.09), transparent 38%),
+        radial-gradient(circle at 52% 88%, rgba(16, 185, 129, 0.07), transparent 44%),
+        var(--obsidian-canvas);
+      overflow-x: hidden;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--episodic-cyan);
+      outline-offset: 2px;
+    }
+
+    code, pre, .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    code {
+      font-size: 0.84em;
+      background: rgba(15, 22, 38, 0.9);
+      color: #7dd3fc;
+      padding: 0.16rem 0.44rem;
+      border-radius: 5px;
+      border: 1px solid rgba(125, 211, 252, 0.2);
+    }
+
+    pre {
+      background: var(--engram-code);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.3rem;
+      overflow-x: auto;
+      font-size: 0.83rem;
+      line-height: 1.62;
+      color: #e2e8f0;
+    }
+
+    pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    /* Sticky Top Navigation */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      background: var(--glass-nav);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .nav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0.8rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .portal-back {
+      color: var(--muted-ink);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-family: var(--font-mono);
+      padding: 0.28rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--hairline);
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .portal-back:hover {
+      color: var(--episodic-cyan);
+      border-color: var(--hairline-strong);
+    }
+
+    .brand-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--chalk-ink);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .brand-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      background: linear-gradient(135deg, var(--profile-amber), var(--episodic-cyan));
+      color: #060a12;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--slate-ink);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 0.38rem 0.68rem;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    @media (max-width: 960px) {
+      .top-nav {
+        position: relative;
+      }
+      .top-nav nav {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 0.2rem;
+      }
+      .nav-links {
+        flex-wrap: nowrap;
+      }
+    }
+
+    .nav-links a:hover {
+      color: var(--episodic-cyan);
+      background: var(--episodic-cyan-soft);
+    }
+
+    /* Main Container */
+    .page-wrap {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2.4rem clamp(1rem, 3vw, 1.75rem) 5.5rem;
+      overflow-x: clip;
+    }
+
+    .hero-stage > *,
+    .sandbox-body > *,
+    .grid-2 > *,
+    .grid-3 > *,
+    .grid-4 > *,
+    .kind-explorer > * {
+      min-width: 0;
+    }
+
+    /* Semantic Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.24rem 0.68rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      line-height: 1.3;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .badge-amber {
+      background: var(--profile-amber-soft);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.38);
+    }
+
+    .badge-cyan {
+      background: var(--episodic-cyan-soft);
+      color: var(--episodic-cyan);
+      border: 1px solid rgba(34, 211, 238, 0.36);
+    }
+
+    .badge-emerald {
+      background: var(--procedural-emerald-soft);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.38);
+    }
+
+    .badge-indigo {
+      background: var(--command-indigo-soft);
+      color: #a5b4fc;
+      border: 1px solid rgba(129, 140, 248, 0.38);
+    }
+
+    .badge-rose {
+      background: var(--alert-rose-soft);
+      color: #fb7185;
+      border: 1px solid rgba(244, 63, 94, 0.38);
+    }
+
+    /* Hero: Asymmetric Thesis + Signature Live Engram Sandbox */
+    .hero-stage {
+      display: grid;
+      grid-template-columns: 1.02fr 1.18fr;
+      gap: 1.75rem;
+      align-items: stretch;
+      margin-bottom: 3.8rem;
+    }
+
+    @media (max-width: 1080px) {
+      .hero-stage {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hero-thesis {
+      background: linear-gradient(155deg, rgba(15, 22, 38, 0.96), rgba(10, 15, 28, 0.92));
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      padding: 2.35rem 2.2rem;
+      box-shadow: var(--shadow-elevated);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-thesis::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--profile-amber), var(--episodic-cyan), var(--procedural-emerald));
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .hero-headline {
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 3vw, 2.55rem);
+      font-weight: 900;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+    }
+
+    .hero-headline .accent-span {
+      background: linear-gradient(95deg, #fbbf24 0%, #22d3ee 55%, #34d399 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-lead {
+      color: var(--slate-ink);
+      font-size: 0.98rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .thesis-legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.7rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--hairline);
+    }
+
+    @media (max-width: 640px) {
+      .thesis-legend {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .legend-tile {
+      background: rgba(7, 11, 20, 0.65);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 0.85rem;
+    }
+
+    .legend-tile .k-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-amber { background: var(--profile-amber); }
+    .dot-cyan { background: var(--episodic-cyan); }
+    .dot-emerald { background: var(--procedural-emerald); }
+
+    .legend-tile p {
+      font-size: 0.8rem;
+      color: var(--muted-ink);
+      line-height: 1.45;
+    }
+
+    .preview-notice {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.34);
+      padding: 0.75rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.83rem;
+      color: var(--slate-ink);
+    }
+
+    /* SIGNATURE ELEMENT: Live Synaptic Engram Sandbox */
+    .sandbox-console {
+      background: var(--engram-surface);
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-elevated);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sandbox-topbar {
+      background: var(--engram-raised);
+      padding: 0.8rem 1.15rem;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .sandbox-title {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--chalk-ink);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .pulse-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--procedural-emerald);
+      outline: 2px solid rgba(16, 185, 129, 0.28);
+      outline-offset: 2px;
+    }
+
+    .sandbox-scope-tag {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--episodic-cyan);
+      background: rgba(7, 11, 20, 0.75);
+      padding: 0.22rem 0.6rem;
+      border-radius: 5px;
+      border: 1px solid rgba(34, 211, 238, 0.3);
+    }
+
+    .sandbox-controls {
+      padding: 0.95rem 1.15rem;
+      border-bottom: 1px solid var(--hairline);
+      background: rgba(10, 15, 28, 0.65);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .sim-btn {
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.46rem 0.78rem;
+      border-radius: 7px;
+      border: 1px solid var(--hairline);
+      background: var(--engram-raised);
+      color: var(--chalk-ink);
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .sim-btn:hover {
+      border-color: var(--episodic-cyan);
+      color: var(--episodic-cyan);
+      transform: translateY(-1px);
+    }
+
+    .sim-btn.btn-fast {
+      border-color: rgba(129, 140, 248, 0.45);
+      background: rgba(129, 140, 248, 0.14);
+      color: #c7d2fe;
+    }
+
+    .sim-btn.btn-fast:hover {
+      border-color: var(--command-indigo);
+      background: rgba(129, 140, 248, 0.24);
+    }
+
+    .sim-btn.btn-commit {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+
+    .sim-btn.btn-commit:hover {
+      border-color: var(--procedural-emerald);
+      background: rgba(16, 185, 129, 0.24);
+    }
+
+    .sim-btn.btn-forget {
+      border-color: rgba(244, 63, 94, 0.4);
+      background: rgba(244, 63, 94, 0.11);
+      color: #fda4af;
+    }
+
+    .sim-btn.btn-reset {
+      margin-left: auto;
+      color: var(--muted-ink);
+      background: transparent;
+    }
+
+    /* Debounce Status Strip */
+    .debounce-strip {
+      padding: 0.7rem 1.15rem;
+      background: rgba(7, 11, 20, 0.82);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+
+    .debounce-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .debounce-bar-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .debounce-bar-fill {
+      height: 100%;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, var(--profile-amber), var(--episodic-cyan));
+      transition: transform 0.25s linear;
+    }
+
+    .sandbox-body {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      flex: 1;
+      min-height: 325px;
+    }
+
+    @media (max-width: 720px) {
+      .sandbox-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sandbox-pane {
+      padding: 0.95rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .sandbox-pane + .sandbox-pane {
+      border-left: 1px solid var(--hairline);
+    }
+
+    @media (max-width: 720px) {
+      .sandbox-pane + .sandbox-pane {
+        border-left: none;
+        border-top: 1px solid var(--hairline);
+      }
+    }
+
+    .pane-heading {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted-ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .event-feed, .engram-ledger {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+    }
+
+    .feed-item {
+      font-size: 0.79rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: 7px;
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid var(--hairline);
+      color: var(--slate-ink);
+      line-height: 1.48;
+    }
+
+    .feed-item.superseded {
+      border-color: rgba(244, 63, 94, 0.38);
+      opacity: 0.78;
+    }
+
+    .feed-item.fastpath {
+      border-color: rgba(129, 140, 248, 0.48);
+      background: rgba(129, 140, 248, 0.09);
+    }
+
+    .feed-item.recall {
+      border-color: rgba(34, 211, 238, 0.45);
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    .engram-card {
+      padding: 0.62rem 0.75rem;
+      border-radius: 8px;
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid var(--hairline);
+      font-size: 0.8rem;
+    }
+
+    .engram-card[data-kind="user_profile"] {
+      border-color: rgba(245, 158, 11, 0.42);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), rgba(7, 11, 20, 0.86));
+    }
+    .engram-card[data-kind="chat_summary"] {
+      border-color: rgba(34, 211, 238, 0.42);
+      background: linear-gradient(180deg, rgba(34, 211, 238, 0.08), rgba(7, 11, 20, 0.86));
+    }
+    .engram-card[data-kind="procedural"] {
+      border-color: rgba(16, 185, 129, 0.42);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), rgba(7, 11, 20, 0.86));
+    }
+
+    .engram-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      margin-bottom: 0.28rem;
+      color: var(--muted-ink);
+    }
+
+    .engram-card-content {
+      color: var(--chalk-ink);
+      line-height: 1.45;
+    }
+
+    .empty-ledger {
+      padding: 1.4rem 0.9rem;
+      border: 1px dashed var(--hairline);
+      border-radius: 8px;
+      color: var(--muted-ink);
+      font-size: 0.81rem;
+      text-align: center;
+    }
+
+    /* Section Structure */
+    .doc-section {
+      margin-bottom: 4.2rem;
+      scroll-margin-top: 5rem;
+    }
+
+    .section-head {
+      margin-bottom: 1.6rem;
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 1rem;
+    }
+
+    .section-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--episodic-cyan);
+      margin-bottom: 0.35rem;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 2.3vw, 1.92rem);
+      font-weight: 700;
+      color: var(--chalk-ink);
+      line-height: 1.3;
+    }
+
+    .section-sub {
+      color: var(--slate-ink);
+      font-size: 0.95rem;
+      margin-top: 0.45rem;
+      max-width: 940px;
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.3rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.1rem;
+    }
+
+    @media (max-width: 980px) {
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 680px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .panel-card {
+      background: var(--engram-surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 1.45rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .panel-card:hover {
+      border-color: rgba(148, 163, 184, 0.34);
+    }
+
+    .panel-card h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .panel-card p {
+      color: var(--slate-ink);
+      font-size: 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .panel-card ul {
+      padding-left: 1.15rem;
+      color: var(--slate-ink);
+      font-size: 0.88rem;
+      display: grid;
+      gap: 0.42rem;
+    }
+
+    /* Tables */
+    .table-shell {
+      background: var(--engram-surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    th {
+      background: var(--engram-raised);
+      color: var(--chalk-ink);
+      font-weight: 700;
+      padding: 0.88rem 1.1rem;
+      border-bottom: 1px solid var(--hairline);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.88rem 1.1rem;
+      border-bottom: 1px solid var(--hairline);
+      color: var(--slate-ink);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(34, 211, 238, 0.03);
+    }
+
+    /* Polymorphic Memory Explorer */
+    .kind-explorer {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 1.25rem;
+      background: var(--engram-surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      padding: 1.4rem;
+    }
+
+    @media (max-width: 860px) {
+      .kind-explorer {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kind-selector-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .kind-btn {
+      text-align: left;
+      padding: 1rem 1.1rem;
+      border-radius: var(--radius-md);
+      background: rgba(7, 11, 20, 0.65);
+      border: 1px solid var(--hairline);
+      color: var(--slate-ink);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .kind-btn:hover {
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .kind-btn.active[data-target="profile"] {
+      border-color: var(--profile-amber);
+      background: var(--profile-amber-soft);
+      color: var(--chalk-ink);
+    }
+
+    .kind-btn.active[data-target="summary"] {
+      border-color: var(--episodic-cyan);
+      background: var(--episodic-cyan-soft);
+      color: var(--chalk-ink);
+    }
+
+    .kind-btn.active[data-target="procedural"] {
+      border-color: var(--procedural-emerald);
+      background: var(--procedural-emerald-soft);
+      color: var(--chalk-ink);
+    }
+
+    .kind-btn-title {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      display: block;
+    }
+
+    .kind-btn-sub {
+      font-size: 0.8rem;
+      color: var(--muted-ink);
+    }
+
+    .kind-btn.active .kind-btn-sub {
+      color: var(--slate-ink);
+    }
+
+    .kind-detail-pane {
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .kind-detail-pane.active {
+      display: flex;
+    }
+
+    /* SVG Blueprint Containers */
+    .blueprint-frame {
+      background: linear-gradient(180deg, rgba(15, 22, 38, 0.95), rgba(8, 13, 24, 0.98));
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+    }
+
+    .blueprint-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted-ink);
+    }
+
+    /* Interactive Workflow Stepper */
+    .workflow-box {
+      background: var(--engram-surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .wf-step-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 1.4rem;
+    }
+
+    @media (max-width: 960px) {
+      .wf-step-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .wf-step-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .wf-tab {
+      padding: 0.75rem 0.85rem;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 11, 20, 0.7);
+      border: 1px solid var(--hairline);
+      color: var(--slate-ink);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .wf-tab:hover {
+      border-color: var(--hairline-strong);
+    }
+
+    .wf-tab.active {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: var(--episodic-cyan);
+      color: var(--chalk-ink);
+    }
+
+    .wf-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--episodic-cyan);
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    .wf-label {
+      font-size: 0.83rem;
+      font-weight: 700;
+      display: block;
+    }
+
+    .wf-panel {
+      display: none;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .wf-panel.active {
+      display: grid;
+    }
+
+    @media (max-width: 860px) {
+      .wf-panel.active {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .wf-desc h3 {
+      font-size: 1.12rem;
+      margin-bottom: 0.6rem;
+      color: var(--chalk-ink);
+    }
+
+    .wf-desc p {
+      font-size: 0.9rem;
+      color: var(--slate-ink);
+      margin-bottom: 0.75rem;
+    }
+
+    .wf-desc ul {
+      padding-left: 1.15rem;
+      color: var(--slate-ink);
+      font-size: 0.87rem;
+      display: grid;
+      gap: 0.42rem;
+    }
+
+    /* Multi-Language Code Workbench */
+    .code-workbench {
+      background: var(--engram-surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .wb-header {
+      background: var(--engram-raised);
+      padding: 0.75rem 1.2rem;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .wb-tabs {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .wb-tab {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.42rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid var(--hairline);
+      background: rgba(7, 11, 20, 0.65);
+      color: var(--slate-ink);
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .wb-tab.active {
+      background: var(--episodic-cyan-soft);
+      border-color: var(--episodic-cyan);
+      color: var(--episodic-cyan);
+    }
+
+    .copy-btn {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 0.36rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--hairline);
+      background: rgba(7, 11, 20, 0.75);
+      color: var(--slate-ink);
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--episodic-cyan);
+      color: var(--chalk-ink);
+    }
+
+    .wb-pane {
+      display: none;
+      padding: 1.25rem;
+    }
+
+    .wb-pane.active {
+      display: block;
+    }
+
+    .wb-pane pre {
+      margin: 0;
+    }
+
+    /* Quota Meters */
+    .quota-card {
+      background: var(--engram-surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 1.2rem 1.3rem;
+    }
+
+    .quota-num {
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--chalk-ink);
+      line-height: 1.2;
+      margin: 0.3rem 0;
+    }
+
+    .quota-bar {
+      height: 5px;
+      background: rgba(148, 163, 184, 0.15);
+      border-radius: 999px;
+      margin: 0.55rem 0;
+      overflow: hidden;
+    }
+
+    .quota-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .region-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.85rem;
+    }
+
+    .region-pill {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.24rem 0.58rem;
+      border-radius: 6px;
+      background: rgba(7, 11, 20, 0.75);
+      border: 1px solid var(--hairline);
+      color: var(--slate-ink);
+    }
+
+    footer {
+      border-top: 1px solid var(--hairline);
+      padding: 2rem 1.75rem;
+      text-align: center;
+      color: var(--muted-ink);
+      font-size: 0.84rem;
+    }
+
+    footer a {
+      color: var(--episodic-cyan);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Sticky Navigation -->
+  <header class="top-nav">
+    <div class="nav-inner">
+      <div class="brand-group">
+        <a href="./index.html" class="portal-back">← 返回知识门户</a>
+        <a href="#top" class="brand-title">
+          <span class="brand-pill">MEMORY V1 PREVIEW</span>
+          <span>Microsoft Foundry Memory 全景技术指南</span>
+        </a>
+      </div>
+      <nav aria-label="章节导航">
+        <ul class="nav-links">
+          <li><a href="#cognitive-layers">1. 认知定位对比</a></li>
+          <li><a href="#principles">2. 双模型原理与三态模型</a></li>
+          <li><a href="#architecture">3. 四层组件架构</a></li>
+          <li><a href="#workflows">4. 三大工作流与状态机</a></li>
+          <li><a href="#code-workbench">5. 多语言代码与 REST</a></li>
+          <li><a href="#governance">6. 配额、安全与排障</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="page-wrap">
+
+    <!-- HERO: Thesis + Interactive Synaptic Engram Sandbox -->
+    <section class="hero-stage" aria-label="核心命题与实时记忆沙盒">
+      <div class="hero-thesis">
+        <div>
+          <div class="hero-badges">
+            <span class="badge badge-amber">Public Preview</span>
+            <span class="badge badge-cyan">API: 2025-11-15-preview</span>
+            <span class="badge badge-emerald">Foundry-Features: MemoryStores=V1Preview</span>
+          </div>
+          <h1 class="hero-headline">
+            让智能体跨越会话边界：<br />
+            从“瞬时消息缓存”演进为<span class="accent-span">可提炼、可消解的长期认知印迹</span>
+          </h1>
+          <p class="hero-lead">
+            <strong>Foundry Memory</strong> 是 Microsoft Foundry Agent Service 内置的托管长期记忆引擎。它既不是把成百上千轮聊天日志硬塞进上下文窗口，也不修改模型权重，而是通过<strong>双模型（Chat 提炼冲突消解 + Embedding 语义编码）管线</strong>将碎片对话蒸馏为结构化记忆条目，在跨会话、跨设备交互中按 <code>scope</code> 安全隔离并双阶段召回。
+          </p>
+          <div class="preview-notice">
+            <strong>核心设计哲学：</strong>普通对话走 <code>update_delay</code> 静默防抖与 <code>superseded</code> 抢占合并，消除高频冗余 LLM 调用；用户显式要求“记住 / 忘掉”则走 <code>memory_command_call</code> 同步直通车立即落盘。
+          </div>
+        </div>
+
+        <div class="thesis-legend" aria-label="三类长期记忆视觉图例">
+          <div class="legend-tile">
+            <div class="k-label" style="color: #fbbf24;">
+              <span class="dot dot-amber"></span>user_profile
+            </div>
+            <p>跨会话稳定的偏好、身份属性与限制（会话启动静态注入）</p>
+          </div>
+          <div class="legend-tile">
+            <div class="k-label" style="color: var(--episodic-cyan);">
+              <span class="dot dot-cyan"></span>chat_summary
+            </div>
+            <p>过往对话的话题脉络、未完待续进展摘要（按轮语义检索）</p>
+          </div>
+          <div class="legend-tile">
+            <div class="k-label" style="color: #34d399;">
+              <span class="dot dot-emerald"></span>procedural
+            </div>
+            <p>从历史交互归纳的可复用操作套路与执行SOP（同类任务触发）</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIGNATURE INTERACTIVE ARTIFACT: Live Memory Sandbox -->
+      <div class="sandbox-console" aria-label="Foundry Memory 实时防抖、合并与直通模拟器">
+        <div class="sandbox-topbar">
+          <div class="sandbox-title">
+            <span class="pulse-indicator"></span>
+            <span>LIVE ENGRAM SANDBOX · 记忆防抖与合并观测台</span>
+          </div>
+          <span class="sandbox-scope-tag">store: travel_mem · scope: user_qifeng</span>
+        </div>
+
+        <div class="sandbox-controls">
+          <button type="button" class="sim-btn" onclick="simSendTurn1()">① 发送对话 Turn 1</button>
+          <button type="button" class="sim-btn" onclick="simSendTurn2()">② 30s内追发 Turn 2 (抢占)</button>
+          <button type="button" class="sim-btn btn-commit" onclick="simFlushUpdate()">⚡ 快进静默期并提炼入库</button>
+          <button type="button" class="sim-btn btn-fast" onclick="simDirectRemember()">★ 显式“记住”直通</button>
+          <button type="button" class="sim-btn btn-forget" onclick="simDirectForget()">✕ 显式“忘掉饮食限制”</button>
+          <button type="button" class="sim-btn" onclick="simNewSessionRecall()">🔄 新开会话跨轮召回</button>
+          <button type="button" class="sim-btn btn-reset" onclick="simReset()">重置</button>
+        </div>
+
+        <div class="debounce-strip">
+          <div class="debounce-meta">
+            <span id="simStatusText">LRO 状态：空闲 (点击上方按钮模拟完整协议流转)</span>
+            <span id="simTimerText">update_delay: 300s (默认防抖窗口)</span>
+          </div>
+          <div class="debounce-bar-track">
+            <div id="simBarFill" class="debounce-bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="sandbox-body">
+          <div class="sandbox-pane">
+            <div class="pane-heading">
+              <span>协议事件与 LRO 轨迹</span>
+              <span id="simOpCount" class="mono">0 events</span>
+            </div>
+            <div id="simEventFeed" class="event-feed">
+              <div class="feed-item">
+                点击 <strong>① 发送对话 Turn 1</strong> 观察 Responses API 如何在回复后异步排入 <code>update_memories</code> 防抖队列；再点 <strong>② 追发 Turn 2</strong> 观察 <code>superseded</code> 抢占重置机制。
+              </div>
+            </div>
+          </div>
+
+          <div class="sandbox-pane">
+            <div class="pane-heading">
+              <span>Memory Store 持久化台账</span>
+              <span id="simLedgerCount" class="mono">0 / 10,000 items</span>
+            </div>
+            <div id="simLedger" class="engram-ledger">
+              <div class="empty-ledger">
+                当前 <code>scope="user_qifeng"</code> 暂无持久化记忆。<br />普通对话在防抖结束后才会生成 <code>MemoryItem</code>；显式 <code>remember</code> 指令则会绕过防抖立即写入。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: Cognitive Architecture Positioning -->
+    <section id="cognitive-layers" class="doc-section">
+      <div class="section-head">
+        <div class="section-eyebrow">01 · COGNITIVE STATE TAXONOMY</div>
+        <h2 class="section-title">1. 智能体四大状态与知识机制边界对比</h2>
+        <p class="section-sub">
+          在工程实践中，最常见的架构误区是把“会话历史”“上下文压缩”“长期记忆（Memory）”和“企业知识库（Foundry IQ / RAG）”混为一谈。四者在企业智能体中各司其职、协同工作：
+        </p>
+      </div>
+
+      <div class="table-shell">
+        <table>
+          <thead>
+            <tr>
+              <th>机制维度</th>
+              <th>核心回答的问题</th>
+              <th>数据形态与加工方式</th>
+              <th>隔离粒度与生命周期</th>
+              <th>Foundry / Agent Framework 对应组件</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>短期会话上下文</strong><br /><span class="badge badge-indigo">Short-Term History</span></td>
+              <td>“我们<strong>这一通对话</strong>刚刚聊到了哪一步？上一步工具返回了什么？”</td>
+              <td>逐字保留的原始 <code>user / assistant / tool</code> 消息序列</td>
+              <td>单次 <code>Conversation</code> ID 隔离；会话结束即归档，跨新会话不自动共享</td>
+              <td>Foundry <code>Conversation</code> API / Agent Framework <code>InMemoryHistoryProvider</code>、<code>CosmosHistoryProvider</code></td>
+            </tr>
+            <tr>
+              <td><strong>会话窗口压缩</strong><br /><span class="badge badge-rose">Context Compaction</span></td>
+              <td>“当前单次长程任务工具输出太长，如何防止撑爆 Token 窗口？”</td>
+              <td>基于原子消息组（<code>MessageGroup</code>）折叠旧工具 JSON、滑动窗口或局部摘要</td>
+              <td>仅作用于<strong>当前活跃会话</strong>的推理输入缓冲，不跨会话构建用户画像</td>
+              <td>Agent Framework <code>PipelineStrategy</code>（<code>ToolResultCompactionStrategy</code> + <code>TruncationStrategy</code>）</td>
+            </tr>
+            <tr>
+              <td><strong>托管长期记忆</strong><br /><span class="badge badge-amber">Foundry Memory</span></td>
+              <td>“<strong>这位用户</strong>有什么长期偏好？上次聊到什么进展？这类任务他习惯怎么处理？”</td>
+              <td>由 LLM 异步提炼、去重、消解冲突后的高密度知识条目（<code>user_profile</code> / <code>chat_summary</code> / <code>procedural</code>）</td>
+              <td>按 <code>MemoryStore</code> + <code>scope</code>（用户/团队 ID）持久隔离；支持 Store 级 <code>default_ttl_seconds</code> 与单条 CRUD</td>
+              <td><code>MemorySearchPreviewTool</code> / <code>FoundryMemoryProvider</code> / <code>project_client.beta.memory_stores</code></td>
+            </tr>
+            <tr>
+              <td><strong>企业权威知识库</strong><br /><span class="badge badge-cyan">Foundry IQ / File Search</span></td>
+              <td>“公司的差旅报销制度原文怎么规定？最新产品技术规范是什么？”</td>
+              <td>结构化/非结构化文档切片、BM25 + HNSW 向量混合索引 + L2/L3 语义重排 + ACL 安全裁剪</td>
+              <td>组织级或文档 ACL 级共享；作为<strong>权威事实源（Grounding）</strong>并附带原文引用角标</td>
+              <td>Foundry IQ <code>Knowledge Base</code>（MCP <code>knowledge_base_retrieve</code>）与 <code>FileSearchTool</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Dual-Model Principles & Three Polymorphic Memory Types -->
+    <section id="principles" class="doc-section">
+      <div class="section-head">
+        <div class="section-eyebrow">02 · IMPLEMENTATION PRINCIPLES &amp; DATA SCHEMA</div>
+        <h2 class="section-title">2. 双模型实现原理与三态多态记忆模型</h2>
+        <p class="section-sub">
+          Foundry Memory 在服务端内部维护独立的<strong>写入提炼循环</strong>与<strong>读取召回循环</strong>。创建 <code>MemoryStoreDefaultDefinition(kind="default")</code> 时必须同时指定两个兼容的 Azure OpenAI 模型部署。
+        </p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1.5rem;">
+        <div class="panel-card">
+          <h3>
+            <span>① 认知提炼与冲突消解算子：<code>chat_model</code></span>
+            <span class="badge badge-amber">LLM Extraction &amp; Consolidation</span>
+          </h3>
+          <p>负责在后台长运行任务（LRO）中阅读增量会话消息（<code>OpenAI.InputItem[]</code>），执行三步语义加工：</p>
+          <ul>
+            <li><strong>定向价值提取（Extraction）</strong>：识别有跨会话复用价值的偏好、事件摘要与操作范式，过滤寒暄与一次性噪音；可通过 <code>user_profile_details</code> 指定重点关注维度与隐私禁区（如禁止提取年龄、财务账号、精确住址与凭据）。</li>
+            <li><strong>去重与冲突消解（Consolidation）</strong>：拉取同 <code>scope</code> 下既有记忆，合并重叠表述；当新事实推翻旧事实（如饮食禁忌或座位偏好改变）时，自动生成 <code>MemoryOperation(kind="update" | "delete")</code> 修正台账，并重置条目的 <code>updated_at</code> 时间戳。</li>
+            <li><strong>推理与缓存计量</strong>：REST API 的 <code>MemoryStoreOperationUsage</code> 完整记录 <code>input_tokens</code>（含 <code>cached_tokens</code> 与 <code>ttl_30m_tokens</code> / <code>ttl_12h_tokens</code> 缓存写入）及 <code>output_tokens</code>（含推理模型的 <code>reasoning_tokens</code>）。</li>
+          </ul>
+        </div>
+
+        <div class="panel-card">
+          <h3>
+            <span>② 向量表征与双模召回算子：<code>embedding_model</code></span>
+            <span class="badge badge-cyan">Vector Indexing &amp; Dual Recall</span>
+          </h3>
+          <p>负责将离散记忆转化为高维语义向量（消耗计入 <code>embedding_tokens</code>），并支撑<strong>双阶段互补召回机制</strong>：</p>
+          <ul>
+            <li><strong>为什么单靠向量搜索不够？</strong>用户在第 2 次会话开场问 <em>“帮我订今晚上海的酒店”</em>，这句话与历史记忆 <em>“用户对花生严重过敏、需要无烟房”</em> 在字面语义上未必接近，纯 Top-K 相似度检索极易漏召回。</li>
+            <li><strong>阶段一 · Static 静态基线拉取</strong>：会话开始时，调用 <code>search_memories</code> <strong>仅传 <code>scope</code>（不传 <code>items</code> 与 <code>previous_search_id</code>）</strong>，直接返回该用户的稳定 <code>user_profile</code> 集合注入初始上下文。</li>
+            <li><strong>阶段二 · Contextual 动态语境检索</strong>：每轮对话传入最新消息 <code>items</code>（及上一轮返回的 <code>search_id</code> 作为 <code>previous_search_id</code>），按语义相关性召回匹配的 <code>chat_summary</code>、<code>procedural</code> 与细分偏好（受 <code>max_memories</code> 限制）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Interactive Polymorphic Memory Item Explorer -->
+      <div class="kind-explorer" aria-label="三类多态记忆模型交互检视器">
+        <div class="kind-selector-list" role="tablist">
+          <button type="button" class="kind-btn active" data-target="profile" onclick="switchKind('profile', this)">
+            <span class="kind-btn-title" style="color: #fbbf24;">● user_profile</span>
+            <span class="kind-btn-sub">UserProfileMemoryItem · 稳定画像与隐私边界控制</span>
+          </button>
+          <button type="button" class="kind-btn" data-target="summary" onclick="switchKind('summary', this)">
+            <span class="kind-btn-title" style="color: var(--episodic-cyan);">● chat_summary</span>
+            <span class="kind-btn-sub">ChatSummaryMemoryItem · 跨会话话题摘要与断点续接</span>
+          </button>
+          <button type="button" class="kind-btn" data-target="procedural" onclick="switchKind('procedural', this)">
+            <span class="kind-btn-title" style="color: #34d399;">● procedural</span>
+            <span class="kind-btn-sub">ProceduralMemoryItem · 可复用操作套路与任务范式</span>
+          </button>
+        </div>
+
+        <div>
+          <!-- Pane 1: user_profile -->
+          <div id="kind-profile" class="kind-detail-pane active">
+            <div>
+              <span class="badge badge-amber">默认开启：user_profile_enabled = true</span>
+              <h3 style="margin: 0.55rem 0 0.4rem; font-size: 1.15rem;">用户画像记忆（<code>UserProfileMemoryItem</code>）</h3>
+              <p style="color: var(--slate-ink); font-size: 0.9rem;">
+                存储跨会话长期稳定的个人特征，如语言偏好、舱位习惯、过敏源、无障碍需求或汇报风格。当前预览版中，<strong>LLM 合并与冲突覆盖逻辑在 <code>user_profile</code> 上最为成熟</strong>，并支持通过 <code>user_profile_details</code> 自然语言策略精准划定“提取白名单”与“敏感词黑名单”。
+              </p>
+            </div>
+            <pre><code>// REST / SDK 持久化对象结构 (继承自抽象基类 MemoryItem)
+{
+  "memory_id": "mem_prof_9f82c1a4",
+  "scope": "user_qifeng",
+  "kind": "user_profile",
+  "content": "用户偏好靠过道座位，乳糖不耐受，要求所有技术方案汇报采用先结论后细节的中文列表格式。",
+  "updated_at": "2026-12-05T14:10:22Z" // 若后续发生合并更新，updated_at 重置并顺延 TTL
+}</code></pre>
+          </div>
+
+          <!-- Pane 2: chat_summary -->
+          <div id="kind-summary" class="kind-detail-pane">
+            <div>
+              <span class="badge badge-cyan">默认开启：chat_summary_enabled = true</span>
+              <h3 style="margin: 0.55rem 0 0.4rem; font-size: 1.15rem;">聊天摘要记忆（<code>ChatSummaryMemoryItem</code>）</h3>
+              <p style="color: var(--slate-ink); font-size: 0.9rem;">
+                对先前已结束会话的核心讨论主题、已确认约束与未决待办进行蒸馏。当用户隔天开启新会话说 <em>“接着上次的东京出差方案往下定酒店”</em> 时，Agent 无需翻阅几百条原始消息，即可通过每轮 Contextual Search 恢复前序任务脉络。
+              </p>
+            </div>
+            <pre><code>// ChatSummaryMemoryItem 序列化结构示例
+{
+  "memory_id": "mem_sum_3d71e09b",
+  "scope": "user_qifeng",
+  "kind": "chat_summary",
+  "content": "用户正在规划下周前往东京的 4 天商务差旅：去程航班已锁羽田直飞，尚待在品川或丸之内区域筛选每晚预算 1,200 元以内的酒店。",
+  "updated_at": "2026-12-05T14:15:08Z"
+}</code></pre>
+          </div>
+
+          <!-- Pane 3: procedural -->
+          <div id="kind-procedural" class="kind-detail-pane">
+            <div>
+              <span class="badge badge-emerald">Store 创建时开启：procedural_memory_enabled = true (未传时服务端默认 true)</span>
+              <h3 style="margin: 0.55rem 0 0.4rem; font-size: 1.15rem;">流程与方法记忆（<code>ProceduralMemoryItem</code>）</h3>
+              <p style="color: var(--slate-ink); font-size: 0.9rem;">
+                记录用户在过往交互中教会或纠正 Agent 的“做事顺序与惯例（How-to Routines）”。注意：<strong>流程记忆是供模型推理参考的经验提示，不等同于确定性状态机工作流</strong>；遇到硬性审批流仍应结合 Agent Framework Workflow 或代码工具执行。
+              </p>
+            </div>
+            <pre><code>// ProceduralMemoryItem 序列化结构示例
+{
+  "memory_id": "mem_proc_7a44b812",
+  "scope": "user_qifeng",
+  "kind": "procedural",
+  "content": "为该用户规划差旅行程时：第 1 步先核对项目差旅预算上限与特别批准状态；第 2 步优先筛选直飞航班；第 3 步附上回程后 30 天内报销提醒。",
+  "updated_at": "2026-12-05T14:18:45Z"
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: Component Architecture -->
+    <section id="architecture" class="doc-section">
+      <div class="section-head">
+        <div class="section-eyebrow">03 · FOUR-PLANE COMPONENT ARCHITECTURE</div>
+        <h2 class="section-title">3. Foundry Memory 四层组件架构与三种集成拓扑</h2>
+        <p class="section-sub">
+          在 Foundry Agent Service 运行时中，Memory 通过三种不同抽象层级的接入界面对外服务，底层共享统一的身份解析、防抖队列、双模型提炼管线与受管存储底座。
+        </p>
+      </div>
+
+      <!-- Precision Inline SVG Architecture Blueprint -->
+      <div class="blueprint-frame">
+        <div class="blueprint-caption">
+          <span>ARCHITECTURE BLUEPRINT · FOUNDRY MEMORY RUNTIME PLANES</span>
+          <span>API Endpoint: https://{account}.services.ai.azure.com/api/projects/{project}</span>
+        </div>
+        <svg viewBox="0 0 1160 510" width="100%" role="img" aria-label="Foundry Memory 四层组件架构图" style="min-width: 820px; display: block;">
+          <defs>
+            <linearGradient id="planeGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#111a2e" />
+              <stop offset="100%" stop-color="#0b1120" />
+            </linearGradient>
+            <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" />
+            </marker>
+            <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+            </marker>
+            <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+            </marker>
+          </defs>
+
+          <!-- Plane 1: Caller & Identity -->
+          <rect x="16" y="16" width="1128" height="74" rx="10" fill="url(#planeGrad)" stroke="rgba(148,163,184,0.22)" />
+          <text x="34" y="42" fill="#22d3ee" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">PLANE 01 · 调用方与身份上下文</text>
+          <rect x="290" y="28" width="265" height="48" rx="7" fill="#162038" stroke="rgba(34,211,238,0.35)" />
+          <text x="422" y="49" text-anchor="middle" fill="#f3f6fc" font-size="12.5" font-weight="700">前端直连调用 (Microsoft Entra)</text>
+          <text x="422" y="66" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10.5">Bearer Token → 自动回退 {tid}_{oid}</text>
+
+          <rect x="595" y="28" width="320" height="48" rx="7" fill="#162038" stroke="rgba(245,158,11,0.38)" />
+          <text x="755" y="49" text-anchor="middle" fill="#f3f6fc" font-size="12.5" font-weight="700">业务后端代理网关 (Managed Identity)</text>
+          <text x="755" y="66" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="10.5">注入 Header: x-memory-user-id: &lt;uid&gt;</text>
+
+          <rect x="945" y="28" width="180" height="48" rx="7" fill="#162038" stroke="rgba(16,185,129,0.35)" />
+          <text x="1035" y="49" text-anchor="middle" fill="#f3f6fc" font-size="12" font-weight="700">RBAC 角色授权</text>
+          <text x="1035" y="66" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="10.5">Foundry User</text>
+
+          <!-- Plane 2: 3 Integration Modes -->
+          <rect x="16" y="112" width="1128" height="106" rx="10" fill="url(#planeGrad)" stroke="rgba(148,163,184,0.22)" />
+          <text x="34" y="136" fill="#22d3ee" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">PLANE 02 · 接入与编排平面（三选一或组合使用）</text>
+
+          <rect x="34" y="148" width="352" height="56" rx="8" fill="#162038" stroke="#22d3ee" stroke-width="1.2" />
+          <text x="50" y="170" fill="#22d3ee" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">模式 A: MemorySearchPreviewTool</text>
+          <text x="50" y="190" fill="#b4c3dc" font-size="11.5">挂载至 Prompt Agent (/openai/v1/responses 全托管读写)</text>
+
+          <rect x="404" y="148" width="352" height="56" rx="8" fill="#162038" stroke="#818cf8" stroke-width="1.2" />
+          <text x="420" y="170" fill="#a5b4fc" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">模式 B: FoundryMemoryProvider</text>
+          <text x="420" y="190" fill="#b4c3dc" font-size="11.5">Agent Framework ContextProvider 钩子 (配合本地压缩)</text>
+
+          <rect x="774" y="148" width="352" height="56" rx="8" fill="#162038" stroke="#f59e0b" stroke-width="1.2" />
+          <text x="790" y="170" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">模式 C: Memory Store 原生 REST / SDK</text>
+          <text x="790" y="190" fill="#b4c3dc" font-size="11.5">:update_memories · :search_memories · /items CRUD</text>
+
+          <!-- Plane 3: Memory Service Engine -->
+          <rect x="16" y="242" width="1128" height="126" rx="10" fill="url(#planeGrad)" stroke="rgba(34,211,238,0.35)" />
+          <text x="34" y="266" fill="#22d3ee" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">PLANE 03 · FOUNDRY MEMORY 核心调度引擎 (Header: Foundry-Features: MemoryStores=V1Preview)</text>
+
+          <rect x="34" y="280" width="248" height="72" rx="8" fill="#0d1424" stroke="rgba(148,163,184,0.28)" />
+          <text x="158" y="303" text-anchor="middle" fill="#f3f6fc" font-size="12" font-weight="700">Scope 命名空间隔离器</text>
+          <text x="158" y="322" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="10.5">{{$userId}} 动态解析</text>
+          <text x="158" y="339" text-anchor="middle" fill="#94a3b8" font-size="10.5">上限: 100 Scopes / Store</text>
+
+          <rect x="302" y="280" width="256" height="72" rx="8" fill="#0d1424" stroke="rgba(129,140,248,0.45)" />
+          <text x="430" y="303" text-anchor="middle" fill="#c7d2fe" font-size="12" font-weight="700">Remember/Forget 同步直通车</text>
+          <text x="430" y="322" text-anchor="middle" fill="#a5b4fc" font-family="JetBrains Mono, monospace" font-size="10.5">memory_command_call</text>
+          <text x="430" y="339" text-anchor="middle" fill="#94a3b8" font-size="10.5">绕过 update_delay 秒级生效</text>
+
+          <rect x="578" y="280" width="268" height="72" rx="8" fill="#0d1424" stroke="rgba(34,211,238,0.42)" />
+          <text x="712" y="303" text-anchor="middle" fill="#22d3ee" font-size="12" font-weight="700">双阶段检索引擎 (Search)</text>
+          <text x="712" y="322" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="10.5">Static (无 items) + Contextual</text>
+          <text x="712" y="339" text-anchor="middle" fill="#94a3b8" font-size="10.5">previous_search_id 增量游标</text>
+
+          <rect x="866" y="280" width="260" height="72" rx="8" fill="#0d1424" stroke="rgba(245,158,11,0.45)" />
+          <text x="996" y="303" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">防抖队列与 LRO 提炼协调器</text>
+          <text x="996" y="322" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono, monospace" font-size="10.5">update_delay (默认300s) + supersede</text>
+          <text x="996" y="339" text-anchor="middle" fill="#94a3b8" font-size="10.5">previous_update_id 断点续写</text>
+
+          <!-- Plane 4: Models & Persistence -->
+          <rect x="16" y="392" width="1128" height="102" rx="10" fill="url(#planeGrad)" stroke="rgba(148,163,184,0.22)" />
+          <text x="34" y="416" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">PLANE 04 · 绑定模型算力与持久化治理层</text>
+
+          <rect x="34" y="428" width="330" height="52" rx="8" fill="#162038" stroke="rgba(245,158,11,0.38)" />
+          <text x="199" y="450" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">Azure OpenAI Chat Deployment</text>
+          <text x="199" y="468" text-anchor="middle" fill="#b4c3dc" font-size="11">提取事实 · 归纳摘要 · 合并冲突 (create/update/delete)</text>
+
+          <rect x="386" y="428" width="330" height="52" rx="8" fill="#162038" stroke="rgba(34,211,238,0.38)" />
+          <text x="551" y="450" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">Azure OpenAI Embedding Deployment</text>
+          <text x="551" y="468" text-anchor="middle" fill="#b4c3dc" font-size="11">记忆条目向量化入库 · 多轮对话语义查询编码</text>
+
+          <rect x="738" y="428" width="388" height="52" rx="8" fill="#162038" stroke="rgba(16,185,129,0.45)" />
+          <text x="932" y="450" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">Managed Memory Store 持久化台账</text>
+          <text x="932" y="468" text-anchor="middle" fill="#b4c3dc" font-size="11">10,000 items/scope · default_ttl_seconds · Item CRUD · delete_scope</text>
+
+          <!-- Connectors -->
+          <line x1="210" y1="204" x2="210" y2="276" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowCyan)" />
+          <line x1="580" y1="204" x2="680" y2="276" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowCyan)" />
+          <line x1="950" y1="204" x2="980" y2="276" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrowAmber)" />
+          <line x1="712" y1="352" x2="580" y2="424" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowCyan)" />
+          <line x1="960" y1="352" x2="260" y2="424" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrowAmber)" />
+          <line x1="996" y1="352" x2="950" y2="424" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrowEmerald)" />
+        </svg>
+      </div>
+
+      <!-- 3 Integration Patterns Comparison -->
+      <div class="grid-3">
+        <div class="panel-card">
+          <h3>
+            <span>模式 A：<code>MemorySearchPreviewTool</code></span>
+            <span class="badge badge-cyan">声明式全托管</span>
+          </h3>
+          <p>直接挂载在 Foundry Prompt Agent 的 <code>tools</code> 列表中，服务端在 <code>/openai/v1/responses</code> 内部自动接管记忆全周期：</p>
+          <ul>
+            <li>原生支持 <code>scope="{{$userId}}"</code> 动态解析请求头 <code>x-memory-user-id</code> 或 Entra <code>{tid}_{oid}</code>。</li>
+            <li>自动执行会话初静态画像注入、每轮语义搜索、显式 <code>memory_command_call</code> 直通及回合后防抖写入。</li>
+            <li>可通过 <code>search_options=MemorySearchOptions(max_memories=5)</code> 控制单次召回上限。</li>
+          </ul>
+        </div>
+
+        <div class="panel-card">
+          <h3>
+            <span>模式 B：<code>FoundryMemoryProvider</code></span>
+            <span class="badge badge-indigo">Agent Framework 编排</span>
+          </h3>
+          <p>位于 <code>agent-framework-foundry</code>（Python）与 <code>Microsoft.Agents.AI.Foundry</code>（.NET），面向自托管容器或复杂工作流：</p>
+          <ul>
+            <li>作为标准 <code>ContextProvider</code> 嵌入 Agent 执行管道：推理前自动查询 <code>MemoryStore</code> 补充上下文，推理后异步提交提取。</li>
+            <li>可与 <code>InMemoryHistoryProvider(load_messages=True)</code>、<code>FileMemoryProvider</code> 及本地 Token 压缩管道无缝并存。</li>
+            <li><strong>安全铁律</strong>：服务端必须用认证后的真实用户 ID 构造 <code>scope</code>，严禁透传前端未校验参数。</li>
+          </ul>
+        </div>
+
+        <div class="panel-card">
+          <h3>
+            <span>模式 C：<code>memory_stores</code> 低层 API</span>
+            <span class="badge badge-amber">精细化自主控制</span>
+          </h3>
+          <p>通过 <code>project_client.beta.memory_stores</code> 或 REST 端点直接操作存储引擎，掌控每一个字节的进出：</p>
+          <ul>
+            <li>在写入前执行自定义 PII 脱敏或业务规则过滤，自由决定何时设 <code>update_delay=0</code> 立即落盘。</li>
+            <li>使用 <code>/items</code> CRUD 为终端用户构建“查看 / 修改 / 删除我的 AI 记忆”透明化隐私面板。</li>
+            <li>支持 GDPR“被遗忘权”一键调用 <code>delete_scope</code> 擦除指定用户的全部记忆记录。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: End-to-End Workflows & LRO State Machine -->
+    <section id="workflows" class="doc-section">
+      <div class="section-head">
+        <div class="section-eyebrow">04 · END-TO-END WORKFLOWS &amp; LRO STATE MACHINE</div>
+        <h2 class="section-title">4. 六步核心工作流拆解与异步更新状态机</h2>
+        <p class="section-sub">
+          点击下方步骤标签，逐帧检视一次跨会话交互中请求头、游标链（<code>previous_search_id</code> / <code>previous_update_id</code>）、防抖抢占与 LRO 响应体的真实数据流转。
+        </p>
+      </div>
+
+      <div class="workflow-box">
+        <div class="wf-step-grid" role="tablist">
+          <button type="button" class="wf-tab active" onclick="switchWf(0, this)">
+            <span class="wf-num">STEP 01</span>
+            <span class="wf-label">身份与 Scope 解析</span>
+          </button>
+          <button type="button" class="wf-tab" onclick="switchWf(1, this)">
+            <span class="wf-num">STEP 02</span>
+            <span class="wf-label">静态画像基线注入</span>
+          </button>
+          <button type="button" class="wf-tab" onclick="switchWf(2, this)">
+            <span class="wf-num">STEP 03</span>
+            <span class="wf-label">增量语境检索召回</span>
+          </button>
+          <button type="button" class="wf-tab" onclick="switchWf(3, this)">
+            <span class="wf-num">STEP 04</span>
+            <span class="wf-label">显式记住/忘掉直通</span>
+          </button>
+          <button type="button" class="wf-tab" onclick="switchWf(4, this)">
+            <span class="wf-num">STEP 05</span>
+            <span class="wf-label">防抖排队与抢占重置</span>
+          </button>
+          <button type="button" class="wf-tab" onclick="switchWf(5, this)">
+            <span class="wf-num">STEP 06</span>
+            <span class="wf-label">LRO 提炼与合并落盘</span>
+          </button>
+        </div>
+
+        <!-- WF Step 0 -->
+        <div class="wf-panel active">
+          <div class="wf-desc">
+            <h3>第 1 步：多租户身份验证与 <code>scope</code> 确定</h3>
+            <p>所有记忆读写操作的第一道闸门是锁定隔离命名空间 <code>scope</code>：</p>
+            <ul>
+              <li><strong>托管工具动态路由</strong>：当工具定义 <code>scope="{{$userId}}"</code> 时，若后端代理传入了 <code>x-memory-user-id</code> 请求头，直接采用该值；否则自动提取调用者 Microsoft Entra 令牌中的 <code>{tid}_{oid}</code>。</li>
+              <li><strong>代理模式高危避坑</strong>：如果业务后端使用同一个服务主体（Managed Identity）代替所有用户调用 Responses API，<strong>必须显式注入每个认证用户的 <code>x-memory-user-id</code></strong>，否则所有用户将回退共享同一个服务主体的 <code>{tid}_{oid}</code> 导致跨用户串味！</li>
+            </ul>
+          </div>
+          <pre><code>POST /openai/v1/responses HTTP/1.1
+Host: {account}.services.ai.azure.com/api/projects/{project}
+Authorization: Bearer &lt;entra_access_token&gt;
+x-memory-user-id: user_qifeng_8841
+Content-Type: application/json
+
+{
+  "conversation": "conv_91a02f",
+  "input": "继续帮我敲定下周东京出差的酒店",
+  "agent_reference": {
+    "type": "agent_reference",
+    "name": "TravelConciergeAgent"
+  }
+}</code></pre>
+        </div>
+
+        <!-- WF Step 1 -->
+        <div class="wf-panel">
+          <div class="wf-desc">
+            <h3>第 2 步：会话首轮静态记忆注入（Static Profile Pull）</h3>
+            <p>在新 <code>Conversation</code> 开启时，系统无需依赖用户第一句话的字面关键词，优先拉取该 <code>scope</code> 的全局稳定画像：</p>
+            <ul>
+              <li>低层等价调用为向 <code>POST /memory_stores/{name}:search_memories</code> <strong>仅传 <code>scope</code>，省略 <code>items</code> 与 <code>previous_search_id</code></strong>。</li>
+              <li>系统直接返回该用户名下的 <code>user_profile</code> 条目集合（注意：最新预览版响应字段已由旧版 <code>results</code> 统一升级为 <code>memories</code>）。</li>
+            </ul>
+          </div>
+          <pre><code>// POST /memory_stores/travel_mem:search_memories?api-version=2025-11-15-preview
+// Header: Foundry-Features: MemoryStores=V1Preview
+{
+  "scope": "user_qifeng_8841"
+}
+
+// 200 OK 静态画像返回载荷：
+{
+  "search_id": "srch_init_001",
+  "memories": [
+    {
+      "memory_item": {
+        "memory_id": "mem_prof_01",
+        "scope": "user_qifeng_8841",
+        "kind": "user_profile",
+        "content": "偏好无烟大床房，常旅客卡号已绑定万豪旅享家。",
+        "updated_at": "2026-12-01T09:30:00Z"
+      }
+    }
+  ],
+  "usage": { "embedding_tokens": 0, "input_tokens": 0, "output_tokens": 0, "total_tokens": 0 }
+}</code></pre>
+        </div>
+
+        <!-- WF Step 2 -->
+        <div class="wf-panel">
+          <div class="wf-desc">
+            <h3>第 3 步：按轮增量语境检索（Contextual Search &amp; Cursor）</h3>
+            <p>针对用户当轮输入的消息，检索引擎使用 <code>embedding_model</code> 编码语境并做增量召回：</p>
+            <ul>
+              <li>传入当轮对话上下文 <code>items</code> 以及上一轮返回的 <code>previous_search_id</code>，避免在多轮长对话中重复检索完全相同的记忆条目。</li>
+              <li>同时召回高相关的 <code>chat_summary</code>（上次东京行程未定酒店的摘要）与 <code>procedural</code>（先核对差旅标准再推荐酒店的操作惯例），拼入本次推理上下文。</li>
+            </ul>
+          </div>
+          <pre><code>// POST /memory_stores/travel_mem:search_memories?api-version=2025-11-15-preview
+{
+  "scope": "user_qifeng_8841",
+  "previous_search_id": "srch_init_001",
+  "items": [
+    {
+      "type": "message",
+      "role": "user",
+      "content": [{ "type": "input_text", "text": "继续帮我敲定下周东京出差的酒店" }]
+    }
+  ],
+  "options": { "max_memories": 5 }
+}
+// 返回 search_id: "srch_turn_002" 及匹配的 chat_summary / procedural 条目</code></pre>
+        </div>
+
+        <!-- WF Step 3 -->
+        <div class="wf-panel">
+          <div class="wf-desc">
+            <h3>第 4 步：显式“记住 / 忘记”同步指令直通（Fast-Path）</h3>
+            <p>当用户在对话中明确发出记忆管理指令（如 <em>“记住我喜欢靠过道座位”</em> 或 <em>“忘掉我的座位偏好”</em>）时：</p>
+            <ul>
+              <li>挂载 <code>memory_search_preview</code> 的模型会触发内置同步命令，<strong>绕过 300 秒防抖延迟立即落盘或删除</strong>。</li>
+              <li><code>response.output</code> 中会直接产出 <code>type: "memory_command_call"</code> 结构化回执供业务层审计或 UI 提示。</li>
+              <li><strong>重要边界</strong>：显式 <code>remember</code> 写入的条目<strong>不会豁免 TTL</strong>——若 Store 配置了 30 天过期，到期同样会被清理。</li>
+            </ul>
+          </div>
+          <pre><code>// /openai/v1/responses 响应 output 数组中的同步记忆命令项：
+{
+  "type": "memory_command_call",
+  "status": "completed",
+  "arguments": "{\"action\": \"remember\", \"content\": \"Preferred flight seat is aisle.\"}"
+}
+
+// 若用户说 "Forget my preferred seat."：
+{
+  "type": "memory_command_call",
+  "status": "completed",
+  "arguments": "{\"action\": \"forget\", \"content\": \"Preferred flight seat.\"}"
+}</code></pre>
+        </div>
+
+        <!-- WF Step 4 -->
+        <div class="wf-panel">
+          <div class="wf-desc">
+            <h3>第 5 步：静默防抖计时（<code>update_delay</code>）与 <code>superseded</code> 抢占</h3>
+            <p>对于非显式指令的常规对话，每轮回复完成后系统调用 <code>:update_memories</code> 启动异步更新：</p>
+            <ul>
+              <li>请求立即返回 HTTP <code>202 Accepted</code>、轮询头 <code>Operation-Location</code> 及 <code>update_id</code>，初始状态为 <code>queued</code>。</li>
+              <li><strong>防抖合并原理</strong>：默认 <code>update_delay = 300</code> 秒。若用户在 300 秒倒计时结束前发来下一句话，新提交的更新请求会自动<strong>取消前一个尚在排队的请求</strong>（前序状态变为 <code>superseded</code>，并记录 <code>superseded_by: "&lt;new_update_id&gt;"</code>），同时重置 300 秒倒计时。</li>
+              <li>若希望立即启动后台提取（如单轮批处理或测试脚本），可显式传 <code>update_delay = 0</code> 跳过排队等待（但后台 LLM 提取本身仍需约 30~60 秒）。</li>
+            </ul>
+          </div>
+          <pre><code>// GET /memory_stores/travel_mem/updates/upd_turn_01?api-version=2025-11-15-preview
+// 当 300s 窗口内收到新对话轮次时，旧操作被抢占的真实状态：
+{
+  "update_id": "upd_turn_01",
+  "status": "superseded",
+  "superseded_by": "upd_turn_02"
+}</code></pre>
+        </div>
+
+        <!-- WF Step 5 -->
+        <div class="wf-panel">
+          <div class="wf-desc">
+            <h3>第 6 步：后台 LRO 双模型提炼、冲突合并与原子落盘</h3>
+            <p>当会话静默期满（或 <code>update_delay=0</code>），任务进入 <code>in_progress</code> 并最终抵达 <code>completed</code>：</p>
+            <ul>
+              <li><code>chat_model</code> 读取增量对话（通过 <code>previous_update_id</code> 衔接前次断点），对比该 <code>scope</code> 现有记忆，输出一组原子级 <code>MemoryOperation</code>（<code>create</code> 新记忆、<code>update</code> 改写旧记忆、<code>delete</code> 作废冲突记忆）。</li>
+              <li><code>embedding_model</code> 计算新/改条目的语义向量写入索引，写入/更新时自动刷新 <code>updated_at</code>（顺延 TTL 生命周期），并返回完整 Token 消耗账单。</li>
+            </ul>
+          </div>
+          <pre><code>// GET /memory_stores/travel_mem/updates/upd_turn_02 -> 200 OK
+{
+  "update_id": "upd_turn_02",
+  "status": "completed",
+  "result": {
+    "memory_operations": [
+      {
+        "kind": "update",
+        "memory_item": {
+          "memory_id": "mem_sum_3d71e09b",
+          "scope": "user_qifeng_8841",
+          "kind": "chat_summary",
+          "content": "东京差旅已选定品川王子大酒店（无烟大床房），待提交出差审批单。",
+          "updated_at": "2026-12-05T14:32:10Z"
+        }
+      }
+    ],
+    "usage": {
+      "embedding_tokens": 38,
+      "input_tokens": 940,
+      "input_tokens_details": { "cached_tokens": 640, "cache_write_tokens": 0 },
+      "output_tokens": 112,
+      "output_tokens_details": { "reasoning_tokens": 48 },
+      "total_tokens": 1090
+    }
+  }
+}</code></pre>
+        </div>
+      </div>
+
+      <!-- LRO 5-State SVG Diagram -->
+      <div class="blueprint-frame" style="margin-bottom: 0;">
+        <div class="blueprint-caption">
+          <span>LRO STATE MACHINE · MemoryStoreUpdateStatus 五态流转图</span>
+          <span>POST /memory_stores/{name}:update_memories → GET /memory_stores/{name}/updates/{update_id}</span>
+        </div>
+        <svg viewBox="0 0 1080 185" width="100%" role="img" aria-label="update_memories 异步五态状态机图" style="min-width: 760px; display: block;">
+          <rect x="20" y="66" width="160" height="52" rx="26" fill="#162038" stroke="#22d3ee" stroke-width="1.4" />
+          <text x="100" y="89" text-anchor="middle" fill="#f3f6fc" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">202 Accepted</text>
+          <text x="100" y="106" text-anchor="middle" fill="#7dd3fc" font-size="10.5">返回 update_id</text>
+
+          <rect x="255" y="66" width="170" height="52" rx="10" fill="#162038" stroke="#f59e0b" stroke-width="1.4" />
+          <text x="340" y="89" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">queued</text>
+          <text x="340" y="106" text-anchor="middle" fill="#b4c3dc" font-size="10.5">等待 update_delay 倒计时</text>
+
+          <rect x="520" y="66" width="195" height="52" rx="10" fill="#162038" stroke="#818cf8" stroke-width="1.4" />
+          <text x="617" y="89" text-anchor="middle" fill="#a5b4fc" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">in_progress</text>
+          <text x="617" y="106" text-anchor="middle" fill="#b4c3dc" font-size="10.5">Chat 提取合并 + Embedding</text>
+
+          <rect x="830" y="16" width="225" height="46" rx="8" fill="rgba(16,185,129,0.14)" stroke="#10b981" stroke-width="1.4" />
+          <text x="942" y="37" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">completed</text>
+          <text x="942" y="53" text-anchor="middle" fill="#b4c3dc" font-size="10.5">产出 MemoryOperation[] + Usage</text>
+
+          <rect x="830" y="74" width="225" height="46" rx="8" fill="rgba(244,63,94,0.13)" stroke="#f43f5e" stroke-width="1.4" />
+          <text x="942" y="95" text-anchor="middle" fill="#fb7185" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">failed</text>
+          <text x="942" y="111" text-anchor="middle" fill="#b4c3dc" font-size="10.5">OpenAI.Error / Misalignment 拦截</text>
+
+          <rect x="520" y="132" width="340" height="42" rx="8" fill="rgba(244,63,94,0.09)" stroke="rgba(244,63,94,0.55)" stroke-dasharray="5 3" />
+          <text x="690" y="157" text-anchor="middle" fill="#fda4af" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600">superseded (记录 superseded_by: 新 update_id)</text>
+
+          <!-- Arrows -->
+          <line x1="180" y1="92" x2="250" y2="92" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowCyan)" />
+          <line x1="425" y1="92" x2="515" y2="92" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrowAmber)" />
+          <text x="470" y="83" text-anchor="middle" fill="#94a3b8" font-size="10">静默期满</text>
+
+          <path d="M 340 118 L 340 153 L 515 153" fill="none" stroke="#f43f5e" stroke-width="1.4" marker-end="url(#arrowAmber)" />
+          <text x="425" y="146" text-anchor="middle" fill="#fda4af" font-size="10">窗口内收到新更新请求</text>
+
+          <path d="M 715 82 L 825 39" fill="none" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrowEmerald)" />
+          <path d="M 715 98 L 825 98" fill="none" stroke="#f43f5e" stroke-width="1.5" marker-end="url(#arrowAmber)" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 5: Multi-Language SDK & REST API Reference -->
+    <section id="code-workbench" class="doc-section">
+      <div class="section-head">
+        <div class="section-eyebrow">05 · MULTI-LANGUAGE SDK WORKBENCH &amp; REST ENDPOINTS</div>
+        <h2 class="section-title">5. 多语言实战代码工作台与全量 REST API 速查</h2>
+        <p class="section-sub">
+          所有示例均采用 <code>DefaultAzureCredential</code> 零硬编码密钥规范，覆盖创建 Memory Store、挂载 Prompt Agent 工具、Agent Framework 编排及单条 CRUD。
+        </p>
+      </div>
+
+      <div class="code-workbench" style="margin-bottom: 1.6rem;">
+        <div class="wb-header">
+          <div class="wb-tabs" role="tablist">
+            <button type="button" class="wb-tab active" onclick="switchCode(0, this)">Python (azure-ai-projects &gt;= 2.3.0)</button>
+            <button type="button" class="wb-tab" onclick="switchCode(1, this)">Python (Agent Framework)</button>
+            <button type="button" class="wb-tab" onclick="switchCode(2, this)">C# (.NET SDK)</button>
+            <button type="button" class="wb-tab" onclick="switchCode(3, this)">TypeScript (Node.js &gt;= 22)</button>
+            <button type="button" class="wb-tab" onclick="switchCode(4, this)">REST API (cURL)</button>
+          </div>
+          <button type="button" id="copyCodeBtn" class="copy-btn" onclick="copyActiveCode()">复制当前代码</button>
+        </div>
+
+        <!-- Tab 0: Python SDK -->
+        <div class="wb-pane active">
+<pre><code>import os
+from datetime import timedelta
+from azure.identity import DefaultAzureCredential
+from azure.ai.projects import AIProjectClient
+from azure.ai.projects.models import (
+    MemoryStoreDefaultDefinition,
+    MemoryStoreDefaultOptions,
+    MemorySearchPreviewTool,
+    MemorySearchOptions,
+    PromptAgentDefinition,
+)
+
+project_client = AIProjectClient(
+    endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
+    credential=DefaultAzureCredential(),
+)
+
+# 1. 创建带三态记忆、隐私排除策略与 30 天默认 TTL 的 Memory Store
+store = project_client.beta.memory_stores.create(
+    name="travel_concierge_memory",
+    description="企业差旅助手长期记忆库（30天自动过期）",
+    definition=MemoryStoreDefaultDefinition(
+        chat_model=os.environ["MEMORY_STORE_CHAT_MODEL_DEPLOYMENT_NAME"],       # 如 gpt-5.2
+        embedding_model=os.environ["MEMORY_STORE_EMBEDDING_MODEL_DEPLOYMENT_NAME"], # 如 text-embedding-3-small
+        options=MemoryStoreDefaultOptions(
+            user_profile_enabled=True,
+            chat_summary_enabled=True,
+            procedural_memory_enabled=True,
+            default_ttl_seconds=timedelta(days=30),
+            user_profile_details="仅提取航司/座位/酒店/饮食偏好与汇报习惯；严禁存储身份证号、银行卡、精确住址与凭据",
+        ),
+    ),
+)
+
+# 2. 将 MemorySearchPreviewTool 挂载到 Prompt Agent，使用 {{$userId}} 实现按用户自动隔离
+memory_tool = MemorySearchPreviewTool(
+    memory_store_name=store.name,
+    scope="{{$userId}}",
+    update_delay=300,  # 生产环境推荐 300s 静默防抖；联调验证可临时设为 1
+    search_options=MemorySearchOptions(max_memories=5),
+)
+
+agent = project_client.agents.create_version(
+    agent_name="TravelConcierge",
+    definition=PromptAgentDefinition(
+        model=os.environ["MEMORY_STORE_CHAT_MODEL_DEPLOYMENT_NAME"],
+        instructions="你是企业差旅管家，请结合用户的长期偏好与历史行程摘要提供个性化方案。",
+        tools=[memory_tool],
+    ),
+)
+
+# 3. 后端代理调用 Responses API：通过 x-memory-user-id 传入已鉴权的真实终端用户 ID
+openai_client = project_client.get_openai_client()
+conv = openai_client.conversations.create()
+resp = openai_client.responses.create(
+    conversation=conv.id,
+    input="记住我出差只订无烟房，而且优先选虹桥机场起降的航班。",
+    extra_body={"agent_reference": {"name": agent.name, "type": "agent_reference"}},
+    extra_headers={"x-memory-user-id": "emp_10492"},
+)
+
+# 4. 单条记忆确定性 CRUD（用于构建前端“管理我的记忆”面板）
+item = project_client.beta.memory_stores.create_memory(
+    name=store.name,
+    scope="emp_10492",
+    content="用户汇报差旅预算时要求同时折算人民币总额。",
+    kind="procedural",
+)
+for m in project_client.beta.memory_stores.list_memories(name=store.name, scope="emp_10492"):
+    print(f"[{m.kind}] {m.memory_id}: {m.content}")</code></pre>
+        </div>
+
+        <!-- Tab 1: Microsoft Agent Framework -->
+        <div class="wb-pane">
+<pre><code>import os
+from azure.identity import DefaultAzureCredential
+from azure.ai.projects import AIProjectClient
+from agent_framework import (
+    Agent,
+    InMemoryHistoryProvider,
+    PipelineStrategy,
+    ToolResultCompactionStrategy,
+    TruncationStrategy,
+    CharacterEstimatorTokenizer,
+)
+from agent_framework.foundry import FoundryChatClient, FoundryMemoryProvider
+
+# 安全前置：authenticated_user_id 必须取自服务端已验签的会话/JWT，绝不信任客户端入参
+authenticated_user_id = "emp_10492"
+
+project_client = AIProjectClient(
+    endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
+    credential=DefaultAzureCredential(),
+)
+chat_client = FoundryChatClient(project_client=project_client, model="gpt-5.2")
+
+# 短期上下文自动压缩 + Foundry 云端跨会话长期记忆双剑合璧
+short_term_history = InMemoryHistoryProvider(
+    "session_history",
+    load_messages=True,
+    compaction_strategy=PipelineStrategy(
+        strategies=[
+            ToolResultCompactionStrategy(keep_last_tool_call_groups=2),
+            TruncationStrategy(max_n=16_000, compact_to=8_000, tokenizer=CharacterEstimatorTokenizer()),
+        ]
+    ),
+)
+
+long_term_memory = FoundryMemoryProvider(
+    project_client=project_client,
+    memory_store_name="travel_concierge_memory",
+    scope=f"user:{authenticated_user_id}",
+    update_delay=60,
+)
+
+concierge_agent = Agent(
+    client=chat_client,
+    name="HostedTravelConcierge",
+    instructions="结合用户的长期差旅偏好与公司制度规划行程。",
+    context_providers=[short_term_history, long_term_memory],
+)</code></pre>
+        </div>
+
+        <!-- Tab 2: C# SDK -->
+        <div class="wb-pane">
+<pre><code>using System;
+using Azure.AI.Projects;
+using Azure.AI.Projects.Agents;
+using Azure.AI.Projects.Memory;
+using Azure.AI.Extensions.OpenAI;
+using Azure.Identity;
+using OpenAI.Responses;
+
+#pragma warning disable AAIP001
+#pragma warning disable OPENAI001
+
+var endpoint = new Uri(Environment.GetEnvironmentVariable("FOUNDRY_PROJECT_ENDPOINT")!);
+var chatModel = Environment.GetEnvironmentVariable("MEMORY_STORE_CHAT_MODEL_DEPLOYMENT_NAME")!;
+var embedModel = Environment.GetEnvironmentVariable("MEMORY_STORE_EMBEDDING_MODEL_DEPLOYMENT_NAME")!;
+
+AIProjectClient projectClient = new(endpoint, new DefaultAzureCredential());
+
+// 1. 创建 Memory Store
+var definition = new MemoryStoreDefaultDefinition(chatModel, embedModel)
+{
+    Options = new MemoryStoreDefaultOptions(isUserProfileEnabled: true, isChatSummaryEnabled: true)
+    {
+        UserProfileDetails = "仅保留差旅座位、酒店房型与饮食限制，忽略敏感财务与身份凭据"
+    }
+};
+MemoryStore store = projectClient.MemoryStores.CreateMemoryStore(
+    name: "travel_concierge_memory",
+    definition: definition,
+    description: "C# 企业差旅记忆存储");
+
+// 2. 挂载 MemorySearchPreviewTool 创建声明式 Agent
+DeclarativeAgentDefinition agentDef = new(model: chatModel)
+{
+    Instructions = "你是企业差旅智能体，善用长期记忆提供贴心行程规划。"
+};
+agentDef.Tools.Add(new MemorySearchPreviewTool(store.Name, scope: "{{$userId}}")
+{
+    UpdateDelayInSecs = 300
+});
+ProjectsAgentVersion agent = projectClient.AgentAdministrationClient.CreateAgentVersion(
+    agentName: "TravelConciergeDotNet",
+    options: new(agentDef));
+
+// 3. 直接创建单条记忆（Item-level CRUD）
+MemoryItem item = projectClient.MemoryStores.CreateMemory(
+    name: store.Name,
+    scope: "emp_10492",
+    content: "偏好高铁二等座靠窗或直飞靠过道座位。",
+    kind: MemoryItemKind.UserProfile);
+Console.WriteLine($"Created Memory ID: {item.MemoryId}");</code></pre>
+        </div>
+
+        <!-- Tab 3: TypeScript SDK -->
+        <div class="wb-pane">
+<pre><code>import { DefaultAzureCredential } from "@azure/identity";
+import {
+  AIProjectClient,
+  type MemoryStoreDefaultDefinition,
+} from "@azure/ai-projects";
+
+const project = new AIProjectClient(
+  process.env["FOUNDRY_PROJECT_ENDPOINT"]!,
+  new DefaultAzureCredential(),
+);
+
+// 1. 创建开启三态记忆与 30 天默认 TTL 的 Memory Store
+const definition: MemoryStoreDefaultDefinition = {
+  kind: "default",
+  chat_model: process.env["MEMORY_STORE_CHAT_MODEL_DEPLOYMENT_NAME"]!,
+  embedding_model: process.env["MEMORY_STORE_EMBEDDING_MODEL_DEPLOYMENT_NAME"]!,
+  options: {
+    user_profile_enabled: true,
+    chat_summary_enabled: true,
+    procedural_memory_enabled: true,
+    default_ttl_seconds: 30 * 24 * 60 * 60,
+    user_profile_details: "Avoid sensitive data such as financials, precise address, and credentials",
+  },
+};
+
+const store = await project.beta.memoryStores.create(
+  "travel_concierge_memory",
+  definition,
+  { description: "TypeScript Memory Store with 30-day TTL" },
+);
+
+// 2. 低层 API 异步提交对话提取并等待 LRO 完成
+const poller = project.beta.memoryStores.updateMemories(
+  store.name,
+  "emp_10492",
+  {
+    items: [
+      {
+        type: "message",
+        role: "user",
+        content: [{ type: "input_text", text: "我出差一般早上喝深烘美式，航班选直飞。" }],
+      },
+    ],
+    updateDelayInSecs: 0, // 立即启动 LRO 提取，不等待静默窗口
+  },
+);
+const result = await poller.pollUntilDone();
+for (const op of result.memory_operations) {
+  console.log(`[${op.kind}] ${op.memory_item.memory_id}: ${op.memory_item.content}`);
+}</code></pre>
+        </div>
+
+        <!-- Tab 4: REST API -->
+        <div class="wb-pane">
+<pre><code># 获取 Foundry 数据面短期令牌（受众必须为 https://ai.azure.com/）
+ACCESS_TOKEN="$(az account get-access-token --resource https://ai.azure.com/ --query accessToken -o tsv)"
+API_VERSION="2025-11-15-preview"
+
+# 1. 创建 Memory Store (必须携带预览特性头 Foundry-Features: MemoryStores=V1Preview)
+curl -X POST "${FOUNDRY_PROJECT_ENDPOINT}/memory_stores?api-version=${API_VERSION}" \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  -H "Foundry-Features: MemoryStores=V1Preview" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "travel_concierge_memory",
+    "definition": {
+      "kind": "default",
+      "chat_model": "gpt-5.2",
+      "embedding_model": "text-embedding-3-small",
+      "options": {
+        "user_profile_enabled": true,
+        "chat_summary_enabled": true,
+        "procedural_memory_enabled": true,
+        "default_ttl_seconds": 2592000
+      }
+    }
+  }'
+
+# 2. 触发对话记忆提取 LRO (返回 202 Accepted + Operation-Location + update_id)
+curl -i -X POST "${FOUNDRY_PROJECT_ENDPOINT}/memory_stores/travel_concierge_memory:update_memories?api-version=${API_VERSION}" \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  -H "Foundry-Features: MemoryStores=V1Preview" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "scope": "emp_10492",
+    "update_delay": 0,
+    "items": [{ "type": "message", "role": "user", "content": [{ "type": "input_text", "text": "我喜欢靠过道座位" }] }]
+  }'
+
+# 3. GDPR 合规擦除指定 Scope 的全部记忆
+curl -X POST "${FOUNDRY_PROJECT_ENDPOINT}/memory_stores/travel_concierge_memory:delete_scope?api-version=${API_VERSION}" \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  -H "Foundry-Features: MemoryStores=V1Preview" \
+  -H "Content-Type: application/json" \
+  -d '{ "scope": "emp_10492" }'</code></pre>
+        </div>
+      </div>
+
+      <!-- Complete REST Endpoint Reference Table -->
+      <div class="table-shell">
+        <table>
+          <thead>
+            <tr>
+              <th>操作分类</th>
+              <th>HTTP 方法与相对路径（均需 <code>Foundry-Features: MemoryStores=V1Preview</code>）</th>
+              <th>请求 / 响应关键契约</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-cyan">Store 管理</span></td>
+              <td><code>POST /memory_stores</code> · <code>GET /memory_stores</code> · <code>POST /memory_stores/{name}</code> · <code>DELETE /memory_stores/{name}</code></td>
+              <td>创建时固化 <code>chat_model</code>、<code>embedding_model</code>、三类开关与 <code>default_ttl_seconds</code>；更新接口目前用于修改 <code>description</code> / <code>metadata</code>。</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-amber">LRO 提炼写入</span></td>
+              <td><code>POST /memory_stores/{name}:update_memories</code><br /><code>GET /memory_stores/{name}/updates/{update_id}</code></td>
+              <td>入参含 <code>scope</code>、<code>items</code>、<code>previous_update_id</code>、<code>update_delay</code>；返回 <code>202</code> 与五态进度，完成后附带 <code>memory_operations[]</code> 与 <code>usage</code>。</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-cyan">语义/静态检索</span></td>
+              <td><code>POST /memory_stores/{name}:search_memories</code></td>
+              <td>不传 <code>items</code> 拉取静态 <code>user_profile</code>；传 <code>items</code> + <code>previous_search_id</code> 执行增量语境检索，返回 <code>search_id</code> 与 <code>memories[]</code>。</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-emerald">单条 Item CRUD</span></td>
+              <td><code>POST /memory_stores/{name}/items</code> · <code>GET /items:list?scope=...</code><br /><code>GET | POST | DELETE /memory_stores/{name}/items/{memory_id}</code></td>
+              <td>绕过 LLM 提取直接增删改查单条记录（指定 <code>kind: "user_profile" | "chat_summary" | "procedural"</code>），适合做产品级“记忆透明管理页”。</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-rose">分区级擦除</span></td>
+              <td><code>POST /memory_stores/{name}:delete_scope</code></td>
+              <td>保留 Memory Store 定义，原子清空指定 <code>scope</code> 下的所有记忆条目（注意：不会连带删除 <code>Conversations</code> 原始会话记录）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 6: Quotas, Security & Troubleshooting -->
+    <section id="governance" class="doc-section" style="margin-bottom: 1.5rem;">
+      <div class="section-head">
+        <div class="section-eyebrow">06 · QUOTAS, SECURITY GUARDRAILS &amp; TROUBLESHOOTING</div>
+        <h2 class="section-title">6. 配额容量瓶颈、防投毒安全设计、可用区域与排障矩阵</h2>
+        <p class="section-sub">
+          将 Foundry Memory 推向生产前，架构师必须重点评估 <code>100 scopes / store</code> 分片约束、VNet 限制以及跨会话间接提示注入（Memory Poisoning）防护。
+        </p>
+      </div>
+
+      <!-- 4 Quota Gauges -->
+      <div class="grid-4" style="margin-bottom: 1.5rem;">
+        <div class="quota-card">
+          <span class="badge badge-rose">关键分片约束</span>
+          <div class="quota-num">100</div>
+          <div style="font-size: 0.85rem; font-weight: 700;">单 Store 最大 Scopes 数</div>
+          <div class="quota-bar"><span style="width: 88%; background: var(--alert-rose);"></span></div>
+          <p style="font-size: 0.79rem; color: var(--muted-ink);">面向海量 C 端用户时单 Store 100 个用户分区会迅速触顶，需设计多 Store 哈希分片路由或申请提额。</p>
+        </div>
+
+        <div class="quota-card">
+          <span class="badge badge-amber">单分区容量</span>
+          <div class="quota-num">10,000</div>
+          <div style="font-size: 0.85rem; font-weight: 700;">单 Scope 最大记忆条数</div>
+          <div class="quota-bar"><span style="width: 55%; background: var(--profile-amber);"></span></div>
+          <p style="font-size: 0.79rem; color: var(--muted-ink);">单用户长期记忆充裕；配合 LLM Consolidation 去重与 <code>default_ttl_seconds</code> 自动淘汰陈旧摘要。</p>
+        </div>
+
+        <div class="quota-card">
+          <span class="badge badge-cyan">读取吞吐限制</span>
+          <div class="quota-num">1,000 <small style="font-size: 0.85rem;">RPM</small></div>
+          <div style="font-size: 0.85rem; font-weight: 700;"><code>search_memories</code> 速率</div>
+          <div class="quota-bar"><span style="width: 65%; background: var(--episodic-cyan);"></span></div>
+          <p style="font-size: 0.79rem; color: var(--muted-ink);">每分钟最多 1,000 次检索请求；同时消耗底层 Azure OpenAI Embedding 部署的 TPM 配额。</p>
+        </div>
+
+        <div class="quota-card">
+          <span class="badge badge-emerald">写入吞吐限制</span>
+          <div class="quota-num">1,000 <small style="font-size: 0.85rem;">RPM</small></div>
+          <div style="font-size: 0.85rem; font-weight: 700;"><code>update_memories</code> 速率</div>
+          <div class="quota-bar"><span style="width: 65%; background: var(--procedural-emerald);"></span></div>
+          <p style="font-size: 0.79rem; color: var(--muted-ink);">保持合理的 <code>update_delay</code>（如 300s）可大幅合并连续对话轮次，节省 RPM 与 Chat 模型 Token 账单。</p>
+        </div>
+      </div>
+
+      <!-- Security & Limitations Dual Cards -->
+      <div class="grid-2" style="margin-bottom: 1.5rem;">
+        <div class="panel-card">
+          <h3>
+            <span>安全威胁建模：间接提示注入与记忆投毒防护</span>
+            <span class="badge badge-rose">Memory Poisoning Defense</span>
+          </h3>
+          <p>由于长期记忆由 LLM 从对话流中自动提炼，若 Agent 在会话中读取了攻击者构造的恶意邮件或网页，隐藏指令一旦被写入 <code>MemoryStore</code>，就会变成<strong>跨会话持久驻留的污染源</strong>。生产四道防线：</p>
+          <ul>
+            <li><strong>入口挂载 Azure AI Content Safety Prompt Shields</strong>：对用户输入及外部工具返回的不可信文档执行越狱与间接注入扫描；Foundry Memory API 底层亦内置了 <code>OpenAI.MisalignmentErrorDetailsResource</code> 对齐拦截器（识别非预期数据外传、越权访问与破坏性动作）。</li>
+            <li><strong>用 <code>user_profile_details</code> 收紧提取白名单</strong>：显式声明允许保存的业务偏好范围，明令排除密码、财务账号、审批权限等高危信息。</li>
+            <li><strong>绝不把 Memory 当作权威业务状态源（System of Record）</strong>：账户余额、订单状态、RBAC 权限必须实时查业务库；Memory 只存“偏好与历史线索”。</li>
+            <li><strong>向终端用户开放透明审计 UI</strong>：通过 <code>list_memories</code> 与 <code>delete_memory</code> 允许用户随时检视并一键清除异常记忆。</li>
+          </ul>
+        </div>
+
+        <div class="panel-card">
+          <h3>
+            <span>当前预览版硬性边界与 19 个受支持区域</span>
+            <span class="badge badge-indigo">Preview Constraints &amp; Regions</span>
+          </h3>
+          <ul>
+            <li><strong>暂不支持 VNet（虚拟网络）私有集成</strong>：若企业安全合规强制要求全链路 Private Endpoint 闭环，当前预览版 Memory Store 暂不可用（可改用 Agent Framework 挂载带 Private Link 的 <code>CosmosHistoryProvider</code> 或 Foundry IQ 索引）。</li>
+            <li><strong>模型提供商约束</strong>：仅支持兼容的 Azure OpenAI 聊天与 Embedding 部署（按实际消耗的模型 Token 计费），暂不支持非 Azure OpenAI 第三方模型。</li>
+            <li><strong>创建时固化配置</strong>：<code>procedural_memory_enabled</code> 与 <code>default_ttl_seconds</code> 需在创建新 Store 时指定，旧有 Store 不会回溯生效 TTL。</li>
+          </ul>
+          <div class="region-pills" aria-label="Foundry Memory 支持的 19 个 Azure 区域">
+            <span class="region-pill">East US 2</span>
+            <span class="region-pill">North Central US</span>
+            <span class="region-pill">West US</span>
+            <span class="region-pill">West US 2</span>
+            <span class="region-pill">West US 3</span>
+            <span class="region-pill">Canada East</span>
+            <span class="region-pill">Brazil South</span>
+            <span class="region-pill">Sweden Central</span>
+            <span class="region-pill">UK South</span>
+            <span class="region-pill">France Central</span>
+            <span class="region-pill">Italy North</span>
+            <span class="region-pill">Norway East</span>
+            <span class="region-pill">Switzerland North</span>
+            <span class="region-pill">Japan East</span>
+            <span class="region-pill">Korea Central</span>
+            <span class="region-pill">Australia East</span>
+            <span class="region-pill">South India</span>
+            <span class="region-pill">UAE North</span>
+            <span class="region-pill">South Africa North</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Troubleshooting Matrix -->
+      <div class="table-shell">
+        <table>
+          <thead>
+            <tr>
+              <th>典型故障现象</th>
+              <th>高频根因定位</th>
+              <th>工程修复方案</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>对话结束后立刻新开会话，Agent <strong>没有记住</strong>刚才说的偏好</td>
+              <td><code>MemorySearchPreviewTool</code> 默认 <code>update_delay=300</code> 秒防抖未到期，或后台 LRO 提取（约需 30~60 秒）尚在 <code>in_progress</code>。</td>
+              <td>开发联调可将 <code>update_delay</code> 设为 <code>1</code>（低层 API 设为 <code>0</code>）并轮询 <code>update_poller.result()</code> 状态至 <code>completed</code> 后再测新会话。</td>
+            </tr>
+            <tr>
+              <td>调用 Memory API 报 <code>401 / 403</code> 权限拒绝</td>
+              <td>调用身份或 Foundry Project 的系统分配托管身份缺少 RBAC 角色，或 REST Token Audience 错误。</td>
+              <td>启用 Project 的 System-assigned Managed Identity，在父级 Foundry 资源 IAM 上授予 <strong>Foundry User</strong>（原 <em>Azure AI User</em>），并确认 Token 受众为 <code>https://ai.azure.com/</code>。</td>
+            </tr>
+            <tr>
+              <td><code>search_memories</code> 返回空数组，或不同用户的记忆<strong>互相串味</strong></td>
+              <td>读写传入的 <code>scope</code> 不一致；或后端代理使用 <code>{{$userId}}</code> 却漏传 <code>x-memory-user-id</code> 导致全员回退到后端服务主体的 <code>{tid}_{oid}</code>。</td>
+              <td>后端代理场景每次调用 Responses API 强制注入经过鉴权的 <code>x-memory-user-id</code> 请求头；低层 API 统一使用稳定的用户主键字符串。</td>
+            </tr>
+            <tr>
+              <td>更新 Store 后 <code>default_ttl_seconds</code> 或流程记忆未生效</td>
+              <td>当前预览版默认配置项仅在<strong>新建</strong> Memory Store 时读取固化，存量 Store 不支持回溯开启 TTL。</td>
+              <td>新建一个带目标 <code>MemoryStoreDefaultOptions</code> 的 Memory Store，并将 Agent 工具指向新 Store 名称。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>
+      Microsoft Foundry Memory 全景技术指南 · 基于 Microsoft Learn 官方规范（<code>2025-11-15-preview</code> / <code>azure-ai-projects &gt;= 2.3.0</code>）整理
+      · <a href="./index.html">返回 Foundry Learning 门户</a>
+      · <a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-memory" target="_blank" rel="noopener">官方文档 ↗</a>
+    </p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. Live Synaptic Engram Sandbox (Debounce, Supersede, Consolidation, Fast-Path)
+    // =========================================================================
+    var simState = {
+      timer: null,
+      progress: 0,
+      pendingUpdId: null,
+      updSeq: 0,
+      eventCount: 0,
+      pendingTurnStage: 0,
+      items: []
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function pushFeed(html, cls) {
+      var feed = document.getElementById('simEventFeed');
+      simState.eventCount += 1;
+      document.getElementById('simOpCount').textContent = simState.eventCount + ' events';
+      var div = document.createElement('div');
+      div.className = 'feed-item' + (cls ? ' ' + cls : '');
+      div.innerHTML = html;
+      feed.insertBefore(div, feed.firstChild);
+    }
+
+    function renderLedger() {
+      var ledger = document.getElementById('simLedger');
+      document.getElementById('simLedgerCount').textContent = simState.items.length + ' / 10,000 items';
+      if (simState.items.length === 0) {
+        ledger.innerHTML = '<div class="empty-ledger">当前 <code>scope="user_qifeng"</code> 暂无持久化记忆。<br />普通对话在防抖结束后才会生成 <code>MemoryItem</code>；显式 <code>remember</code> 指令则会绕过防抖立即写入。</div>';
+        return;
+      }
+      ledger.innerHTML = simState.items.map(function (it) {
+        return (
+          '<div class="engram-card" data-kind="' + escapeHtml(it.kind) + '">' +
+            '<div class="engram-card-top">' +
+              '<span>[' + escapeHtml(it.kind) + '] ' + escapeHtml(it.id) + '</span>' +
+              '<span>TTL: 30d · ' + escapeHtml(it.op) + '</span>' +
+            '</div>' +
+            '<div class="engram-card-content">' + escapeHtml(it.content) + '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function startDebounce(newUpdId, stage) {
+      if (simState.timer) {
+        clearInterval(simState.timer);
+      }
+      if (simState.pendingUpdId) {
+        pushFeed(
+          '<strong>[superseded]</strong> 前序排队任务 <code>' + simState.pendingUpdId + '</code> 在防抖窗口内被新对话取消 → <code>superseded_by: "' + newUpdId + '"</code>，重置 300s 倒计时。',
+          'superseded'
+        );
+      }
+      simState.pendingUpdId = newUpdId;
+      simState.pendingTurnStage = stage;
+      simState.progress = 8;
+      document.getElementById('simBarFill').style.transform = 'scaleX(' + (simState.progress / 100) + ')';
+      document.getElementById('simStatusText').textContent = 'LRO 状态：' + newUpdId + ' -> queued (静默防抖倒计时中...)';
+      document.getElementById('simTimerText').textContent = '剩余静默窗口: ~276s (可点“快进静默期”立即触发)';
+
+      simState.timer = setInterval(function () {
+        simState.progress = Math.min(92, simState.progress + 3);
+        document.getElementById('simBarFill').style.transform = 'scaleX(' + (simState.progress / 100) + ')';
+      }, 450);
+    }
+
+    function simSendTurn1() {
+      simState.updSeq += 1;
+      var id = 'upd_0' + simState.updSeq;
+      pushFeed(
+        '<strong>User Turn 1:</strong> “我常去上海出差，乳糖不耐受；每次规划差旅请先核对预算上限再看直飞航班。”<br />↳ 异步提交 <code>update_memories</code> → <code>' + id + ' [queued]</code>'
+      );
+      startDebounce(id, 1);
+    }
+
+    function simSendTurn2() {
+      simState.updSeq += 1;
+      var id = 'upd_0' + simState.updSeq;
+      pushFeed(
+        '<strong>User Turn 2 (30s后追问):</strong> “补充一下，航班靠过道或高铁都可以，另外我们正在看下周东京行程的品川酒店。”<br />↳ 提交新更新 <code>' + id + '</code>'
+      );
+      startDebounce(id, 2);
+    }
+
+    function upsertMemory(id, kind, content) {
+      var existing = null;
+      for (var i = 0; i < simState.items.length; i++) {
+        if (simState.items[i].id === id) {
+          existing = simState.items[i];
+          break;
+        }
+      }
+      if (existing) {
+        existing.content = content;
+        existing.op = 'updated (TTL reset)';
+        return 'update';
+      } else {
+        simState.items.unshift({ id: id, kind: kind, content: content, op: 'created' });
+        return 'create';
+      }
+    }
+
+    function simFlushUpdate() {
+      if (!simState.pendingUpdId) {
+        pushFeed('当前没有处于 <code>queued</code> 防抖等待中的对话更新。请先点击 <strong>① 发送对话 Turn 1</strong> 或 <strong>② 追发 Turn 2</strong>。');
+        return;
+      }
+      if (simState.timer) {
+        clearInterval(simState.timer);
+        simState.timer = null;
+      }
+      var finishedId = simState.pendingUpdId;
+      var stage = simState.pendingTurnStage;
+      simState.pendingUpdId = null;
+
+      document.getElementById('simBarFill').style.transform = 'scaleX(1)';
+      document.getElementById('simStatusText').textContent = 'LRO 状态：' + finishedId + ' -> completed (双模型提炼与向量化完成)';
+      document.getElementById('simTimerText').textContent = 'Usage: 860 in / 94 out / 42 embed tokens';
+
+      var ops = [];
+      ops.push(upsertMemory('mem_diet_01', 'user_profile', '用户乳糖不耐受（餐饮推荐需排除含乳制品选项）。'));
+      if (stage === 1) {
+        ops.push(upsertMemory('mem_seat_02', 'user_profile', '差旅交通偏好直飞航班。'));
+      } else {
+        ops.push(upsertMemory('mem_seat_02', 'user_profile', '差旅交通接受直飞靠过道座位或高铁（已合并覆盖原单一直飞偏好）。'));
+        ops.push(upsertMemory('mem_sum_03', 'chat_summary', '正在规划下周东京差旅，重点筛选品川区域酒店。'));
+      }
+      ops.push(upsertMemory('mem_proc_04', 'procedural', '规划差旅SOP：第1步先核对预算上限，第2步筛选交通与住宿方案。'));
+
+      renderLedger();
+      pushFeed(
+        '<strong>[' + finishedId + ' → completed]</strong> Chat Model 提炼并消解冲突，执行 <code>' + ops.length + '</code> 项原子操作 (<code>' + ops.join(', ') + '</code>)，Embedding 向量已入库。',
+        'recall'
+      );
+    }
+
+    function simDirectRemember() {
+      upsertMemory('mem_air_09', 'user_profile', '上海出发或返程时首选虹桥机场（SHA）。');
+      renderLedger();
+      document.getElementById('simStatusText').textContent = '直通指令：memory_command_call (action="remember") -> completed';
+      pushFeed(
+        '<strong>[Direct Fast-Path]</strong> 用户：“记住我上海出发首选虹桥机场” → 绕过 300s 防抖立即同步落盘，输出 <code>memory_command_call (status: completed)</code>。',
+        'fastpath'
+      );
+    }
+
+    function simDirectForget() {
+      var before = simState.items.length;
+      simState.items = simState.items.filter(function (it) { return it.id !== 'mem_diet_01'; });
+      renderLedger();
+      document.getElementById('simStatusText').textContent = '直通指令：memory_command_call (action="forget") -> completed';
+      if (simState.items.length < before) {
+        pushFeed(
+          '<strong>[Direct Fast-Path]</strong> 用户：“忘掉我的饮食限制” → 同步执行 <code>memory_command_call (action: "forget")</code>，已移除 <code>mem_diet_01</code>。',
+          'fastpath'
+        );
+      } else {
+        pushFeed(
+          '<strong>[Direct Fast-Path]</strong> 执行 <code>memory_command_call (action: "forget")</code>：当前台账中无饮食限制条目（可先运行①+快进生成后再试）。',
+          'fastpath'
+        );
+      }
+    }
+
+    function simNewSessionRecall() {
+      if (simState.items.length === 0) {
+        pushFeed('Memory Store 当前为空！请先点击 <strong>① → ⚡快进提炼</strong> 或 <strong>★ 显式记住</strong> 写入记忆，再测试跨会话召回。');
+        return;
+      }
+      var profiles = simState.items.filter(function (i) { return i.kind === 'user_profile'; }).length;
+      var others = simState.items.filter(function (i) { return i.kind !== 'user_profile'; }).length;
+      document.getElementById('simStatusText').textContent = '新会话 conv_new_99：完成 Static 画像注入 + Contextual 增量召回';
+      pushFeed(
+        '<strong>[新开会话 conv_new_99 · "帮我继续安排下周出差"]</strong><br />' +
+        '1) <strong>Static 召回</strong> (仅传 <code>scope</code>)：首轮自动注入 <code>' + profiles + '</code> 条 <code>user_profile</code>；<br />' +
+        '2) <strong>Contextual 召回</strong> (传 <code>items</code>)：动态命中 <code>' + others + '</code> 条历史摘要与流程 SOP，Agent 无需重复询问即可定制方案！',
+        'recall'
+      );
+    }
+
+    function simReset() {
+      if (simState.timer) {
+        clearInterval(simState.timer);
+      }
+      simState = { timer: null, progress: 0, pendingUpdId: null, updSeq: 0, eventCount: 0, pendingTurnStage: 0, items: [] };
+      document.getElementById('simBarFill').style.transform = 'scaleX(0)';
+      document.getElementById('simStatusText').textContent = 'LRO 状态：空闲 (已重置沙盒)';
+      document.getElementById('simTimerText').textContent = 'update_delay: 300s (默认防抖窗口)';
+      document.getElementById('simOpCount').textContent = '0 events';
+      document.getElementById('simEventFeed').innerHTML = '<div class="feed-item">沙盒已清空。点击上方任意按钮重新推演防抖抢占、冲突合并与同步直通指令。</div>';
+      renderLedger();
+    }
+
+    // =========================================================================
+    // 2. Polymorphic Memory Kind Switcher
+    // =========================================================================
+    function switchKind(target, btn) {
+      document.querySelectorAll('.kind-btn').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.kind-detail-pane').forEach(function (p) { p.classList.remove('active'); });
+      document.getElementById('kind-' + target).classList.add('active');
+    }
+
+    // =========================================================================
+    // 3. 6-Step Workflow Stepper
+    // =========================================================================
+    function switchWf(idx, btn) {
+      document.querySelectorAll('.wf-tab').forEach(function (t) { t.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.wf-panel').forEach(function (p, i) {
+        p.classList.toggle('active', i === idx);
+      });
+    }
+
+    // =========================================================================
+    // 4. Multi-Language Code Workbench & One-Click Copy
+    // =========================================================================
+    function switchCode(idx, btn) {
+      document.querySelectorAll('.wb-tab').forEach(function (t) { t.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.wb-pane').forEach(function (p, i) {
+        p.classList.toggle('active', i === idx);
+      });
+    }
+
+    function copyActiveCode() {
+      var activePre = document.querySelector('.wb-pane.active pre');
+      var copyBtn = document.getElementById('copyCodeBtn');
+      if (!activePre || !navigator.clipboard) return;
+      navigator.clipboard.writeText(activePre.innerText).then(function () {
+        var orig = copyBtn.textContent;
+        copyBtn.textContent = '已复制到剪贴板 ✓';
+        setTimeout(function () { copyBtn.textContent = orig; }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>

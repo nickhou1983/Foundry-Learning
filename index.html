@@ -183,6 +183,12 @@
       border: 1px solid rgba(52, 211, 153, 0.32);
     }
 
+    .tag.amber {
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--accent-amber);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+    }
+
     .hero h1 {
       font-size: clamp(1.85rem, 3.3vw, 2.65rem);
       font-weight: 900;
@@ -583,7 +589,7 @@
         <span>Microsoft Foundry 技术文档与演示门户</span>
       </a>
       <nav class="nav-links">
-        <a href="#html-docs">交互式 HTML 文档 (3)</a>
+        <a href="#html-docs">交互式 HTML 文档 (4)</a>
         <a href="#live-preview">在线同屏预览</a>
         <a href="#manuals">配套实战手册与工程 (9)</a>
         <a href="https://github.com/nickhou1983/Foundry-Learning" target="_blank" rel="noopener" class="repo-btn">GitHub 仓库 ↗</a>
@@ -606,11 +612,11 @@
 
       <div class="toolbar">
         <div class="search-box">
-          <input type="search" id="searchInput" placeholder="搜索文档标题、算法关键字（如 BM25、HNSW、RRF、MCP、Harness、Agent 365）..." aria-label="搜索文档" />
+          <input type="search" id="searchInput" placeholder="搜索文档标题、算法关键字（如 Memory、BM25、HNSW、RRF、MCP、Harness、Agent 365）..." aria-label="搜索文档" />
         </div>
         <div class="filter-pills">
-          <button class="filter-btn active" data-filter="all">全部资源 (12)</button>
-          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (3)</button>
+          <button class="filter-btn active" data-filter="all">全部资源 (13)</button>
+          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (4)</button>
           <button class="filter-btn" data-filter="manual">Markdown 深度手册 (6)</button>
           <button class="filter-btn" data-filter="project">架构图与示例工程 (3)</button>
         </div>
@@ -711,7 +717,48 @@
           </div>
         </article>
 
-        <!-- HTML Doc 2: Agent Framework & Foundry Slides -->
+        <!-- HTML Doc 2: Foundry Memory Guide -->
+        <article class="html-card filterable" data-category="html" data-keywords="foundry memory 长期记忆 memorystore user_profile chat_summary procedural memorysearchpreviewtool foundrymemoryprovider update_memories search_memories superseded memory_command_call ttl scope">
+          <div>
+            <div class="card-top">
+              <span class="tag amber">交互式全景技术指南 · HTML</span>
+              <span class="doc-Path">microsoft-foundry-memory-guide.zh-CN.html</span>
+            </div>
+            <h3>
+              <a href="./microsoft-foundry-memory-guide.zh-CN.html">
+                Microsoft Foundry Memory 全景技术指南：实现原理、组件架构与工作流
+              </a>
+            </h3>
+            <p class="card-desc">
+              深度拆解 Foundry 托管长期记忆引擎：从双模型（Chat 提炼消解 + Embedding 向量检索）内在机理、三态多态记忆模型（<code>user_profile</code> / <code>chat_summary</code> / <code>procedural</code>），到四层组件架构、防抖抢占 LRO 状态机与五语言实战代码工作台。
+            </p>
+            <ul class="feature-list">
+              <li>内置 <strong>实时记忆引擎推演沙盒（Live Engram Sandbox）</strong>：交互式模拟 <code>300s</code> 防抖排队、<code>superseded</code> 抢占、<code>memory_command_call</code> 同步直通车与跨会话双模召回</li>
+              <li>内置 <strong>四层组件架构矢量蓝图</strong> 与 <strong>LRO 五态状态机（<code>queued / in_progress / completed / superseded / failed</code>）</strong></li>
+              <li>内置 <strong>STEP 01 ~ 06 端到端 HTTP/JSON 协议切换器</strong>（含 <code>previous_update_id</code> 游标链与 Token 缓存计量）</li>
+              <li>收录 <strong>Python / Agent Framework / C# .NET / TypeScript / REST cURL</strong> 五语言可复制代码与防记忆投毒安全治理矩阵</li>
+            </ul>
+
+            <div class="quick-jumps">
+              <span class="quick-jumps-label">章节快速直达：</span>
+              <div class="jump-links">
+                <a href="./microsoft-foundry-memory-guide.zh-CN.html#cognitive-layers">1. 四大状态定位</a>
+                <a href="./microsoft-foundry-memory-guide.zh-CN.html#principles">2. 双模型与三态记忆</a>
+                <a href="./microsoft-foundry-memory-guide.zh-CN.html#architecture">3. 四层组件架构</a>
+                <a href="./microsoft-foundry-memory-guide.zh-CN.html#workflows">4. 工作流与LRO状态机</a>
+                <a href="./microsoft-foundry-memory-guide.zh-CN.html#code-workbench">5. 五语言代码与REST</a>
+                <a href="./microsoft-foundry-memory-guide.zh-CN.html#governance">6. 配额安全与排障</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <a href="./microsoft-foundry-memory-guide.zh-CN.html" class="btn btn-primary">打开完整 HTML 指南 →</a>
+            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-foundry-memory-guide.zh-CN.html', 2)">在下方预览窗加载</button>
+          </div>
+        </article>
+
+        <!-- HTML Doc 3: Agent Framework & Foundry Slides -->
         <article class="html-card filterable" data-category="html" data-keywords="microsoft agent framework foundry slides 演示文稿 ppt 16:9 prompt agent hosted agent copilot harness workflow handoff magentic">
           <div>
             <div class="card-top">
@@ -744,7 +791,7 @@
 
           <div class="card-actions">
             <a href="./microsoft-agent-framework-foundry-slides.html" class="btn btn-primary">打开全屏交互式幻灯片 →</a>
-            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 2)">在下方预览窗加载</button>
+            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 3)">在下方预览窗加载</button>
           </div>
         </article>
       </div>
@@ -759,7 +806,10 @@
             <button type="button" class="preview-tab" id="tab-1" onclick="switchPreview('./microsoft-foundry-iq-guide.zh-CN.html', 1)">
               预览：Foundry IQ 全景技术指南
             </button>
-            <button type="button" class="preview-tab" id="tab-2" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 2)">
+            <button type="button" class="preview-tab" id="tab-2" onclick="switchPreview('./microsoft-foundry-memory-guide.zh-CN.html', 2)">
+              预览：Foundry Memory 全景技术指南
+            </button>
+            <button type="button" class="preview-tab" id="tab-3" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 3)">
               预览：Agent Framework &amp; Foundry 107页幻灯片
             </button>
           </div>
