@@ -1,0 +1,33 @@
+defaultEnvironment: travel-concierge-af-dev
+environments:
+  travel-concierge-af-dev:
+    azd:
+      environmentName: travel-concierge-af-dev
+      service: travel-concierge-af
+    evaluationSuites:
+      - id: travel-concierge-af-foundry-iq-eval
+        suiteName: travel-concierge-af-foundry-iq-eval
+        evalId: eval_9a8d68f2555d4343ba00fb8d5a1059b1
+        generationJobId: evaluatorgen-travel-concierge-af-evaluator-v2-d6c76148
+        generationSource: manual-fallback
+        tags:
+          tier: smoke
+          purpose: baseline
+          stage: generated
+        dataset: travel-concierge-af-eval-seed
+        datasetVersion: v1
+        datasetFile: .foundry/datasets/travel-concierge-af-eval-seed-v1.jsonl
+        evaluators:
+          - name: travel-concierge-af-evaluator
+            version: "2"
+            threshold: 0.5
+            definitionFile: .foundry/evaluators/travel-concierge-af-evaluator-v2.json
+          - name: builtin.relevance
+            version: "1"
+            threshold: 3.0
+          - name: builtin.task_adherence
+            version: "1"
+            threshold: 3.0
+          - name: builtin.intent_resolution
+            version: "1"
+            threshold: 3.0

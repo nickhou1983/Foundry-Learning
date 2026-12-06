@@ -8,6 +8,18 @@ requiredVersions:
     extensions:
         azure.ai.agents: '>=1.0.0-beta.9'
 services:
+    ai-project:
+        deployments:
+            - model:
+                format: OpenAI
+                name: gpt-5-mini
+                version: "2025-08-07"
+              name: gpt-5-mini
+              sku:
+                capacity: 10
+                name: GlobalStandard
+        endpoint: https://travel-policy-demo-0737-resource.services.ai.azure.com/api/projects/travel-policy-demo-0737
+        host: azure.ai.project
     travel-concierge-af:
         codeConfiguration:
             dependencyResolution: remote_build
@@ -20,6 +32,13 @@ services:
         description: Contoso Travel Policy & Expense Compliance Concierge built with Microsoft Agent Framework and hosted on Microsoft Foundry.
         env:
             AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+            AZURE_APPLICATION_INSIGHTS_APP_ID: ${AZURE_APPLICATION_INSIGHTS_APP_ID}
+            AZURE_SEARCH_ENDPOINT: ${AZURE_SEARCH_ENDPOINT}
+            AZURE_SEARCH_INDEX_NAME: ${AZURE_SEARCH_INDEX_NAME}
+            AZURE_SEARCH_KNOWLEDGE_BASE_NAME: ${AZURE_SEARCH_KNOWLEDGE_BASE_NAME}
+            FOUNDRY_MEMORY_SCOPE: ${FOUNDRY_MEMORY_SCOPE}
+            FOUNDRY_MEMORY_STORE_NAME: ${FOUNDRY_MEMORY_STORE_NAME}
+            FOUNDRY_OTEL_ENABLED: "true"
             FOUNDRY_PROJECT_ENDPOINT: ${FOUNDRY_PROJECT_ENDPOINT}
             PYTHONNOUSERSITE: "1"
         host: azure.ai.agent
@@ -39,15 +58,9 @@ services:
               version: 2.0.0
         uses:
             - ai-project
-    ai-project:
-        deployments:
-            - model:
-                format: OpenAI
-                name: gpt-5-mini
-                version: "2025-08-07"
-              name: gpt-5-mini
-              sku:
-                capacity: 10
-                name: GlobalStandard
-        endpoint: https://travel-policy-demo-0737-resource.services.ai.azure.com/api/projects/travel-policy-demo-0737
-        host: azure.ai.project
+    travel-concierge-af-evals:
+        $ref: ./evals/azure.eval.yaml
+        host: azure.ai.eval
+        uses:
+            - ai-project
+            - travel-concierge-af

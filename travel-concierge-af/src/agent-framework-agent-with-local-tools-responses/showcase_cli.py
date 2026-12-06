@@ -23,15 +23,24 @@ from agent_framework import (
     executor,
     tool,
 )
+from agent_framework.foundry import FoundryMemoryProvider
+from agent_framework_azure_ai_search import AzureAISearchContextProvider
 from pydantic import BaseModel, Field
 from typing_extensions import Never
 
 from main import (
+    SAMPLE_RECEIPT_IMAGE_PATH,
+    build_multimodal_receipt_message,
     build_travel_handoff_workflow,
+    configure_foundry_observability,
     create_audit_harness_specialist,
+    create_code_interpreter_analyst_agent,
     create_foundry_client,
     create_hosted_handoff_agent,
+    create_memory_context_provider,
+    create_policy_context_provider,
     create_travel_concierge_agent,
+    get_recorded_spans,
 )
 
 
@@ -88,10 +97,25 @@ def build_claim_triage_workflow():
 
 
 async def run_showcase() -> None:
+    policy_provider = create_policy_context_provider()
+    memory_provider = create_memory_context_provider()
+    assert isinstance(policy_provider, AzureAISearchContextProvider)
+    assert policy_provider.mode == "agentic"
+    assert isinstance(memory_provider, FoundryMemoryProvider)
+    print(
+        f"[Foundry IQ 已启用] Provider={type(policy_provider).__name__} "
+        f"(subclass of AzureAISearchContextProvider, mode='{policy_provider.mode}', "
+        f"kb='{policy_provider.knowledge_base_name}', endpoint='{policy_provider.endpoint}')"
+    )
+    print(
+        f"[Foundry Memory 已启用] Provider={type(memory_provider).__name__} "
+        f"(subclass of FoundryMemoryProvider, store='{memory_provider.memory_store_name}', "
+        f"scope='{memory_provider.scope}')"
+    )
     agent = create_travel_concierge_agent()
 
     print("\n" + "=" * 76)
-    print("1. [Agent + @tool + ContextProvider + Streaming] 差旅额度与报销规定查询")
+    print("1. [Agent + @tool + Foundry IQ (mode='agentic') + Streaming] 差旅额度与报销规定查询")
     print("=" * 76)
     session = agent.create_session()
     stream = agent.run(
@@ -104,6 +128,13 @@ async def run_showcase() -> None:
             print(chunk.text, end="", flush=True)
     final_resp = await stream.get_final_response()
     print(f"\n[Turn 1 完成，消息数={len(final_resp.messages)}]")
+    print(
+        "[Foundry IQ 溯源引用]:",
+        [
+            f"{c['id']} ({c['clause_number']} · score={c['reranker_score']})"
+            for c in policy_provider.last_retrieved_citations
+        ],
+    )
 
     print("\n" + "=" * 76)
     print("2. [AgentSession 多轮记忆与序列化恢复] 基于上文继续追问")
@@ -191,13 +222,79 @@ async def run_showcase() -> None:
         print(f"[{specialist_name} 回复摘要]: {''.join(chunks)[:260]}...")
 
     print("\n" + "=" * 76)
-    print("8. [HandoffTriageAgent 托管入口] 验证 ResponsesHostServer 多轮分诊与合规拦截")
+    print("8. [HandoffTriageAgent 托管入口 + Foundry IQ] 验证 ResponsesHostServer 多轮分诊与合规拦截")
     print("=" * 76)
     hosted_multi_agent = create_hosted_handoff_agent()
     hosted_resp = await hosted_multi_agent.run(
         "我去西雅图（Seattle）出差 3 天，请帮我测算最高住宿与餐饮美元预算。"
     )
     print(hosted_resp.text[:300] + "...")
+
+    print("\n" + "=" * 76)
+    print("9. [Foundry Memory 跨会话长期记忆 + Foundry IQ] 自动召回员工档案与特批单 #EXC-2026-089")
+    print("=" * 76)
+    fresh_memory_session = hosted_multi_agent.create_session()
+    memory_resp = await hosted_multi_agent.run(
+        "我是张伟，下周去深圳驻场出差 3 天，请根据我已获批的员工长期差旅档案帮我测算最高可报销的住宿与餐饮总额，并说明我的审批人姓名与酒店预订偏好。",
+        session=fresh_memory_session,
+    )
+    print(
+        f"[Foundry Memory 召回条目数={len(memory_provider.last_retrieved_memories)}]:",
+        [
+            f"[{m['kind']}] {m['content']}"
+            for m in memory_provider.last_retrieved_memories[:6]
+        ],
+    )
+    print(memory_resp.text)
+
+    print("\n" + "=" * 76)
+    print("10. [多模态发票图片视觉识别审计 + Foundry Code Interpreter] Content.from_data 票据 OCR 合规审计")
+    print("=" * 76)
+    print(f"[发票图片路径]: {SAMPLE_RECEIPT_IMAGE_PATH} ({SAMPLE_RECEIPT_IMAGE_PATH.stat().st_size} bytes)")
+    multimodal_msg = build_multimodal_receipt_message()
+    vision_session = hosted_multi_agent.create_session()
+    vision_resp = await hosted_multi_agent.run([multimodal_msg], session=vision_session)
+    print(vision_resp.text)
+
+    print("\n--- 10B. [Foundry 原生托管工具: CodeInterpreterTool 云端 Python 沙箱精算] ---")
+    ci_agent = create_code_interpreter_analyst_agent()
+    ci_resp = await ci_agent.run(
+        "请使用 code_interpreter Python 沙箱计算：若部门本季度有 4 次上海出差（每次 3 天 2 晚，按顶格住宿 800 RMB/晚 + 餐饮 120 RMB/天）"
+        "与 2 次东京出差（每次 4 天 3 晚，按顶格住宿 350 USD/晚 + 餐饮 100 USD/天，汇率 1 USD = 7.22 RMB），"
+        "请算出人民币总预算、平均每次出差成本，并判断单笔东京出差折合人民币后需哪一级审批。"
+    )
+    print(ci_resp.text)
+
+    print("\n" + "=" * 76)
+    print("11. [OpenTelemetry + Application Insights 全链路追踪] 导出与 Span 遥测汇总验证")
+    print("=" * 76)
+    otel_status = configure_foundry_observability()
+    spans = get_recorded_spans()
+    span_counts: dict[str, int] = {}
+    for s in spans:
+        span_counts[s["name"]] = span_counts.get(s["name"], 0) + 1
+    print(f"[Observability 状态]: {otel_status}")
+    print(f"[已捕获 OpenTelemetry Spans 总数]: {len(spans)}")
+    print(f"[按 Span 类型聚合统计]: {span_counts}")
+    sample_custom_spans = [
+        {
+            "name": s["name"],
+            "trace_id": s["trace_id"][:16] + "...",
+            "duration_ms": s["duration_ms"],
+            "attributes": {
+                k: v
+                for k, v in s["attributes"].items()
+                if k.startswith(("foundry_iq.", "foundry_memory.", "tool.", "gen_ai.agent.name", "gen_ai.tool.name"))
+            },
+        }
+        for s in spans
+        if s["name"].startswith(("foundry_iq.", "foundry_memory.", "middleware.", "execute_tool", "invoke_agent"))
+    ][:8]
+    for idx, item in enumerate(sample_custom_spans, 1):
+        print(f"  Span #{idx}: {item}")
+
+    await policy_provider.close()
+    await memory_provider.close()
 
 
 if __name__ == "__main__":

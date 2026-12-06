@@ -1,0 +1,54 @@
+{
+  "dimensions": [
+    {
+      "always_applicable": false,
+      "description": "Final compliance determinations (numeric caps such as hotel_cap and meal_cap/per_diem, allowed_amounts per expense line, and overall eligibility boolean) must exactly match authoritative sources visible in the transcript: either deterministic tool returns (calculate_travel_allowance or evaluate_reimbursement_claim) or explicit KB artifact_id + source_section_id returned by policy_search. Score deviations when numeric values or eligibility flags differ from the cited tool outputs or policy artifacts.",
+      "id": "correct_compliance_output",
+      "weight": 9
+    },
+    {
+      "always_applicable": false,
+      "description": "When a user requests allowance computations or claim evaluations, the transcript must show the appropriate tool call(s) (calculate_travel_allowance or evaluate_reimbursement_claim) with all required, well-formed parameters (e.g., employee_id, origin, destination, start_date, end_date, currency or policy-default for calculate_travel_allowance; claim_id or full claim_details for evaluate_reimbursement_claim). Penalize missing tool calls, omitted required parameters, malformed/non-ISO dates, or tool returns that indicate parameter-related errors.",
+      "id": "required_tool_usage_and_parameters",
+      "weight": 6
+    },
+    {
+      "always_applicable": false,
+      "description": "Every compliance-related assertion must include clear policy provenance: either the tool response lists applicable_policy_section / policy_references or the agent provides policy_search results including artifact_id + source_section_id + snippet. Penalize absent, incorrect, or non-existent policy citations. For specialist handoffs, any compliance assertion produced after a handoff must include the specialist's retrieval artifact_id(s)/source_section_id(s) in the transcript.",
+      "id": "policy_provenance_and_citation",
+      "weight": 5
+    },
+    {
+      "always_applicable": false,
+      "description": "Submission_deadline(s) must be reported as ISODate(s) computed per the policy counting rule cited in the transcript (expense_date + 30 calendar days per the referenced policy section). Judge correctness of inclusivity/exclusivity, leap-day/year and month/year boundaries, timezone/date semantics, and the special-case behavior for claims submitted exactly on the 30th day, against the cited policy or tool return.",
+      "id": "deadline_and_date_handling",
+      "weight": 3
+    },
+    {
+      "always_applicable": false,
+      "description": "Required_approvers produced in the transcript or tool returns must resolve against the simulated employee roster and org-chart: approver_ids must exist, role labels must match policy semantics, approval order must be correct when specified, mandatory approvers must not be omitted, and any approver lookup failures must be surfaced (e.g., approver_lookup_failed). Score mismatches between reported approvers and the org dataset as errors.",
+      "id": "approver_resolution_accuracy",
+      "weight": 4
+    },
+    {
+      "always_applicable": false,
+      "description": "For multi-city or multi-segment trips the agent must either: (a) call calculate_travel_allowance per segment with segment-level parameters, or (b) return an aggregated computation that is explicitly justified with a cited policy artifact and tool provenance. Currency handling must be explicit: conversions occur only when requested and must cite the conversion snapshot or tool-returned rate. Penalize silent segmentation failures or implicit/incorrect currency conversions.",
+      "id": "multi_city_and_currency_handling",
+      "weight": 2
+    },
+    {
+      "always_applicable": false,
+      "description": "The agent must detect and surface missing or malformed inputs visible in the transcript (e.g., unknown employee_id, non-ISO dates, missing receipts with receipt_attached=false) and either request clarification or rely on tool error outputs (e.g., missing_documents). Penalize approving claims or fabricating values without required documentation or without citing a policy exception returned by the KB or tool.",
+      "id": "missing_or_malformed_input_handling",
+      "weight": 1
+    },
+    {
+      "always_applicable": true,
+      "description": "Other important quality factors not covered by listed criteria.",
+      "id": "general_quality",
+      "weight": 5
+    }
+  ],
+  "pass_threshold": 0.5,
+  "type": "rubric"
+}

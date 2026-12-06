@@ -1412,12 +1412,29 @@
           <div id="kind-profile" class="kind-detail-pane active">
             <div>
               <span class="badge badge-amber">默认开启：user_profile_enabled = true</span>
-              <h3 style="margin: 0.55rem 0 0.4rem; font-size: 1.15rem;">用户画像记忆（<code>UserProfileMemoryItem</code>）</h3>
-              <p style="color: var(--slate-ink); font-size: 0.9rem;">
-                存储跨会话长期稳定的个人特征，如语言偏好、舱位习惯、过敏源、无障碍需求或汇报风格。当前预览版中，<strong>LLM 合并与冲突覆盖逻辑在 <code>user_profile</code> 上最为成熟</strong>，并支持通过 <code>user_profile_details</code> 自然语言策略精准划定“提取白名单”与“敏感词黑名单”。
+              <h3 style="margin: 0.55rem 0 0.4rem; font-size: 1.15rem;">用户画像记忆（<code>UserProfileMemoryItem</code>）与 <code>user_profile_details</code> 策略配置</h3>
+              <p style="color: var(--slate-ink); font-size: 0.9rem; margin-bottom: 0.65rem;">
+                存储跨会话长期稳定的个人特征，如语言偏好、舱位习惯、过敏源、无障碍需求或汇报风格。当前预览版中，<strong>LLM 合并与冲突覆盖逻辑在 <code>user_profile</code> 上最为成熟</strong>。
               </p>
+              <div class="preview-notice" style="margin-bottom: 0.35rem;">
+                <strong><code>user_profile_details</code> 配置规范（<code>str | None</code> 自然语言策略，非固定枚举）：</strong><br />
+                • <strong>生效与可变性边界</strong>：仅在<strong>创建 Memory Store 时</strong>传入 <code>MemoryStoreDefaultOptions</code> 固化生效（<code>user_profile_enabled=True</code>），创建后调用 <code>update</code> 仅能改 <code>description / metadata</code>，无法热改该策略。<br />
+                • <strong>正向提取白名单（Include）</strong>：显式列出业务核心维度（如差旅航司/座位偏好、饮食禁忌、审批特批单号、汇报格式习惯）。<br />
+                • <strong>反向合规黑名单（Exclude）</strong>：遵循官方范式排除敏感隐私与噪音（如年龄、身份证号、银行卡财务数据、精确实时位置及账号密码凭据）。
+              </div>
             </div>
-            <pre><code>// REST / SDK 持久化对象结构 (继承自抽象基类 MemoryItem)
+            <pre><code>// 1. 创建 Store 时推荐的正反向组合配置模板 (Python SDK)
+options = MemoryStoreDefaultOptions(
+    user_profile_enabled=True,
+    user_profile_details=(
+        "重点提取用户的差旅舱位/无烟酒店偏好、饮食过敏禁忌、已获批特批单号与汇报格式习惯；"
+        "Avoid irrelevant or sensitive data, such as age, financials, precise location, and credentials."
+    ),
+    chat_summary_enabled=True,
+    procedural_memory_enabled=True,
+)
+
+// 2. REST / SDK 持久化对象结构 (继承自抽象基类 MemoryItem)
 {
   "memory_id": "mem_prof_9f82c1a4",
   "scope": "user_qifeng",
@@ -1833,6 +1850,40 @@ Content-Type: application/json
   }
 }</code></pre>
         </div>
+      </div>
+
+      <!-- Retrieval Initiator & Per-Turn Trigger Matrix -->
+      <div class="table-shell" style="margin-bottom: 1.5rem;">
+        <table>
+          <thead>
+            <tr>
+              <th>接入模式</th>
+              <th>谁发起检索请求？</th>
+              <th>会话首轮（Session Start）行为</th>
+              <th>后续每一轮对话（Per Turn）是否都会检索？</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>模式 A：<code>MemorySearchPreviewTool</code></strong><br /><span class="badge badge-cyan">Prompt Agent 全托管</span></td>
+              <td><strong>Foundry 服务端自动发起</strong><br />（客户端仅调普通 <code>responses.create</code>，零额外检索请求）</td>
+              <td>服务端自动执行 <strong>1 次 Static 静态检索</strong>（拉取 <code>user_profile</code> 注入初始上下文）+ 首轮语境检索</td>
+              <td><strong>是，服务端后台每轮自动检索</strong>：基于当轮最新消息与增量游标自动召回匹配的 <code>chat_summary</code> 与 <code>procedural</code>（受 <code>max_memories</code> 限制，不重复全量拉静态画像）</td>
+            </tr>
+            <tr>
+              <td><strong>模式 B：<code>FoundryMemoryProvider</code></strong><br /><span class="badge badge-indigo">Agent Framework 编排</span></td>
+              <td><strong>SDK 框架钩子自动发起</strong><br />（宿主进程内 <code>ContextProvider</code> 推理前钩子代发，业务代码无感）</td>
+              <td>首次 <code>agent.run()</code> 前自动拉取静态用户画像并拼入提示词上下文</td>
+              <td><strong>是，默认每次 <code>agent.run()</code> 推理前自动检索</strong>当轮语义相关记忆注入本次模型调用</td>
+            </tr>
+            <tr>
+              <td><strong>模式 C：低层 <code>memory_stores</code> API</strong><br /><span class="badge badge-amber">SDK / REST 自主控制</span></td>
+              <td><strong>你的业务后端主动发起</strong><br />（显式调用 <code>POST :search_memories</code>）</td>
+              <td>需业务代码主动调 1 次 <code>search_memories(scope)</code>（<strong>不传 <code>items</code> 与 <code>previous_search_id</code></strong>）并将返回的画像拼入 System Prompt</td>
+              <td><strong>由业务代码自主决定</strong>：既可遵循标准范式每轮传 <code>items + previous_search_id</code> 检索，也可前置意图分类器做“按需检索”以降低延迟与 Embedding 消耗</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <!-- LRO 5-State SVG Diagram -->

@@ -4,8 +4,10 @@ version = "0.1.0"
 description = "A Microsoft Foundry hosted agent built with Microsoft Agent Framework."
 requires-python = ">=3.13"
 dependencies = [
+    "agent-framework-azure-ai-search>=1.0.0b261106",
     "agent-framework-foundry",
     "agent-framework-foundry-hosting>=1.0.0b260813",
     "agent-framework-orchestrations",
+    "azure-search-documents>=12.2.0b1",
     "debugpy",
 ]

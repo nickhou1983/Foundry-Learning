@@ -1,0 +1,33 @@
+evaluators:
+  - name: travel-concierge-af-evaluator
+    source: ./evaluators/travel-concierge-af-evaluator.json
+    displayName: travel-concierge-af-evaluator
+    categories:
+      - quality
+      - agents
+    supportedEvaluationLevels:
+      - turn
+      - conversation
+datasets:
+  - name: travel-concierge-af-eval-seed
+evals:
+  - name: travel-concierge-af-foundry-iq-eval
+    description: Basic quality evaluation for travel-concierge-af
+    dataset: travel-concierge-af-eval-seed
+    evaluationLevel: turn
+    evaluators:
+      - evaluator: travel-concierge-af-evaluator
+        initializationParameters:
+          model: gpt-5-mini
+      - evaluator: builtin.relevance
+        initializationParameters:
+          model: gpt-5-mini
+      - evaluator: builtin.task_adherence
+        initializationParameters:
+          model: gpt-5-mini
+      - evaluator: builtin.intent_resolution
+        initializationParameters:
+          model: gpt-5-mini
+    target:
+      type: agent
+      name: travel-concierge-af
