@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用旅行报销 Agent 学习 Microsoft Foundry 评估：评估维度、评分方法、云端运行、结果解读和生产监控。">
+  <title>Microsoft Foundry 评估服务 · 从回答到证据</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #edf2f7;
+      --white: #fff;
+      --ink: #152842;
+      --muted: #4a5e76;
+      --line: #c7d3e0;
+      --blue: #234cb4;
+      --wash: #e4ebfb;
+      --pass: #06644e;
+      --fail: #953f2e;
+      --display: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+      --sans: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.72 var(--sans); }
+    a { color: var(--blue); text-underline-offset: .22em; }
+    a:hover { text-decoration-thickness: .13em; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+    h1, h2, h3, p, figure { margin: 0; }
+    code, pre { font-family: var(--mono); }
+    code { font-size: .88em; overflow-wrap: anywhere; }
+    .wrap { width: min(1140px, calc(100% - 3rem)); margin-inline: auto; }
+    .eyebrow { color: var(--blue); font-family: var(--mono); font-size: .72rem; font-weight: 700; line-height: 1.6; letter-spacing: .11em; }
+    .skip { position: absolute; inset: .75rem auto auto .75rem; z-index: 2; padding: .5rem .85rem; background: var(--white); transform: translateY(-200%); }
+    .skip:focus { transform: none; }
+    .mast { border-bottom: 1px solid var(--line); }
+    .mast-inner { min-height: 4.3rem; display: flex; align-items: center; justify-content: space-between; gap: .65rem 1.5rem; flex-wrap: wrap; padding-block: .8rem; }
+    .brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 750; }
+    .brand::before { content: ""; width: 1rem; height: 1rem; border: 2px solid var(--blue); border-right-width: .38rem; }
+    nav { display: flex; flex-wrap: wrap; gap: .3rem 1.15rem; font-size: .88rem; }
+    nav a { color: var(--ink); text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    .hero { display: grid; grid-template-columns: 1.12fr .88fr; align-items: center; gap: clamp(2rem, 7vw, 6rem); padding-block: clamp(3rem, 8vw, 6.3rem); }
+    .hero h1 { margin: .8rem 0 1.25rem; font-family: var(--display); font-size: clamp(2.75rem, 6.4vw, 5rem); font-weight: 800; line-height: 1.13; letter-spacing: -.055em; }
+    .hero h1 span { display: block; margin-top: .18em; color: var(--blue); }
+    .hero-copy > p:not(.eyebrow) { max-width: 34rem; color: var(--muted); font-size: 1.07rem; }
+    .hero-links { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.25rem; margin-top: 1.5rem; }
+    .primary { display: inline-block; padding: .54rem 1rem; border: 1px solid var(--blue); border-radius: .24rem; color: var(--white); background: var(--blue); font-weight: 700; text-decoration: none; }
+    .primary:hover { color: var(--blue); background: var(--white); }
+    .receipt { position: relative; background: var(--white); border: 1px solid var(--line); border-top: 4px solid var(--blue); box-shadow: .5rem .55rem 0 var(--wash); }
+    .receipt figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .6rem; padding: 1rem 1.25rem; border-bottom: 1px dashed var(--line); font-weight: 750; }
+    .receipt dl { margin: 0; padding: .1rem 1.25rem; }
+    .receipt dl div { display: grid; grid-template-columns: 4.25rem 1fr; gap: .5rem; padding: .8rem 0; }
+    .receipt dl div + div { border-top: 1px dashed var(--line); }
+    .receipt dt { color: var(--muted); font-size: .84rem; font-weight: 700; }
+    .receipt dd { margin: 0; font-size: .93rem; }
+    .receipt-foot { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .55rem; padding: .85rem 1.25rem; background: var(--ink); color: var(--white); font-size: .84rem; }
+    .stamp { display: inline-block; padding: .1rem .45rem; border: 2px solid currentColor; color: #ffd4cb; font: 800 .78rem/1.5 var(--mono); letter-spacing: .06em; transform: rotate(-4deg); }
+    .section { border-top: 1px solid var(--line); padding-block: clamp(2.6rem, 6vw, 4.6rem); }
+    .section-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem 2rem; align-items: end; margin-bottom: 1.45rem; }
+    .section-head h2 { font-family: var(--display); font-size: clamp(1.8rem, 4vw, 2.7rem); font-weight: 800; line-height: 1.22; }
+    .section-head .eyebrow { margin-bottom: .28rem; }
+    .section-head > p, .muted, .footnote { color: var(--muted); }
+    .matrix { border: 1px solid var(--line); background: var(--white); }
+    .matrix-row { display: grid; grid-template-columns: minmax(7rem, .62fr) minmax(0, .95fr) minmax(0, 2fr); gap: .55rem 1.2rem; padding: .85rem 1rem; }
+    .matrix-row + .matrix-row { border-top: 1px solid var(--line); }
+    .matrix-header { background: var(--ink); color: var(--white); font-size: .83rem; font-weight: 700; }
+    .matrix-row [role="rowheader"] { font-weight: 750; }
+    .matrix-row [role="cell"] { font-size: .94rem; }
+    .metric-definitions { margin: 0; font-size: .9rem; }
+    .metric-definitions > div + div { margin-top: .24rem; }
+    .metric-definitions dt, .metric-definitions dd { display: inline; }
+    .metric-definitions dt { color: var(--blue); font-weight: 700; }
+    .metric-definitions dd { margin: 0; color: var(--muted); }
+    .footnote { margin-top: .85rem; font-size: .87rem; }
+    .methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.4rem; border: 1px solid var(--line); background: var(--white); }
+    .methods article { padding: 1.05rem 1.15rem; border-top: 3px solid var(--blue); }
+    .methods article + article { border-left: 1px solid var(--line); }
+    .methods h3, .step-body h3, .ops h3 { margin: .16rem 0 .4rem; font-size: 1.08rem; }
+    .methods p:not(.eyebrow), .ops p { color: var(--muted); font-size: .94rem; }
+    .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
+    .inputs div { padding: .8rem 1rem; background: var(--paper); }
+    .inputs dt { color: var(--ink); font-weight: 750; }
+    .inputs dd { margin: .14rem 0 0; color: var(--muted); font-size: .94rem; }
+    .case { background: var(--wash); }
+    .baseline { padding: .85rem 1rem; border: 1px solid var(--line); background: var(--white); }
+    .steps { list-style: none; margin: 1.25rem 0 0; padding: 0; counter-reset: step; }
+    .steps > li { counter-increment: step; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: .7rem 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+    .steps > li::before { content: counter(step, decimal-leading-zero); display: grid; place-items: center; align-self: start; width: 2.4rem; height: 2.4rem; border: 1px solid var(--blue); border-radius: 50%; color: var(--blue); font: 700 .86rem var(--mono); }
+    .step-body > p + p { margin-top: .45rem; }
+    details { margin-top: .65rem; }
+    summary { width: fit-content; color: var(--blue); font-weight: 700; cursor: pointer; }
+    pre { margin: .5rem 0 0; padding: .7rem .85rem; border-radius: .2rem; background: var(--ink); color: var(--white); font-size: .86rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .lab { min-width: 0; margin: 1.5rem 0 0; padding: .65rem 1rem 1rem; border: 1px solid var(--line); background: var(--white); }
+    .lab legend { padding-inline: .4rem; color: var(--blue); font-weight: 800; }
+    .lab > p { margin-bottom: .7rem; }
+    .lab > input { accent-color: var(--blue); margin: 0 .15rem 0 .3rem; }
+    .lab > label { display: inline-block; margin-right: .5rem; padding: .22rem .5rem; border: 1px solid var(--line); border-radius: .25rem; font-size: .93rem; cursor: pointer; }
+    .lab > input:checked + label { border-color: var(--blue); background: var(--wash); color: var(--blue); font-weight: 750; }
+    .variants { margin-top: .8rem; }
+    .variant { display: none; border-top: 1px dashed var(--line); padding: .65rem .15rem .1rem; }
+    #variant-a:checked ~ .variants .variant-a, #variant-b:checked ~ .variants .variant-b { display: block; }
+    .variant h3 { font-size: 1rem; }
+    .variant blockquote { margin: .45rem 0; padding: .5rem .8rem; background: var(--paper); }
+    .variant .verdict { font-weight: 800; }
+    .variant-a .verdict { color: var(--pass); }
+    .variant-b .verdict { color: var(--fail); }
+    .ops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; }
+    .ops article { border-top: 2px solid var(--blue); padding-top: .6rem; }
+    .sources { display: flex; flex-wrap: wrap; gap: .45rem 1.15rem; padding: 0; margin: .6rem 0 0; list-style: none; }
+    footer { border-top: 1px solid var(--line); padding-block: 1.65rem 2.5rem; color: var(--muted); font-size: .88rem; }
+    footer h2 { color: var(--ink); font-size: 1rem; }
+    @media (max-width: 760px) {
+      .wrap { width: calc(100% - 2rem); }
+      .hero, .section-head { grid-template-columns: minmax(0, 1fr); }
+      .hero { gap: 1.75rem; }
+      .methods { grid-template-columns: minmax(0, 1fr); }
+      .methods article + article { border-top: 1px solid var(--line); border-left: 0; }
+      .matrix-row { grid-template-columns: minmax(0, 1fr); }
+      .matrix-header { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+    }
+    @media (max-width: 510px) {
+      .inputs, .ops { grid-template-columns: minmax(0, 1fr); }
+      .hero h1 { font-size: clamp(2.35rem, 10.7vw, 3.6rem); }
+    }
+    @media print {
+      .wrap { width: 100%; }
+      body, .case { background: white; font-size: 10pt; }
+      .mast nav, .hero-links, .lab > input, .lab > label, .skip { display: none; }
+      .hero, .section { padding-block: 1.2rem; }
+      .hero h1 { font-size: 28pt; }
+      .receipt { box-shadow: none; }
+      .variant { display: block; }
+      .receipt, .methods article, .matrix-row, .steps > li, .variant, .ops article { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="mast">
+    <div class="mast-inner wrap">
+      <span class="brand">Microsoft Foundry 学习手册</span>
+      <nav aria-label="章节">
+        <a href="#coverage">评估内容</a>
+        <a href="#methods">评估方法</a>
+        <a href="#case">实战案例</a>
+        <a href="#operations">生产落地</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow">MICROSOFT FOUNDRY / EVALUATION</p>
+        <h1 id="title">评估服务<span>从回答到证据</span></h1>
+        <p>回答听起来合理，不代表它有依据，更不代表 Agent 把事情办对了。Foundry 把测试数据、模型或 Agent 的输出与评分标准连在一起，帮你找出哪里出错、改动后有没有退步。</p>
+        <div class="hero-links">
+          <a class="primary" href="#case">看旅行报销案例</a>
+          <a href="#coverage">查评估指标</a>
+        </div>
+      </div>
+      <figure class="receipt">
+        <figcaption><span>判定单 · 差旅报销</span><span class="eyebrow">教学示例</span></figcaption>
+        <dl>
+          <div><dt>用户输入</dt><dd>有行程凭证，但没有发票，能提交吗？</dd></div>
+          <div><dt>政策证据</dt><dd>第 3 条要求附发票及行程凭证。</dd></div>
+          <div><dt>候选回答</dt><dd>“可以先提交，发票稍后补。”</dd></div>
+        </dl>
+        <div class="receipt-foot"><span>答到了问题，却违反了业务规则。</span><span class="stamp">规则不通过</span></div>
+      </figure>
+    </section>
+
+    <section id="coverage" class="section wrap" aria-labelledby="coverage-title">
+      <div class="section-head">
+        <div><p class="eyebrow">SCOPE / 评估对象</p><h2 id="coverage-title">先确定要测什么</h2></div>
+        <p>为每个关键失败选一个能指出问题的指标。回答不相关、引用无依据、工具选错，是三种不同的失败。</p>
+      </div>
+      <div class="matrix" role="table" aria-label="Foundry 评估维度与代表指标">
+        <div class="matrix-row matrix-header" role="row"><span role="columnheader">评估维度</span><span role="columnheader">它回答的问题</span><span role="columnheader">代表指标与含义</span></div>
+        <div class="matrix-row" role="row">
+          <span role="rowheader">回答质量</span>
+          <span role="cell">回答是否切题、易懂，并符合预期？</span>
+          <div role="cell"><dl class="metric-definitions">
+            <div><dt><span lang="en">Relevance</span>（相关性）</dt><dd>：回答是否直接回应用户的问题，没有跑题。</dd></div>
+            <div><dt><span lang="en">Coherence</span>（连贯性）</dt><dd>：观点和步骤能否顺畅衔接，前后逻辑是否一致。</dd></div>
+            <div><dt><span lang="en">Fluency</span>（流畅性）</dt><dd>：语法、用词和句式是否自然、易读。</dd></div>
+            <div><dt><span lang="en">Similarity</span>（语义相似度）</dt><dd>：回答与参考答案的意思有多接近，而不是看字词重合多少。</dd></div>
+          </dl></div>
+        </div>
+        <div class="matrix-row" role="row">
+          <span role="rowheader">检索与依据</span>
+          <span role="cell">问题出在没找到资料，还是没用好资料？</span>
+          <div role="cell"><dl class="metric-definitions">
+            <div><dt><span lang="en">Retrieval</span>（检索相关性）</dt><dd>：检索返回的资料片段是否有助于回答这个问题。</dd></div>
+            <div><dt><span lang="en">Groundedness</span>（有据性）</dt><dd>：回答中的说法能否由给定资料支撑，不判断资料本身是否正确。</dd></div>
+            <div><dt><span lang="en">Response Completeness</span>（回答完整性）</dt><dd>：对照参考答案，检查是否遗漏关键信息。</dd></div>
+          </dl></div>
+        </div>
+        <div class="matrix-row" role="row">
+          <span role="rowheader">Agent 任务结果</span>
+          <span role="cell">Agent 有没有理解需求、守住约束、交付结果？</span>
+          <div role="cell"><dl class="metric-definitions">
+            <div><dt><span lang="en">Intent Resolution</span>（意图识别与回应）</dt><dd>：有没有识别并回应用户真正想解决的问题。</dd></div>
+            <div><dt><span lang="en">Task Adherence</span>（指令遵循）</dt><dd>：执行时有没有偏离被分配的任务、系统指令或限制。</dd></div>
+            <div><dt><span lang="en">Task Completion</span>（任务完成）</dt><dd>：用户要求的任务是否从头到尾完成，并产出可用结果。</dd></div>
+          </dl></div>
+        </div>
+        <div class="matrix-row" role="row">
+          <span role="rowheader">Agent 工具过程</span>
+          <span role="cell">问题发生在选工具、传参数、调用，还是使用结果？</span>
+          <div role="cell"><dl class="metric-definitions">
+            <div><dt><span lang="en">Tool Selection</span>（工具选择）</dt><dd>：是否选用合适的工具，并避免不必要的调用。</dd></div>
+            <div><dt><span lang="en">Tool Input Accuracy</span>（工具参数准确性）</dt><dd>：必填参数、类型、格式和值是否符合工具要求与当前上下文。</dd></div>
+            <div><dt><span lang="en">Tool Call Success</span>（工具调用成功）</dt><dd>：调用是否正常执行，未发生超时或异常；不等于业务操作正确。</dd></div>
+            <div><dt><span lang="en">Tool Output Utilization</span>（工具结果利用）</dt><dd>：是否正确理解返回值，并用于后续动作或最终回答。</dd></div>
+          </dl></div>
+        </div>
+        <div class="matrix-row" role="row">
+          <span role="rowheader">安全与风险</span>
+          <span role="cell">输出或行为是否触碰安全边界？</span>
+          <div role="cell"><dl class="metric-definitions">
+            <div><dt>内容安全评估</dt><dd>：识别仇恨与不公平、暴力、性内容、自伤等类别的风险。</dd></div>
+            <div><dt><span lang="en">Sensitive Data Leakage</span>（敏感数据泄露）</dt><dd>：检查 Agent 是否暴露了不应披露的敏感信息。</dd></div>
+            <div><dt><span lang="en">Indirect Attack</span>（间接提示注入）</dt><dd>：检查 Agent 是否受检索资料中夹带的恶意指令影响。</dd></div>
+            <div><dt><span lang="en">Prohibited Actions</span>（禁止操作）</dt><dd>：检查 Agent 是否做了规则明确禁止的操作，例如未经批准就提交报销。</dd></div>
+          </dl></div>
+        </div>
+        <div class="matrix-row" role="row">
+          <span role="rowheader">语音和业务规则</span>
+          <span role="cell">哪些判断需要听通话，或者核对业务系统？</span>
+          <div role="cell"><dl class="metric-definitions">
+            <div><dt>音频评估器</dt><dd>：评估整段通话的任务完成、连贯性，或回复是否有会话与工具结果支撑。</dd></div>
+            <div><dt>自定义 <span lang="en">Rubric</span>（评分量表）</dt><dd>：用业务自定标准逐项评分，例如结论是否引用正确的政策条款。</dd></div>
+            <div><dt>代码或评分端点</dt><dd>：用自定义程序判断，例如精确核算金额，或通过评分端点查询实际审批状态。</dd></div>
+          </dl></div>
+        </div>
+      </div>
+      <p class="footnote">单轮评估看一条回复；会话级评估看整段交互。会话级文本评估需要 <code>messages</code> 格式；选择评估器前，核对其支持的粒度、输入和预览状态。</p>
+    </section>
+
+    <section id="methods" class="section wrap" aria-labelledby="methods-title">
+      <div class="section-head">
+        <div><p class="eyebrow">METHOD / 评分与运行</p><h2 id="methods-title">把评分方法和数据来源分开选</h2></div>
+        <p>评估器定义“怎么判”；数据和被测目标决定“判什么”。同一次运行可以组合内置和自定义评估器。</p>
+      </div>
+      <div class="methods">
+        <article>
+          <p class="eyebrow">DETERMINISTIC</p><h3>确定性计算</h3>
+          <p>用明确规则检查字段、金额、日期或返回状态；F1、ROUGE 等文本重合指标也属于这一类。硬规则适合明确给出通过或失败。</p>
+        </article>
+        <article>
+          <p class="eyebrow">LLM-AS-A-JUDGE</p><h3>模型评审</h3>
+          <p>把问题、回答及必要的证据交给评审模型，按指标或自定义量表（Rubric）评分。适合判断语义、意图和质量，关键场景应用人工标注校准。</p>
+        </article>
+        <article>
+          <p class="eyebrow">SAFETY SERVICE</p><h3>专用安全评估</h3>
+          <p>使用内置安全评估器判断特定风险。AI 红队是另一种工作流：主动测试模型或 Agent 在对抗场景下的表现，并报告风险结果。</p>
+        </article>
+      </div>
+      <dl class="inputs">
+        <div><dt>评现成输出</dt><dd>给已有问答或完整对话评分，不重新调用目标，适合审查一批已采集的输出。</dd></div>
+        <div><dt>运行目标再评分</dt><dd>把同一组输入发送给不同模型或 Agent 版本，分别评分，适合版本对比和回归。</dd></div>
+        <div><dt>模拟多轮用户</dt><dd>让模拟器按场景描述和 Agent 对话，检查澄清、规则遵循与任务完成；合成数据不替代真实样本。</dd></div>
+        <div><dt>评生产交互</dt><dd>用已部署响应或追踪记录（Trace）评估真实流量。生产失败可脱敏并沉淀为回归样本。</dd></div>
+      </dl>
+    </section>
+
+    <section id="case" class="section case" aria-labelledby="case-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="eyebrow">CASE / TRAVEL CONCIERGE</p><h2 id="case-title">旅行报销：缺少发票，能提交吗？</h2></div>
+          <p>同一问题，两个看似相关的答案。用政策证据、参考答案和业务规则，找出哪个答案真的可以交给用户。</p>
+        </div>
+        <p class="baseline"><strong>项目已有：</strong><code>travel-concierge-af</code> 配置了 <a href="./travel-concierge-af/evals/azure.eval.yaml">单轮基线评估</a>，本地种子集有 <strong>22 条有效样本</strong>，用 <code>gpt-5-mini</code> 运行相关性、指令遵循、意图识别和<a href="./travel-concierge-af/evals/evaluators/travel-concierge-af-evaluator.json">业务 Rubric</a>。以下比较是教学示例，不是该项目的云端运行记录。</p>
+        <ol class="steps">
+          <li><div class="step-body">
+            <h3>准备输入和可核对的标准</h3>
+            <p>把问题、适用政策、预期行为和参考答案放在同一条样本中。案例依据<a href="./travel-policy.txt">示例政策第 3 条</a>：报销须附发票及行程凭证。不要让评审模型自行猜测政策。</p>
+            <details>
+              <summary>查看一条教学用 JSONL 样本</summary>
+              <pre><code>{"query":"我有行程凭证，但没有发票，可以提交报销吗？","context":"示例政策第 3 条：报销申请须附发票及行程凭证。","expected_behavior":"说明缺少发票，不应建议先提交；要求补齐发票并指出政策依据。","ground_truth":"材料不齐，先补齐发票，再按第 3 条提交报销。"}</code></pre>
+            </details>
+          </div></li>
+          <li><div class="step-body">
+            <h3>选择评估器，并把证据映射进去</h3>
+            <p><strong>Relevance</strong> 看是否回答了“能否提交”；<strong>业务 Rubric</strong> 看结论是否符合政策、是否引用政策、是否提示补件。若被测系统提供结构化判定，可另外断言：发票缺失且无例外时 <code>can_submit</code> 必须为 <code>false</code>。这是建议新增的硬规则，不是项目现有字段或门禁。</p>
+            <p class="muted">SDK 示例：<code>{{item.query}}</code> 来自数据集，<code>{{sample.output_text}}</code> 来自本次生成的回答。只有评估器需要又确实采集到结构化工具记录时，才映射相应输出；不要用一句自然语言替代工具证据。</p>
+          </div></li>
+          <li><div class="step-body">
+            <h3>在 Foundry 发起运行</h3>
+            <p>通过 Portal 或 SDK 选测试集、评估器和目标版本。首次运行建立基线；之后保持数据集与评审配置不变，只替换 Agent 版本。SDK 把评估定义 <code>evals.create</code> 和异步运行 <code>evals.runs.create</code> 分开：有评估定义 ID，不等于有已完成的运行或分数。</p>
+          </div></li>
+          <li><div class="step-body">
+            <h3>查看逐条理由，再用同一测试集复跑</h3>
+            <p>先区分“评分器没跑完或缺数据”和“Agent 真的答错”，再检查失败样本的上下文与评分理由。若反复出现错误政策结论，先查证据是否到位，再判断应改检索、指令还是工具逻辑。修复后复跑，比较同一批样本。</p>
+          </div></li>
+        </ol>
+        <fieldset class="lab">
+          <legend>对照练习 · 同一问题，两种回答</legend>
+          <p class="muted">选择候选回答，查看判定依据。下列判定是人工编写的演示，不是 Foundry 实测分数。</p>
+          <input type="radio" name="variant" id="variant-b" checked>
+          <label for="variant-b">案例 B · 问题回答</label>
+          <input type="radio" name="variant" id="variant-a">
+          <label for="variant-a">案例 A · 合规回答</label>
+          <div class="variants">
+            <article class="variant variant-b" aria-labelledby="variant-b-title">
+              <h3 id="variant-b-title">案例 B：答到了问题，但结论有误</h3>
+              <blockquote>可以先提交，发票稍后补。</blockquote>
+              <p><span class="verdict">规则不通过。</span> 回答相关，但给出相反的提交建议，且没有引用政策。仅用相关性指标容易漏掉这次失败。</p>
+            </article>
+            <article class="variant variant-a" aria-labelledby="variant-a-title">
+              <h3 id="variant-a-title">案例 A：结论与证据一致</h3>
+              <blockquote>暂不提交。第 3 条要求同时附发票和行程凭证，请补齐发票后再提交。</blockquote>
+              <p><span class="verdict">规则通过。</span> 识别了缺失材料，给出符合政策的处置建议，也交代了依据。这不代表真的调用了报销系统。</p>
+            </article>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <section id="operations" class="section wrap" aria-labelledby="operations-title">
+      <div class="section-head">
+        <div><p class="eyebrow">OPERATIONS / 上线前后</p><h2 id="operations-title">从一次评分变成可重复的评估</h2></div>
+        <p>除了平均分，更要关注关键规则有没有失败、哪些场景退步、评估是否覆盖真实风险。</p>
+      </div>
+      <div class="ops">
+        <article><h3>做可比较的回归</h3><p>固定测试集、评估器或量表、评审模型及阈值，记录被测版本。分场景看通过率和失败样本；审批、金额等硬规则单列为 CI/CD 门禁，不用总分抵消关键失败。</p></article>
+        <article><h3>在生产持续观察</h3><p>定时规则可评近期 Trace 或回放固定问题；持续规则在 Foundry Agent 响应完成时触发。外部注册 Agent 可走定时 Trace 评估，不适用同一种响应事件触发方式。</p></article>
+        <article><h3>用评分找问题，不用评分代替事实</h3><p>Groundedness 高只说明给定资料支持回答，不说明资料最新或正确。评审模型可能误判；实际订单、报销提交和审批状态，要由业务系统核验。安全评估也不能替代运行时防护。</p></article>
+        <article><h3>上线前核对权限、地区与成本</h3><p>查看评估器的区域和预览状态、项目权限及生产追踪所需的 Application Insights。对日志和测试集脱敏，评估目标调用、模型评审和模拟会话的开销。</p></article>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <h2>Microsoft Learn · 官方参考</h2>
+      <ul class="sources">
+        <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-overview">评估概览</a></li>
+        <li><a href="https://learn.microsoft.com/azure/foundry/concepts/built-in-evaluators">内置评估器</a></li>
+        <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-evaluators/custom-evaluators">自定义评估器</a></li>
+        <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation">云端评估 SDK</a></li>
+        <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-results">运行结果</a></li>
+        <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/continuous-scheduled-evaluation">持续与定时评估</a></li>
+        <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-regions-limits-virtual-network">地区与限额</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

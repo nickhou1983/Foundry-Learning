@@ -589,7 +589,7 @@
         <span>Microsoft Foundry 技术文档与演示门户</span>
       </a>
       <nav class="nav-links">
-        <a href="#html-docs">交互式 HTML 文档 (4)</a>
+        <a href="#html-docs">交互式 HTML 文档 (5)</a>
         <a href="#live-preview">在线同屏预览</a>
         <a href="#manuals">配套实战手册与工程 (9)</a>
         <a href="https://github.com/nickhou1983/Foundry-Learning" target="_blank" rel="noopener" class="repo-btn">GitHub 仓库 ↗</a>
@@ -615,8 +615,8 @@
           <input type="search" id="searchInput" placeholder="搜索文档标题、算法关键字（如 Memory、BM25、HNSW、RRF、MCP、Harness、Agent 365）..." aria-label="搜索文档" />
         </div>
         <div class="filter-pills">
-          <button class="filter-btn active" data-filter="all">全部资源 (13)</button>
-          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (4)</button>
+          <button class="filter-btn active" data-filter="all">全部资源 (14)</button>
+          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (5)</button>
           <button class="filter-btn" data-filter="manual">Markdown 深度手册 (6)</button>
           <button class="filter-btn" data-filter="project">架构图与示例工程 (3)</button>
         </div>
@@ -794,6 +794,38 @@
             <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 3)">在下方预览窗加载</button>
           </div>
         </article>
+
+        <!-- HTML Doc 4: Foundry Evaluation Guide -->
+        <article class="html-card filterable" data-category="html" data-keywords="microsoft foundry evaluation eval 评估 评估器 rag groundedness relevance retrieval task completion rubric llm-as-a-judge 回归 持续监控 travel-concierge-af">
+          <div>
+            <div class="card-top">
+              <span class="tag cyan">交互式评估实战指南 · HTML</span>
+              <span class="doc-Path">microsoft-foundry-evaluation-guide.zh-CN.html</span>
+            </div>
+            <h3><a href="./microsoft-foundry-evaluation-guide.zh-CN.html">Microsoft Foundry 评估服务：从回答到证据</a></h3>
+            <p class="card-desc">
+              介绍 Foundry 能评估什么、如何选指标，以及怎样用测试数据、模型评审和业务规则验证 Agent 的表现。
+            </p>
+            <ul class="feature-list">
+              <li>解释 <strong>21 项代表指标与评估能力</strong>，涵盖回答质量、检索依据、工具调用和安全风险</li>
+              <li>以 <strong>旅行报销 Agent</strong> 为例，对照两个候选回答，从准备样本走到解读结果</li>
+              <li>说明如何把评估用于版本回归、发布门禁与生产监控</li>
+            </ul>
+            <div class="quick-jumps">
+              <span class="quick-jumps-label">章节快速直达：</span>
+              <div class="jump-links">
+                <a href="./microsoft-foundry-evaluation-guide.zh-CN.html#coverage">1. 评估内容与指标</a>
+                <a href="./microsoft-foundry-evaluation-guide.zh-CN.html#methods">2. 评估方法</a>
+                <a href="./microsoft-foundry-evaluation-guide.zh-CN.html#case">3. 旅行报销案例</a>
+                <a href="./microsoft-foundry-evaluation-guide.zh-CN.html#operations">4. 生产落地</a>
+              </div>
+            </div>
+          </div>
+          <div class="card-actions">
+            <a href="./microsoft-foundry-evaluation-guide.zh-CN.html" class="btn btn-primary">打开完整 HTML 指南 →</a>
+            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-foundry-evaluation-guide.zh-CN.html', 4)">在下方预览窗加载</button>
+          </div>
+        </article>
       </div>
 
       <!-- Inline Live Preview Stage -->
@@ -811,6 +843,9 @@
             </button>
             <button type="button" class="preview-tab" id="tab-3" onclick="switchPreview('./microsoft-agent-framework-foundry-slides.html', 3)">
               预览：Agent Framework &amp; Foundry 107页幻灯片
+            </button>
+            <button type="button" class="preview-tab" id="tab-4" onclick="switchPreview('./microsoft-foundry-evaluation-guide.zh-CN.html', 4)">
+              预览：Microsoft Foundry 评估服务
             </button>
           </div>
           <a id="previewOpenLink" href="./microsoft-foundry-guide.zh-CN.html" target="_blank" rel="noopener" class="btn btn-secondary" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;">
