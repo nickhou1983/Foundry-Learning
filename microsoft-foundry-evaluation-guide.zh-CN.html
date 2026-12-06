@@ -73,6 +73,8 @@
     .metric-definitions dt { color: var(--blue); font-weight: 700; }
     .metric-definitions dd { margin: 0; color: var(--muted); }
     .footnote { margin-top: .85rem; font-size: .87rem; }
+    .evaluator-catalog { margin-top: 2rem; }
+    .evaluator-catalog > p:not(.footnote) { margin-bottom: .65rem; }
     .methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.4rem; border: 1px solid var(--line); background: var(--white); }
     .methods article { padding: 1.05rem 1.15rem; border-top: 3px solid var(--blue); }
     .methods article + article { border-left: 1px solid var(--line); }
@@ -80,7 +82,7 @@
     .methods p:not(.eyebrow), .ops p { color: var(--muted); font-size: .94rem; }
     .methods p + p { margin-top: .55rem; }
     .method-block + .method-block { margin-top: 2rem; }
-    .method-block > h3 { margin-bottom: .65rem; font-size: 1.25rem; }
+    .method-block > h3, .evaluator-catalog > h3 { margin-bottom: .65rem; font-size: 1.25rem; }
     .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
     .inputs div { padding: .8rem 1rem; background: var(--paper); }
     .inputs dt { color: var(--ink); font-weight: 750; }
@@ -156,6 +158,7 @@
       <span class="brand">Microsoft Foundry 学习手册</span>
       <nav aria-label="章节">
         <a href="#coverage">评估内容</a>
+        <a href="#built-in-evaluators">内置评估器</a>
         <a href="#methods">评估方法</a>
         <a href="#case">实战案例</a>
         <a href="#operations">生产落地</a>
@@ -250,6 +253,54 @@
         </div>
       </div>
       <p class="footnote">单轮评估看一条回复；会话级评估看整段交互。会话级文本评估需要 <code>messages</code> 格式；选择评估器前，核对其支持的粒度、输入和预览状态。</p>
+      <section id="built-in-evaluators" class="evaluator-catalog" aria-labelledby="built-in-evaluators-title">
+        <h3 id="built-in-evaluators-title">Foundry 内置评估器目录</h3>
+        <p>截至 2026 年 12 月 6 日，<a href="https://learn.microsoft.com/azure/foundry/concepts/built-in-evaluators">Microsoft Learn 内置评估器参考</a>列出 8 类、46 个条目，包含组合评估器、Rubric 和 Azure OpenAI Graders。下面保留官方名称，方便查找。<strong>† 表示预览版。</strong></p>
+        <div class="matrix" role="table" aria-labelledby="built-in-evaluators-title">
+          <div class="matrix-row matrix-header" role="row"><span role="columnheader">类别</span><span role="columnheader">主要评估什么</span><span role="columnheader">官方评估器名称</span></div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">通用质量（2）</span>
+            <span role="cell">回答是否连贯，表达是否自然易读。</span>
+            <span role="cell" lang="en">Coherence, Fluency</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">文本相似度（6）</span>
+            <span role="cell">回答与参考答案有多相似。F1、ROUGE 等主要衡量文字重合，不能直接判定事实是否正确。</span>
+            <span role="cell" lang="en">Similarity, F1 Score, BLEU, GLEU, ROUGE, METEOR</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">RAG（6）</span>
+            <span role="cell">能否检索到相关资料；回答是否切题、完整，以及是否有检索资料支撑。</span>
+            <span role="cell" lang="en">Retrieval, Document Retrieval, Groundedness, Groundedness Pro†, Relevance, Response Completeness†</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">风险与安全（10）</span>
+            <span role="cell">识别有害内容、受保护内容、间接提示注入、代码漏洞、无依据的用户属性推断、违规操作和敏感数据泄露。</span>
+            <span role="cell" lang="en">Hate and Unfairness, Sexual, Violence, Self-Harm, Protected Materials, Indirect Attack (XPIA), Code Vulnerability, Ungrounded Attributes, Prohibited Actions, Sensitive Data Leakage</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Agent 任务与工具（13）</span>
+            <span role="cell">是否理解意图、遵循指令并完成任务；是否选对工具、传对参数、调用成功并用对结果。也可组合评分。</span>
+            <span role="cell" lang="en">Task Adherence†, Task Completion†, Customer Satisfaction†, Intent Resolution†, Task Navigation Efficiency, Tool Call Accuracy, Tool Selection, Tool Input Accuracy, Tool Output Utilization, Tool Call Success, Quality Grader†, Output Quality†, Tool Use Quality†</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">音频（4）</span>
+            <span role="cell">对完整语音录音评估任务完成、连贯性、满意度和依据充分性。只支持会话级评估，需要 <code>gpt-realtime</code> 系列评审模型部署。</span>
+            <span role="cell" lang="en"><code>builtin.task_completion_audio</code>, <code>builtin.coherence_audio</code>, <code>builtin.customer_satisfaction_audio</code>, <code>builtin.groundedness_audio</code></span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">评分量表（1）</span>
+            <span role="cell">用自定义、加权的业务标准评分。Rubric 是平台能力，差旅项目的规则由项目自己定义。</span>
+            <span role="cell" lang="en">Rubric†</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Azure OpenAI Graders（4）</span>
+            <span role="cell">按规则分类、检查字符串、比较文本或输出自定义范围的分数。</span>
+            <span role="cell" lang="en">Model Labeler, String Checker, Text Similarity, Model Scorer</span>
+          </div>
+        </div>
+        <p class="footnote"><strong>对应差旅案例：</strong>项目用 Relevance、Task Adherence、Intent Resolution 和一个自定义 Rubric，未用 F1 或 ROUGE。要用 Tool Call Success 判断工具是否成功执行，应先确保评估能收到调用记录。<a href="#case-config">查看项目评估器配置</a>。</p>
+      </section>
     </section>
 
     <section id="methods" class="section wrap" aria-labelledby="methods-title">
@@ -422,7 +473,7 @@
 
           <h4>本地记录和运行时配置有什么区别？</h4>
           <p><code>.foundry/agent-metadata.yaml</code> 记录开发环境 <code>travel-concierge-af-dev</code>、<code>smoke</code>／<code>baseline</code> 标签、评估定义 ID、数据集 <code>v1</code> 和自定义评估器版本 <code>2</code>。缓存中的 v2 Rubric 与源码 JSON 内容一致，但评估 YAML 仍按名称引用资源，不能据此认定运行时锁定了这些版本。元数据中的三个内置阈值 <code>3.0</code> 也未在评估 YAML 显式传入；特别是 <code>Task Adherence</code> 是二元通过／失败，不能把 <code>3.0</code> 当成它已生效的门槛。</p>
-          <p><strong>运行状态：</strong>本地有 <code>evalId</code>（评估定义 ID），但没有找到运行报告或逐条分数，也未核实云端运行历史。定义已保存不等于评估已跑完。</p>
+          <p><strong>运行状态：</strong>项目已完成一次云端基线评估。该次运行使用云端注册的 <code>v1</code>，实际评估 20 条，不含本地新增的记忆召回和员工档案查询样本。<code>evalId</code> 标识评估定义，不是单次运行 ID。</p>
 
           <h4>运行前先对齐两处规则</h4>
           <ul>
