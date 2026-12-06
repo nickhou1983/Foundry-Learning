@@ -76,8 +76,11 @@
     .methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.4rem; border: 1px solid var(--line); background: var(--white); }
     .methods article { padding: 1.05rem 1.15rem; border-top: 3px solid var(--blue); }
     .methods article + article { border-left: 1px solid var(--line); }
-    .methods h3, .step-body h3, .ops h3 { margin: .16rem 0 .4rem; font-size: 1.08rem; }
+    .methods h4, .step-body h3, .step-body h4, .ops h3 { margin: .16rem 0 .4rem; font-size: 1.08rem; }
     .methods p:not(.eyebrow), .ops p { color: var(--muted); font-size: .94rem; }
+    .methods p + p { margin-top: .55rem; }
+    .method-block + .method-block { margin-top: 2rem; }
+    .method-block > h3 { margin-bottom: .65rem; font-size: 1.25rem; }
     .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
     .inputs div { padding: .8rem 1rem; background: var(--paper); }
     .inputs dt { color: var(--ink); font-weight: 750; }
@@ -240,29 +243,74 @@
 
     <section id="methods" class="section wrap" aria-labelledby="methods-title">
       <div class="section-head">
-        <div><p class="eyebrow">METHOD / 评分与运行</p><h2 id="methods-title">把评分方法和数据来源分开选</h2></div>
-        <p>评估器定义“怎么判”；数据和被测目标决定“判什么”。同一次运行可以组合内置和自定义评估器。</p>
+        <div><p class="eyebrow">METHOD / 评分与运行</p><h2 id="methods-title">评估方法与工作流</h2></div>
+        <p>评分方法决定“怎么判”，数据来源决定“拿什么来判”。选定两者后，再把样本、评估器、目标版本和通过标准组合成一次评估。<a href="#evaluation-workflow">跳到六步工作流</a></p>
       </div>
-      <div class="methods">
-        <article>
-          <p class="eyebrow">DETERMINISTIC</p><h3>确定性计算</h3>
-          <p>用明确规则检查字段、金额、日期或返回状态；F1、ROUGE 等文本重合指标也属于这一类。硬规则适合明确给出通过或失败。</p>
-        </article>
-        <article>
-          <p class="eyebrow">LLM-AS-A-JUDGE</p><h3>模型评审</h3>
-          <p>把问题、回答及必要的证据交给评审模型，按指标或自定义量表（Rubric）评分。适合判断语义、意图和质量，关键场景应用人工标注校准。</p>
-        </article>
-        <article>
-          <p class="eyebrow">SAFETY SERVICE</p><h3>专用安全评估</h3>
-          <p>使用内置安全评估器判断特定风险。AI 红队是另一种工作流：主动测试模型或 Agent 在对抗场景下的表现，并报告风险结果。</p>
-        </article>
+      <div class="method-block">
+        <h3>评分方法：依据什么判定？</h3>
+        <div class="methods">
+          <article>
+            <p class="eyebrow">DETERMINISTIC</p><h4>确定性计算</h4>
+            <p><strong>怎么判：</strong>用程序直接比较结构化结果和预期值。例如，缺发票且无例外时，<code>can_submit</code> 必须为 <code>false</code>；检查字段、金额或日期都适合用这种方法。</p>
+            <p><strong>看什么结果：</strong>业务断言通常输出通过／失败；F1、ROUGE 等算法返回文本重合度，不等同于语义正确。文本回复若没有可验证的字段，不要假装能用硬规则验证真实操作。</p>
+          </article>
+          <article>
+            <p class="eyebrow">LLM-AS-A-JUDGE</p><h4>模型评审</h4>
+            <p><strong>怎么判：</strong>将问题、回答和该指标要求的参考答案、上下文或工具记录交给评审模型。通用质量可用内置指标；业务质量可用自定义 Rubric，把“结论正确”“引用政策”“提示补件”分开评。</p>
+            <p><strong>看什么结果：</strong>按评估器返回的分数、通过状态或理由解读。先拿人工判定的正确、错误和边界样本校准；比较版本时固定评审模型、评分标准和阈值。</p>
+          </article>
+          <article>
+            <p class="eyebrow">RISK &amp; SAFETY</p><h4>安全与风险评估</h4>
+            <p><strong>怎么判：</strong>按场景挑选风险评估器，检查已有输出或 Agent 行为。例如，用脱敏样本判断回复是否暴露不该披露的信息；检查禁止操作则需要相关指令和行为证据。</p>
+            <p><strong>看什么结果：</strong>分风险类别看触发情况，核对分数方向、阈值和理由，不把风险分当质量分。AI 红队用于主动测试对抗场景；两者都不是实时拦截措施。</p>
+          </article>
+        </div>
+        <p class="footnote">确定性计算和模型评审是评分机制；安全与风险是评估方向，所用机制取决于具体评估器。</p>
       </div>
-      <dl class="inputs">
-        <div><dt>评现成输出</dt><dd>给已有问答或完整对话评分，不重新调用目标，适合审查一批已采集的输出。</dd></div>
-        <div><dt>运行目标再评分</dt><dd>把同一组输入发送给不同模型或 Agent 版本，分别评分，适合版本对比和回归。</dd></div>
-        <div><dt>模拟多轮用户</dt><dd>让模拟器按场景描述和 Agent 对话，检查澄清、规则遵循与任务完成；合成数据不替代真实样本。</dd></div>
-        <div><dt>评生产交互</dt><dd>用已部署响应或追踪记录（Trace）评估真实流量。生产失败可脱敏并沉淀为回归样本。</dd></div>
-      </dl>
+      <div class="method-block">
+        <h3>数据来源：回答从哪里来？</h3>
+        <dl class="inputs">
+          <div><dt>给现成输出评分</dt><dd>输入保存的问答或完整对话，直接评这些输出，不重新调用目标。适合审查一批已有答复，或验证不同评估器的判定是否一致。</dd></div>
+          <div><dt>运行目标再评分</dt><dd>输入问题和参考资料，指定模型或 Agent 版本。Foundry 调用目标生成新回答，再评分；数据集里已有的回答不会作为本次被评分的回答。适合版本回归。</dd></div>
+          <div><dt>模拟多轮用户</dt><dd>输入用户目标、背景和行为限制，由模拟器扮演用户与 Agent 交互。可以测试 Agent 是否会追问、记住约束并最终完成任务；仍需用真实样本校验代表性。</dd></div>
+          <div><dt>给生产交互评分</dt><dd>用已部署的响应或追踪记录（Trace）评估真实流量，不重放业务操作。适合发现测试集没覆盖的问题，将失败样本脱敏后补入回归集。</dd></div>
+        </dl>
+      </div>
+      <div class="method-block" id="evaluation-workflow">
+        <h3>从准备样本到发布决策：六步工作流</h3>
+        <ol class="steps">
+          <li><div class="step-body">
+            <h4>定义成功标准和评估粒度</h4>
+            <p>先写要回答的质量问题，再决定评单轮还是整段会话。例如，“有没有正确解释缺发票不能提交”可评单轮；“有没有在多轮对话中发现缺件、追问并完成检查”应评整段会话。事先约定哪些失败必须阻断发布。</p>
+          </div></li>
+          <li><div class="step-body">
+            <h4>准备证据和参考答案</h4>
+            <p>为样本加上稳定编号和场景标签，覆盖正常、边界、应拒绝三类情况。问答样本常见字段有 <code>query</code>、<code>context</code>、<code>ground_truth</code>；会话级文本使用 <code>messages</code>。评工具表现时须保留真实工具调用、参数和返回值。把用于调评分标准的样本与最终回归样本分开。</p>
+          </div></li>
+          <li><div class="step-body">
+            <h4>配置评估器、字段映射和阈值</h4>
+            <p>每个关键失败至少配一个能识别它的评估器。以报销问答为例：相关性看问题和回答，有据性还需要适用政策，完整性则对照参考答案。用少量已知对错的样本检查映射和阈值，确认结果能区分“切题但答错”和“有依据地答对”。</p>
+            <details>
+              <summary>字段映射速查：输入、回答和工具记录怎么区分</summary>
+              <p><code>{{item.query}}</code>、<code>{{item.context}}</code>、<code>{{item.ground_truth}}</code> 引用数据集字段。评已有文本时，回答可来自 <code>{{item.response}}</code>；调用目标生成文本时，回答通常来自 <code>{{sample.output_text}}</code>。需要且确实提供结构化 Agent 输出时，才用 <code>{{sample.output_items}}</code>。有字段不代表评估器会自动使用，需按所选评估器的输入要求映射。</p>
+            </details>
+          </div></li>
+          <li><div class="step-body">
+            <h4>先跑小样本，再提交基线运行</h4>
+            <p>通过 Portal 或 SDK 创建评估定义，再以具体数据源和目标版本提交异步运行。SDK 将两步分成 <code>evals.create</code> 与 <code>evals.runs.create</code>。先确认小样本有预期的评分结果，再用完整测试集建立基线，并记录评估定义 ID、运行 ID、数据集及目标版本。涉及写入或审批的工具应在测试环境或用替身执行。</p>
+          </div></li>
+          <li><div class="step-body">
+            <h4>读报告：先看覆盖率，再看通过率与失败原因</h4>
+            <p>先确认运行完成，再核对每个指标实际评分了多少样本。把目标调用异常、评估器缺字段或未产出结果，与实际业务失败分开统计。比如预期评 100 条，实际评了 90 条，其中 72 条通过：已评分样本的通过率为 80%，评分覆盖率为 90%，另有 10 条结论未知。</p>
+            <p>按场景看通过率，打开失败样本对照问题、回答、参考证据和评分理由。先确认失败是否真实，再判断该改数据、检索、指令、工具，还是评审标准。</p>
+          </div></li>
+          <li><div class="step-body">
+            <h4>复跑对比，再决定是否发布</h4>
+            <p>同一测试集、评估器、评审模型和阈值下比较基线与候选版本。重点检查“原来通过、现在失败”的样本；关键业务规则独立设门禁，不能用其他指标上涨抵消。上线后把新发现的失败脱敏回填测试集。</p>
+          </div></li>
+        </ol>
+        <p class="footnote"><a href="#case">查看旅行报销案例</a>，对照两条候选回答如何运用这套流程。</p>
+      </div>
     </section>
 
     <section id="case" class="section case" aria-labelledby="case-title">
@@ -338,6 +386,8 @@
         <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-overview">评估概览</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/concepts/built-in-evaluators">内置评估器</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-evaluators/custom-evaluators">自定义评估器</a></li>
+        <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-evaluators/rubric-evaluators">Rubric 评分量表</a></li>
+        <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/evaluation-datasets">评估数据集</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation">云端评估 SDK</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-results">运行结果</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/continuous-scheduled-evaluation">持续与定时评估</a></li>
