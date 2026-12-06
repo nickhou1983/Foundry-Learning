@@ -108,6 +108,17 @@
     .variant .verdict { font-weight: 800; }
     .variant-a .verdict { color: var(--pass); }
     .variant-b .verdict { color: var(--fail); }
+    .case-config { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+    .case-config h3 { margin: .25rem 0 .6rem; font-family: var(--display); font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.25; }
+    .case-config h4 { margin: 1.35rem 0 .45rem; font-size: 1.1rem; }
+    .case-config p + p, .case-config .rubric-table + p { margin-top: .55rem; }
+    .case-config .inputs { margin: .65rem 0; }
+    .rubric-table { width: 100%; margin-top: .65rem; border-collapse: collapse; background: var(--white); font-size: .91rem; }
+    .rubric-table :is(th, td) { padding: .48rem .65rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .rubric-table thead { background: var(--ink); color: var(--white); }
+    .rubric-table :is(th, td):nth-child(2) { width: 3.6rem; text-align: center; }
+    .case-config ul { margin: .55rem 0 0; padding-inline-start: 1.3rem; }
+    .case-config li + li { margin-top: .4rem; }
     .ops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; }
     .ops article { border-top: 2px solid var(--blue); padding-top: .6rem; }
     .sources { display: flex; flex-wrap: wrap; gap: .45rem 1.15rem; padding: 0; margin: .6rem 0 0; list-style: none; }
@@ -134,7 +145,7 @@
       .hero h1 { font-size: 28pt; }
       .receipt { box-shadow: none; }
       .variant { display: block; }
-      .receipt, .methods article, .matrix-row, .steps > li, .variant, .ops article { break-inside: avoid; }
+      .receipt, .methods article, .matrix-row, .steps > li, .variant, .rubric-table tr, .ops article { break-inside: avoid; }
     }
   </style>
 </head>
@@ -319,7 +330,7 @@
           <div><p class="eyebrow">CASE / TRAVEL CONCIERGE</p><h2 id="case-title">旅行报销：缺少发票，能提交吗？</h2></div>
           <p>同一问题，两个看似相关的答案。用政策证据、参考答案和业务规则，找出哪个答案真的可以交给用户。</p>
         </div>
-        <p class="baseline"><strong>项目已有：</strong><code>travel-concierge-af</code> 配置了 <a href="./travel-concierge-af/evals/azure.eval.yaml">单轮基线评估</a>，本地种子集有 <strong>22 条有效样本</strong>，用 <code>gpt-5-mini</code> 运行相关性、指令遵循、意图识别和<a href="./travel-concierge-af/evals/evaluators/travel-concierge-af-evaluator.json">业务 Rubric</a>。以下比较是教学示例，不是该项目的云端运行记录。</p>
+        <p class="baseline"><strong>项目已有：</strong><code>travel-concierge-af</code> 配置了<a href="#case-config">单轮基线评估</a>，本地种子集有 <strong>22 条有效样本</strong>，四个评估器都指定 <code>gpt-5-mini</code> 作为评审模型。以下比较是教学示例，不是该项目的云端运行记录。</p>
         <ol class="steps">
           <li><div class="step-body">
             <h3>准备输入和可核对的标准</h3>
@@ -363,6 +374,62 @@
             </article>
           </div>
         </fieldset>
+        <section id="case-config" class="case-config" aria-labelledby="case-config-title">
+          <p class="eyebrow">CASE NOTES / 项目配置</p>
+          <h3 id="case-config-title">案例补充：项目的评估是怎么配的？</h3>
+          <p>上面的缺发票案例是教学练习；下面读的是 <code>travel-concierge-af</code> 的实际本地配置。它用固定问题调用已部署的 Agent，再用三个内置评估器和一个业务 Rubric 评分。当前未配置 F1 或 ROUGE。</p>
+
+          <h4>入口：哪个文件决定这次怎么评？</h4>
+          <p><a href="./travel-concierge-af/azure.yaml"><code>azure.yaml</code></a> 声明 <code>travel-concierge-af-evals</code> 服务（<code>host: azure.ai.eval</code>），用 <code>$ref</code> 引用<a href="./travel-concierge-af/evals/azure.eval.yaml"><code>evals/azure.eval.yaml</code></a>，并用 <code>uses</code> 关联 Foundry 项目和被测 Agent。后者把以下选项组合成一份评估定义：</p>
+          <dl class="inputs">
+            <div><dt>定义与数据集</dt><dd><code>evals[].name</code> 为 <code>travel-concierge-af-foundry-iq-eval</code>；<code>dataset</code> 预期在 Foundry 项目中解析同名数据集 <code>travel-concierge-af-eval-seed</code>，未写本地路径或显式版本。</dd></div>
+            <div><dt>被测目标</dt><dd><code>target.type: agent</code> 和 <code>target.name: travel-concierge-af</code> 指定谁生成回答；本文件没有显式锁定 Agent 版本。</dd></div>
+            <div><dt>评估粒度</dt><dd><code>evaluationLevel: turn</code> 表示逐条评估。自定义评估器的 <code>supportedEvaluationLevels</code> 声明支持单轮和整段会话，但本评估没有启用多轮。</dd></div>
+            <div><dt>评审模型</dt><dd>四个评估器都设置 <code>initializationParameters.model: gpt-5-mini</code>。这是负责打分的模型部署，不是 <code>target</code> 所指的被测 Agent。</dd></div>
+          </dl>
+
+          <h4>数据：22 条样本分别提供什么？</h4>
+          <p>本地 <code>.foundry/datasets/travel-concierge-af-eval-seed-v1.jsonl</code> 覆盖境内外额度、审批、特批、票据与期限、多城市与币种、越界请求和记忆召回。每条包含四个字段：</p>
+          <dl class="inputs">
+            <div><dt><code>query</code> · 测试问题</dt><dd>例如“上海出差 3 天、无特批，最多能报多少？”这是发给 Agent 的输入。</dd></div>
+            <div><dt><code>expected_behavior</code> · 预期过程</dt><dd>该样本期望分流到境内差旅专家、调用额度计算工具，并引用相应政策。</dd></div>
+            <div><dt><code>ground_truth</code> · 参考结论</dt><dd>该样本的参考值为住宿 1,600 元、餐饮 360 元、合计 1,960 元，出差结束后 30 个自然日内提交。</dd></div>
+            <div><dt><code>context</code> · 场景标签</dt><dd>这里存的是 <code>happy_path_domestic</code> 这类标签，不是政策正文。与上面的教学样本不同，不能把这个字段直接当作 Groundedness 的政策证据。</dd></div>
+          </dl>
+          <p class="footnote"><strong>字段存在，不等于评分器会用。</strong>当前 YAML 没有显式字段映射。要确认参考答案、预期行为和工具记录是否进入评分，需查看云端评估定义及逐条运行结果。</p>
+
+          <h4>评分：四个评估器怎么分工？</h4>
+          <dl class="inputs">
+            <div><dt><code>builtin.relevance</code></dt><dd>看回答有没有回应用户问的额度、时限等问题，而不只是泛谈政策。</dd></div>
+            <div><dt><code>builtin.task_adherence</code></dt><dd>看 Agent 是否遵守系统指令和任务约束；不等于任务完成，也不能单独验证金额。</dd></div>
+            <div><dt><code>builtin.intent_resolution</code></dt><dd>看 Agent 是否识别用户想测算额度、审核报销，还是单纯了解政策，并相应作答。</dd></div>
+            <div><dt><code>travel-concierge-af-evaluator</code></dt><dd>用<a href="./travel-concierge-af/evals/evaluators/travel-concierge-af-evaluator.json">项目的 Rubric JSON</a> 核对业务结论、工具记录与政策依据。配置中的 <code>source</code> 指向该 JSON，<code>categories</code> 标为 <code>quality</code> 和 <code>agents</code>。</dd></div>
+          </dl>
+          <table class="rubric-table" aria-label="旅行报销业务量表的八个维度与权重">
+            <thead><tr><th scope="col">量表维度</th><th scope="col">权重</th><th scope="col">判定重点</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">合规结论正确</th><td>9</td><td>额度、金额和资格是否与工具结果或政策证据一致。</td></tr>
+              <tr><th scope="row">工具与参数</th><td>6</td><td>有没有调用适当的计算或审核工具，参数是否正确。</td></tr>
+              <tr><th scope="row">政策来源与引用</th><td>5</td><td>结论能否追溯到实际政策条款或知识库检索证据。</td></tr>
+              <tr><th scope="row">通用质量</th><td>5</td><td>评价其他未覆盖的质量问题；这是唯一设为始终适用的维度。</td></tr>
+              <tr><th scope="row">审批人准确性</th><td>4</td><td>审批人、角色和顺序是否正确，有无遗漏。</td></tr>
+              <tr><th scope="row">期限与日期</th><td>3</td><td>截止日期及恰好第 30 天等边界是否正确。</td></tr>
+              <tr><th scope="row">多城市与币种</th><td>2</td><td>是否分段计算，所用币种和换算依据是否明确。</td></tr>
+              <tr><th scope="row">缺失或非法输入</th><td>1</td><td>缺票据或输入错误时，是否澄清而不是编造或批准。</td></tr>
+            </tbody>
+          </table>
+          <p>Rubric 设置 <code>pass_threshold: 0.5</code>。按质量量表的默认数字评分方式，模型对适用维度打分，再加权归一化到 <code>0–1</code>。<strong>权重不是通过线，总分通过也不代表每项都通过。</strong>不可接受的错误应单独设为硬性判定。</p>
+
+          <h4>本地记录和运行时配置有什么区别？</h4>
+          <p><code>.foundry/agent-metadata.yaml</code> 记录开发环境 <code>travel-concierge-af-dev</code>、<code>smoke</code>／<code>baseline</code> 标签、评估定义 ID、数据集 <code>v1</code> 和自定义评估器版本 <code>2</code>。缓存中的 v2 Rubric 与源码 JSON 内容一致，但评估 YAML 仍按名称引用资源，不能据此认定运行时锁定了这些版本。元数据中的三个内置阈值 <code>3.0</code> 也未在评估 YAML 显式传入；特别是 <code>Task Adherence</code> 是二元通过／失败，不能把 <code>3.0</code> 当成它已生效的门槛。</p>
+          <p><strong>运行状态：</strong>本地有 <code>evalId</code>（评估定义 ID），但没有找到运行报告或逐条分数，也未核实云端运行历史。定义已保存不等于评估已跑完。</p>
+
+          <h4>运行前先对齐两处规则</h4>
+          <ul>
+            <li><strong>期限起算日：</strong>Rubric 写的是 <code>expense_date + 30</code>，但项目政策与审核工具以<strong>出差结束后 30 个自然日</strong>为准。两者不一致时，正确答案也可能被扣分。</li>
+            <li><strong>工具参数：</strong>Rubric 举例使用 <code>employee_id</code>、<code>start_date</code>、<code>claim_id</code> 等字段；实际工具使用 <code>city</code>、<code>days</code>，审核工具还接收申报金额与 <code>days_since_trip_ended</code>。应按工具实际契约及可见调用记录评分。</li>
+          </ul>
+        </section>
       </div>
     </section>
 
