@@ -589,7 +589,7 @@
         <span>Microsoft Foundry 技术文档与演示门户</span>
       </a>
       <nav class="nav-links">
-        <a href="#html-docs">交互式 HTML 文档 (5)</a>
+        <a href="#html-docs">交互式 HTML 文档 (6)</a>
         <a href="#live-preview">在线同屏预览</a>
         <a href="#manuals">配套实战手册与工程 (9)</a>
         <a href="https://github.com/nickhou1983/Foundry-Learning" target="_blank" rel="noopener" class="repo-btn">GitHub 仓库 ↗</a>
@@ -612,11 +612,11 @@
 
       <div class="toolbar">
         <div class="search-box">
-          <input type="search" id="searchInput" placeholder="搜索文档标题、算法关键字（如 Memory、BM25、HNSW、RRF、MCP、Harness、Agent 365）..." aria-label="搜索文档" />
+          <input type="search" id="searchInput" placeholder="搜索文档标题、关键词（如 Memory、BM25、MCP、Harness、Guardrails、护栏）..." aria-label="搜索文档" />
         </div>
         <div class="filter-pills">
-          <button class="filter-btn active" data-filter="all">全部资源 (14)</button>
-          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (5)</button>
+          <button class="filter-btn active" data-filter="all">全部资源 (15)</button>
+          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (6)</button>
           <button class="filter-btn" data-filter="manual">Markdown 深度手册 (6)</button>
           <button class="filter-btn" data-filter="project">架构图与示例工程 (3)</button>
         </div>
@@ -826,6 +826,34 @@
             <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-foundry-evaluation-guide.zh-CN.html', 4)">在下方预览窗加载</button>
           </div>
         </article>
+ 
+        <article class="html-card filterable" data-category="html" data-keywords="microsoft foundry guardrails 护栏 内容安全 prompt shields 提示注入 pii task adherence 网络出站 egress groundedness 阻断 工具调用">
+          <div>
+            <div class="card-top">
+              <span class="tag cyan">交互式护栏学习指南 · HTML</span>
+              <span class="doc-Path">microsoft-foundry-guardrails-guide.zh-CN.html</span>
+            </div>
+            <h3><a href="./microsoft-foundry-guardrails-guide.zh-CN.html">Microsoft Foundry 护栏：从回答安全到行动安全</a></h3>
+            <p class="card-desc">介绍输入、工具调用、工具返回与输出四个检查位置，解释内容安全、提示注入、敏感信息、任务对齐与网络出站控制的能力和边界。</p>
+            <ul class="feature-list">
+              <li>交互式检查位置、阻断强度演示与旅行助手情境</li>
+              <li>模型与 Hosted Agent 默认策略、协议限制及失败放行注意事项</li>
+              <li>离线可读，支持打印与保存 PDF，附官方资料和上线检查清单</li>
+            </ul>
+            <div class="quick-jumps">
+              <span class="quick-jumps-label">章节快速直达：</span>
+              <div class="jump-links">
+                <a href="./microsoft-foundry-guardrails-guide.zh-CN.html#capabilities">核心能力</a>
+                <a href="./microsoft-foundry-guardrails-guide.zh-CN.html#availability">适用范围与默认策略</a>
+                <a href="./microsoft-foundry-guardrails-guide.zh-CN.html#operations">生产落地</a>
+              </div>
+            </div>
+          </div>
+          <div class="card-actions">
+            <a href="./microsoft-foundry-guardrails-guide.zh-CN.html" class="btn btn-primary">打开完整 HTML 指南 →</a>
+            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-foundry-guardrails-guide.zh-CN.html', 5)">在下方预览窗加载</button>
+          </div>
+        </article>
       </div>
 
       <!-- Inline Live Preview Stage -->
@@ -846,6 +874,9 @@
             </button>
             <button type="button" class="preview-tab" id="tab-4" onclick="switchPreview('./microsoft-foundry-evaluation-guide.zh-CN.html', 4)">
               预览：Microsoft Foundry 评估服务
+            </button>
+            <button type="button" class="preview-tab" id="tab-5" onclick="switchPreview('./microsoft-foundry-guardrails-guide.zh-CN.html', 5)">
+              预览：Microsoft Foundry 护栏
             </button>
           </div>
           <a id="previewOpenLink" href="./microsoft-foundry-guide.zh-CN.html" target="_blank" rel="noopener" class="btn btn-secondary" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;">

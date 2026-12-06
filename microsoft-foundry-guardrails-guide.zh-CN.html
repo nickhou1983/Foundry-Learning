@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Microsoft Foundry 护栏中文学习指南：四个检查位置、内容安全、Prompt Shields、任务对齐、网络出站控制，以及生产落地的限制与误区。" />
+  <meta name="color-scheme" content="light" />
+  <title>Microsoft Foundry 护栏指南 · 从回答安全到行动安全</title>
+  <style>
+    :root {
+      --canvas: #edf3f8;
+      --paper: #ffffff;
+      --ink: #172c42;
+      --blue: #2459a8;
+      --teal: #14756f;
+      --amber: #9a5c15;
+      --line: #cbd8e5;
+      --muted: #52677b;
+      --display: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      --body: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --mono: "SFMono-Regular", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--body); line-height: 1.8; }
+    a { color: var(--blue); text-underline-offset: 4px; }
+    a:hover { text-decoration-thickness: 2px; }
+    button, select, input { font: inherit; }
+    button, select { color: var(--ink); }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+    ::selection { background: #cfe1ff; }
+    h1, h2, h3, p { margin-top: 0; }
+    h2 { font-size: clamp(25px, 3vw, 34px); letter-spacing: -.03em; line-height: 1.4; margin-bottom: 14px; }
+    h3 { font-size: 19px; line-height: 1.5; margin-bottom: 10px; }
+    p { margin-bottom: 16px; }
+    code { font-family: var(--mono); font-size: .87em; overflow-wrap: anywhere; background: var(--canvas); padding: 2px 5px; border-radius: 4px; }
+    small { font-size: 13px; }
+    .skip { position: fixed; top: -80px; left: 18px; z-index: 10; padding: 12px; background: var(--paper); }
+    .skip:focus { top: 12px; }
+    .topbar { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }
+    .topbar-inner { max-width: 1380px; margin: auto; padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; gap: 12px; align-items: center; font-weight: 650; font-size: 14px; }
+    .brand-mark { width: 28px; height: 30px; border: 2px solid var(--blue); border-radius: 4px 4px 12px 12px; display: grid; place-items: center; color: var(--blue); font-size: 13px; }
+    .top-actions { display: flex; align-items: center; gap: 18px; font-size: 13px; }
+    .print-button { display: none; background: var(--ink); color: var(--paper); border: 0; border-radius: 6px; padding: 7px 14px; }
+    .js .print-button { display: inline-block; }
+    .hero { max-width: 1316px; margin: 0 auto; padding: 62px 32px 42px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; align-items: center; }
+    .eyebrow { display: block; font-family: var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--blue); font-size: 12px; margin-bottom: 16px; }
+    h1 { font-family: var(--display); font-size: clamp(38px, 4.6vw, 64px); font-weight: 700; line-height: 1.24; letter-spacing: -.04em; margin-bottom: 25px; }
+    h1 em { font-style: normal; color: var(--blue); }
+    .hero-lead { color: var(--muted); font-size: 17px; max-width: 570px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; color: var(--muted); margin-top: 23px; }
+    .hero-link { display: inline-block; font-size: 14px; font-weight: 600; margin-top: 8px; }
+    .boundary-map { padding: 24px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; position: relative; }
+    .map-title { font-size: 12px; font-family: var(--mono); color: var(--muted); display: flex; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+    .map-route { display: grid; grid-template-columns: 22px 1fr; gap: 0 14px; margin-top: 12px; }
+    .route-line { display: flex; justify-content: center; position: relative; padding-top: 15px; }
+    .route-line::before { content: ""; position: absolute; width: 2px; background: var(--line); top: 0; bottom: 0; }
+    .route-dot { width: 13px; height: 13px; border: 3px solid var(--blue); background: var(--paper); border-radius: 50%; z-index: 1; margin-top: 5px; }
+    .route-row { padding: 11px 0; display: flex; justify-content: space-between; gap: 10px; align-items: center; border-bottom: 1px solid var(--canvas); }
+    .route-row strong { font-size: 15px; }
+    .route-row span { font-size: 12px; color: var(--muted); }
+    .route-row .preview-label { color: var(--amber); }
+    .map-egress { margin-top: 18px; border: 1px dashed var(--teal); background: #f1f9f7; border-radius: 6px; color: var(--teal); font-size: 13px; padding: 10px 12px; }
+    .layout { max-width: 1316px; margin: 0 auto; padding: 0 32px 60px; display: grid; grid-template-columns: 205px minmax(0, 1fr); gap: 40px; align-items: start; }
+    .toc { position: sticky; top: 95px; padding-top: 20px; font-size: 13px; }
+    .toc-label { font-family: var(--mono); color: var(--muted); font-size: 11px; letter-spacing: .1em; margin-bottom: 12px; }
+    .toc a { display: block; padding: 8px 12px; text-decoration: none; color: var(--muted); border-left: 2px solid var(--line); }
+    .toc a:hover, .toc a[aria-current="location"] { border-color: var(--blue); color: var(--blue); background: #e1ebf7; }
+    .toc-note { color: var(--muted); font-size: 12px; padding: 17px 12px; line-height: 1.7; }
+    main { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: clip; }
+    .chapter { padding: 42px 40px; border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
+    .chapter:last-child { border: 0; }
+    .section-kicker { font-size: 12px; color: var(--teal); font-weight: 600; margin-bottom: 10px; }
+    .intro { color: var(--muted); max-width: 760px; }
+    .notice { border: 1px solid #e5d4b8; border-radius: 6px; padding: 14px 18px; background: #fcf6ec; margin: 20px 0; font-size: 14px; }
+    .notice.info { border-color: var(--line); background: #f0f5fd; }
+    .notice p:last-child { margin-bottom: 0; }
+    .definition { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 24px 0; }
+    .definition > div { padding: 18px 0; border-top: 2px solid var(--blue); }
+    .definition small { font-family: var(--mono); color: var(--blue); }
+    .definition strong { display: block; font-size: 18px; margin: 7px 0; }
+    .definition p { font-size: 14px; color: var(--muted); margin: 0; }
+    .button-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
+    .checkpoint-button { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); padding: 9px 13px; font-size: 14px; }
+    .checkpoint-button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--paper); }
+    .checkpoint-panel { background: var(--canvas); padding: 24px; border-radius: 8px; margin-bottom: 14px; }
+    .checkpoint-panel p { font-size: 14px; }
+    .checkpoint-panel p:last-child { margin-bottom: 0; }
+    .panel-label { font-family: var(--mono); color: var(--blue); font-size: 12px; }
+    .table-wrap { overflow-x: auto; margin: 22px 0; border: 1px solid var(--line); border-radius: 7px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+    caption { text-align: left; padding: 12px 15px; font-weight: 600; background: var(--paper); }
+    th { font-weight: 600; background: var(--canvas); white-space: nowrap; }
+    th, td { padding: 12px 15px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+    td:first-child { font-weight: 600; }
+    .tag { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 500; vertical-align: middle; background: var(--canvas); color: var(--muted); }
+    .tag.preview { color: var(--amber); background: #fcf1df; }
+    .tag.ga { color: var(--teal); background: #e7f5f0; }
+    .capability { padding: 24px 0; border-top: 1px solid var(--line); }
+    .capability p { font-size: 14px; }
+    .cap-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .cap-head h3 { margin: 0; }
+    .cap-en { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .mini { background: var(--canvas); padding: 18px; border-radius: 7px; }
+    .mini h3 { font-size: 16px; }
+    .mini p { font-size: 14px; margin-bottom: 0; }
+    details { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 6px; padding: 11px 15px; font-size: 14px; }
+    summary { cursor: pointer; font-weight: 600; }
+    details p, details ul { margin-top: 12px; margin-bottom: 0; }
+    li { margin-bottom: 8px; }
+    ul, ol { padding-left: 23px; }
+    .source-link { font-size: 12px; display: inline-block; margin-top: 10px; }
+    .severity-control { border: 0; margin: 18px 0; padding: 0; }
+    .severity-control legend { font-size: 14px; font-weight: 600; margin-bottom: 9px; }
+    .severity-options { display: flex; flex-wrap: wrap; gap: 9px; }
+    .severity-options label { border: 1px solid var(--line); padding: 6px 13px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+    .severity-options label:has(input:checked) { border-color: var(--blue); background: #eef4ff; }
+    input[type="radio"], input[type="checkbox"] { accent-color: var(--blue); }
+    #severity-table tr.blocked { background: #fcf6ec; }
+    .sample-verdict { color: var(--muted); font-weight: 500; }
+    tr.blocked .sample-verdict { color: var(--amber); }
+    .live-note { margin-top: 12px; color: var(--blue); font-size: 14px; }
+    .demo { padding: 24px; background: var(--canvas); border-radius: 8px; }
+    .demo select { width: 100%; max-width: 540px; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 11px; margin: 8px 0 18px; }
+    .demo label { display: block; font-size: 13px; font-weight: 600; }
+    .demo-script { font-size: 15px; margin-bottom: 18px; }
+    .scenario-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .scenario-step { background: var(--paper); border: 1px solid var(--line); padding: 17px; border-radius: 6px; }
+    .scenario-step small { color: var(--blue); font-weight: 600; }
+    .scenario-step p { font-size: 14px; margin: 8px 0 0; }
+    .scenario-step:last-child { border-color: var(--amber); }
+    .fine { font-size: 12px; color: var(--muted); }
+    .demo .fine { margin: 16px 0 0; }
+    .mode { border-top: 2px solid var(--teal); padding-top: 16px; }
+    .mode p { font-size: 14px; }
+    .checklist { list-style: none; padding: 0; }
+    .checklist li { margin: 0; border-bottom: 1px solid var(--line); }
+    .checklist label { display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; font-size: 14px; cursor: pointer; }
+    .checklist input { width: 17px; height: 17px; margin-top: 5px; flex-shrink: 0; }
+    .checklist label:has(input:checked) { color: var(--teal); }
+    .sources { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; list-style: none; padding: 0; }
+    .sources li { border-top: 1px solid var(--line); padding: 11px 0; margin: 0; font-size: 13px; }
+    .sources a { display: inline-block; }
+    .footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 1050px) {
+      .hero { gap: 30px; }
+      .layout { grid-template-columns: 155px minmax(0, 1fr); gap: 24px; }
+      .chapter { padding: 34px 28px; }
+    }
+    @media (max-width: 780px) {
+      html { scroll-padding-top: 110px; }
+      .topbar-inner { padding: 12px 18px; }
+      .brand { font-size: 12px; gap: 8px; }
+      .top-actions { gap: 10px; font-size: 12px; }
+      .hero { grid-template-columns: 1fr; padding: 36px 20px 28px; gap: 22px; }
+      .hero-lead { font-size: 15px; }
+      .boundary-map { padding: 20px; }
+      .layout { display: block; padding: 0 16px 30px; }
+      .toc { position: static; padding: 0 0 22px; }
+      .toc nav { display: flex; gap: 7px; flex-wrap: wrap; }
+      .toc a { border: 1px solid var(--line); border-radius: 5px; padding: 5px 10px; font-size: 12px; }
+      .toc-label, .toc-note { display: none; }
+      .chapter { padding: 30px 22px; }
+      .split, .sources { grid-template-columns: 1fr; }
+      .definition { gap: 12px; }
+      .definition strong { font-size: 16px; }
+      .definition p { font-size: 13px; }
+    }
+    @media (max-width: 440px) {
+      .brand-mark { display: none; }
+      .top-actions a { display: none; }
+      .definition, .scenario-flow { grid-template-columns: 1fr; gap: 8px; }
+      .definition > div { padding: 12px 0; }
+      .checkpoint-button { flex: 1 1 40%; }
+      .chapter { padding: 28px 17px; }
+      .demo { padding: 18px; }
+      th, td { padding: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @page { size: A4; margin: 16mm; }
+    @media print {
+      body { background: white; color: #172c42; font-size: 10pt; }
+      .topbar, .toc, .hero-link, .button-group, .severity-control, .demo select, .demo label, .skip { display: none !important; }
+      .hero { padding: 0 0 20px; gap: 22px; }
+      h1 { font-size: 29pt; }
+      h2 { font-size: 20pt; }
+      h3 { font-size: 13pt; }
+      .hero-lead { font-size: 11pt; }
+      .layout { display: block; padding: 0; }
+      main { border: 0; overflow: visible; }
+      .chapter { padding: 24px 0; }
+      .checkpoint-panel[hidden] { display: block !important; }
+      .checkpoint-panel, .mini, .notice, .boundary-map, .scenario-step { break-inside: avoid; }
+      .table-wrap { overflow: visible; }
+      table { font-size: 9pt; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; }
+      details { border: 0; padding: 8px 0; }
+      details > :not(summary) { display: block !important; }
+      a { color: #172c42; }
+      .sources a::after { content: " " attr(href); display: block; font-size: 8pt; overflow-wrap: anywhere; font-family: var(--mono); }
+      .sources { grid-template-columns: 1fr; }
+      .sources li { break-inside: avoid; }
+      .footer { font-size: 9pt; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#overview">跳转到正文</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✓</span>FOUNDRY / 护栏学习指南</div>
+      <div class="top-actions">
+        <a href="./index.html">返回学习门户</a>
+        <a href="#references">官方资料</a>
+        <button class="print-button" id="print-button" type="button">打印 / 保存 PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <span class="eyebrow">Microsoft Foundry · Guardrails &amp; controls</span>
+      <h1 id="page-title">不只管住回答，<br />还要守住<em>行动边界。</em></h1>
+      <p class="hero-lead">当 AI 能读取网页、调用工具、修改数据，安全检查就不能只放在最后一句回答上。理解 Foundry 如何在运行时发现风险，以及哪些责任仍然属于你的应用。</p>
+      <a class="hero-link" href="#intervention">从四个检查位置开始 →</a>
+      <div class="meta"><span>中文技术介绍 · 面向开发者与架构师</span><span>资料核对：2026-12-06</span><span>单文件 · 离线可读</span></div>
+    </div>
+    <div class="boundary-map" role="img" aria-label="Agent 运行链上的四个检查位置：用户输入、工具调用、工具返回、最终输出。支持的 Agent 还可使用网络出站控制。">
+      <div class="map-title"><span>AGENT RUNTIME / 检查边界</span><span>风险 → 决策</span></div>
+      <div class="map-route">
+        <div class="route-line"><span class="route-dot"></span></div><div class="route-row"><strong>用户输入</strong><span>进入模型之前</span></div>
+        <div class="route-line"><span class="route-dot"></span></div><div class="route-row"><strong>工具调用</strong><span class="preview-label">执行之前 · 预览</span></div>
+        <div class="route-line"><span class="route-dot"></span></div><div class="route-row"><strong>工具返回</strong><span class="preview-label">进入记忆之前 · 预览</span></div>
+        <div class="route-line"><span class="route-dot"></span></div><div class="route-row"><strong>最终输出</strong><span>展示给用户之前 / 期间</span></div>
+      </div>
+      <div class="map-egress">网络出站控制：在内容检查之外，限制实际连接的目的地。</div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <aside class="toc" aria-label="文章目录">
+      <div class="toc-label">READING MAP</div>
+      <nav>
+        <a href="#overview">护栏是什么</a>
+        <a href="#intervention">四个检查位置</a>
+        <a href="#capabilities">核心能力</a>
+        <a href="#scenario">旅行助手案例</a>
+        <a href="#availability">适用范围与默认策略</a>
+        <a href="#streaming">阻断与流式输出</a>
+        <a href="#operations">配置与上线检查</a>
+        <a href="#references">官方参考资料</a>
+      </nav>
+      <p class="toc-note">预览能力、协议支持和区域可用性会变化。本文是学习材料，不是合规认证或安全保证。</p>
+    </aside>
+    <main>
+      <section class="chapter" id="overview" aria-labelledby="overview-title">
+        <div class="section-kicker">概念 / 从内容过滤到运行时控制</div>
+        <h2 id="overview-title">护栏是策略，不是一句“请遵守规则”</h2>
+        <p class="intro">Foundry 使用 Azure AI Content Safety 等检测能力，在模型或 Agent 的指定边界检查风险。Guardrail 是一组有名称的控制项，可分配给多个模型或 Agent。</p>
+        <div class="definition">
+          <div><small>RISK</small><strong>检测什么</strong><p>有害内容、提示注入、敏感信息、任务偏离等。</p></div>
+          <div><small>INTERVENTION POINT</small><strong>在哪里检测</strong><p>用户输入、工具调用、工具返回或最终输出。</p></div>
+          <div><small>ACTION</small><strong>检测后做什么</strong><p>返回标注，或标注并阻断；具体动作依能力而定。</p></div>
+        </div>
+        <p>例如：<strong>间接提示注入 + 工具返回 + 标注并阻断</strong>，用于在外部网页的恶意指令进入 Agent 上下文之前停止交互。</p>
+        <div class="notice info"><strong>三个层次要分开：</strong>模型过滤保护模型调用；Agent 护栏保护 Agent 边界；独立 Content Safety API 返回检测信号，应用要自行实现阻断、审核或路由。</div>
+        <p class="fine">护栏不是 RBAC、企业 DLP、业务规则校验或人工批准的替代品。检测模型也可能误报或漏报。</p>
+      </section>
+
+      <section class="chapter" id="intervention" aria-labelledby="intervention-title">
+        <div class="section-kicker">运行链 / 每个边界保护不同对象</div>
+        <h2 id="intervention-title">把检查放到风险发生的位置</h2>
+        <p class="intro">点击检查位置，查看对象、风险和阻断效果。单纯的模型部署只有输入与输出边界；工具中间环节属于支持的 Agent 能力。</p>
+        <div class="button-group" aria-label="选择检查位置">
+          <button class="checkpoint-button" type="button" data-panel="point-input" aria-pressed="true" aria-controls="point-input">用户输入</button>
+          <button class="checkpoint-button" type="button" data-panel="point-call" aria-pressed="false" aria-controls="point-call">工具调用 · 预览</button>
+          <button class="checkpoint-button" type="button" data-panel="point-response" aria-pressed="false" aria-controls="point-response">工具返回 · 预览</button>
+          <button class="checkpoint-button" type="button" data-panel="point-output" aria-pressed="false" aria-controls="point-output">最终输出</button>
+        </div>
+        <div class="checkpoint-panel" id="point-input">
+          <span class="panel-label">USER INPUT</span><h3>在模型或 Agent 开始处理之前</h3>
+          <p><strong>检查对象：</strong>提交的用户内容，以及按接口要求标记的参考文档。</p>
+          <p><strong>常见控制：</strong>四大有害内容类别、用户提示攻击、文档中的间接攻击。</p>
+          <p><strong>阻断效果：</strong>拒绝违反策略的输入，避免继续执行。不同 API 的错误响应形式需要分别处理。</p>
+        </div>
+        <div class="checkpoint-panel" id="point-call">
+          <span class="panel-label">TOOL CALL / PREVIEW</span><h3>在实际执行工具之前</h3>
+          <p><strong>检查对象：</strong>拟调用工具的名称、参数和发送内容；相关控制也可分析动作与任务的关系。</p>
+          <p><strong>常见控制：</strong>有害内容检查、任务对齐信号；具体组合受接口和工具支持限制。</p>
+          <p><strong>阻断效果：</strong>对支持的工具不执行该调用，Agent 停止并等待后续用户输入。它不能代替工具授权。</p>
+        </div>
+        <div class="checkpoint-panel" id="point-response">
+          <span class="panel-label">TOOL RESPONSE / PREVIEW</span><h3>在外部内容进入 Agent 记忆之前</h3>
+          <p><strong>检查对象：</strong>支持工具返回的资料、网页、邮件或其他内容。</p>
+          <p><strong>常见控制：</strong>间接提示注入，防止资料中的隐藏指令接管 Agent。</p>
+          <p><strong>阻断效果：</strong>停止 Agent，并阻止被拦截内容保存到 Agent 记忆。不能仅依靠最终回答过滤补救。</p>
+        </div>
+        <div class="checkpoint-panel" id="point-output">
+          <span class="panel-label">OUTPUT</span><h3>在向用户释放内容时</h3>
+          <p><strong>检查对象：</strong>模型完成内容或 Agent 最终输出。</p>
+          <p><strong>常见控制：</strong>有害内容、受保护文本与代码、个人信息；模型还支持特定 Groundedness 控制。</p>
+          <p><strong>阻断效果：</strong>阻止或终止输出，具体取决于接口、同步 / 异步过滤和流式行为。</p>
+        </div>
+        <div class="notice"><strong>不是所有工具都会被扫描。</strong>当前官方列出的支持工具包括 Foundry IQ / Azure AI Search、Azure Functions、OpenAPI、SharePoint Grounding、Fabric Data Agent、Bing Grounding、Bing Custom Search 和 Browser Automation。不能假定任意自定义工具或 MCP 工具自动受到保护。</div>
+        <a class="source-link" href="https://learn.microsoft.com/en-us/azure/foundry/guardrails/intervention-points" target="_blank" rel="noopener noreferrer">查看检查位置及支持工具 ↗</a>
+      </section>
+
+      <section class="chapter" id="capabilities" aria-labelledby="capabilities-title">
+        <div class="section-kicker">能力 / 每种控制解决一种问题</div>
+        <h2 id="capabilities-title">内容、指令、隐私、任务与网络</h2>
+        <p class="intro">以下状态描述具体功能；Agent 内容安全护栏整体仍为预览。不同检查位置和 API 不一定支持同一组控制。</p>
+
+        <article class="capability">
+          <div class="cap-head"><h3>有害内容过滤</h3><span class="cap-en">Content harms</span></div>
+          <p>检测 <strong>Hate（仇恨与歧视）、Sexual（性内容）、Violence（暴力）、Self-harm（自伤）</strong>四类风险。结合上下文分类，不是简单的敏感词匹配；医学、新闻、历史等正常讨论仍要验证误报。</p>
+          <fieldset class="severity-control">
+            <legend>选择阻断强度，观察哪些“已分类严重程度”会被阻断</legend>
+            <div class="severity-options">
+              <label><input type="radio" name="blocking" value="off" /> Off</label>
+              <label><input type="radio" name="blocking" value="low" /> Low</label>
+              <label><input type="radio" name="blocking" value="medium" checked /> Medium</label>
+              <label><input type="radio" name="blocking" value="high" /> High</label>
+            </div>
+          </fieldset>
+          <div class="table-wrap">
+            <table id="severity-table">
+              <caption>严重程度 ≠ 阻断强度 · 默认演示 Medium</caption>
+              <thead><tr><th scope="col">内容已被分类为</th><th scope="col">选定强度下的行为</th><th scope="col">概念</th></tr></thead>
+              <tbody>
+                <tr data-level="0"><th scope="row">Safe</th><td class="sample-verdict">不因该类别阻断</td><td>安全内容</td></tr>
+                <tr data-level="1"><th scope="row">Low severity</th><td class="sample-verdict">不因该类别阻断</td><td>低严重程度</td></tr>
+                <tr data-level="2" class="blocked"><th scope="row">Medium severity</th><td class="sample-verdict">阻断</td><td>中严重程度</td></tr>
+                <tr data-level="3" class="blocked"><th scope="row">High severity</th><td class="sample-verdict">阻断</td><td>高严重程度</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="severity-description" class="live-note" aria-live="polite">Medium：阻断中、高严重程度内容；Low 更宽松，High 更严格。</p>
+          <p class="fine">这只是阈值关系演示，不执行内容分类。“不因该类别阻断”不代表通过所有安全检查。</p>
+          <details><summary>默认值、关闭限制与中文支持</summary><p>核心过滤默认通常为 Medium。所有客户可以关闭输入端核心有害内容过滤；输出端关闭或仅标注通常需要 modified guardrails 审批。中文属于四类文本分类器已训练和测试的语言，但仍须评估业务样本。</p></details>
+        </article>
+
+        <article class="capability">
+          <div class="cap-head"><h3>提示攻击防护</h3><span class="cap-en">Prompt Shields</span></div>
+          <div class="split">
+            <div class="mini"><h3>直接攻击 · 用户输入</h3><p>识别试图改变系统规则、伪造对话、替换身份或利用编码规避约束的模式。<strong>用户提示攻击检测默认开启。</strong></p></div>
+            <div class="mini"><h3>间接攻击 · 外部资料</h3><p>识别文档、邮件、网页和工具结果中的隐藏指令。<strong>文档攻击检测默认关闭，需显式开启。</strong></p></div>
+          </div>
+          <details><summary>正确划分“指令”与“资料”</summary><p>可信系统提示词放在 system 角色，不要混进待检测用户输入。第三方资料按接口要求传入 documents 或使用规定的文档分隔符。检测器不独立验证来源；来源划分由应用负责。Prompt Shields 主要在英文上训练和评估，中文等场景需单独验证。</p></details>
+          <p style="margin-top: 16px;"><strong>没有检测到注入 ≠ 内容可信。</strong>Prompt Shields 不判断事实准确性、业务授权或任务对齐。独立 Content Safety API 返回检测信号，阻断需要应用逻辑。</p>
+        </article>
+
+        <article class="capability">
+          <div class="cap-head"><h3>降低外部文档的信任等级</h3><span class="cap-en">Spotlighting</span><span class="tag preview">预览</span></div>
+          <p>使用特殊格式和 Base64 转换处理第三方文档，帮助模型把外部内容当作低信任资料，而不是控制指令。它是 Prompt Shields 的补充，而不是完整防注入方案。</p>
+          <p class="fine">默认关闭；仅适用于 Chat Completions 模型调用，不支持 Agent 护栏。转换会增加 token，可能提高费用或触及上下文限制；回答也可能提及资料编码。</p>
+        </article>
+
+        <article class="capability">
+          <div class="cap-head"><h3>受保护材料检测</h3><span class="cap-en">Protected material</span></div>
+          <p>识别模型输出与已知受保护文本或公开代码的匹配风险。代码检测结果可包含示例 GitHub 来源与许可证，应用应展示引用并处理许可证义务。</p>
+          <div class="mini"><p><strong>边界：</strong>这不是完整版权审查。没有命中，不代表内容一定可以自由使用；有代码来源，也不代表许可证义务已经履行。</p></div>
+        </article>
+
+        <article class="capability">
+          <div class="cap-head"><h3>个人信息与敏感实体检测</h3><span class="cap-en">PII</span><span class="tag preview">预览</span></div>
+          <p>按配置检测姓名、邮箱、电话、地址、身份号码、财务信息，以及部分 Azure 连接字符串、存储密钥等实体。专项文档主要描述模型输出检测：<strong>仅标注</strong>或<strong>标注并阻断整个输出</strong>，可按实体类别配置。</p>
+          <details><summary>不要把 PII 过滤等同于自动脱敏或 DLP</summary><p>具体脱敏动作与检查位置需按接口验证。输出端检查不能阻止信息已经进入日志、缓存或工具请求，也不能替代数据访问权限、企业 DLP 或密钥管理。不是所有企业秘密都属于可识别的 PII 实体。</p></details>
+        </article>
+
+        <article class="capability">
+          <div class="cap-head"><h3>回答依据检查</h3><span class="cap-en">Groundedness</span><span class="tag preview">预览 · 已宣布退役</span></div>
+          <p>检查回答是否得到提供的资料支持。例如资料写“7 天内退款”，回答却说“30 天”，就与资料不一致。<strong>有依据 ≠ 客观真实：</strong>资料本身错误或过时，回答仍可能忠实地复述错误。</p>
+          <div class="notice"><strong>2027-04-30 退役提醒：</strong>官方已宣布 Azure AI Content Safety 和 Azure OpenAI 的 Groundedness detection 能力将于此日退役。不要把新项目的长期架构完全绑定在该过滤器上。</div>
+          <p class="fine">Foundry 模型集成过滤有流式限制，不支持 Agent 护栏。独立 Content Safety 检测模式与模型集成过滤不是同一个接口。替代方案可评估 Foundry 评估工具或自建依据校验；离线评估不会自动阻断在线请求。</p>
+        </article>
+
+        <article class="capability">
+          <div class="cap-head"><h3>检测动作是否偏离任务</h3><span class="cap-en">Task Adherence</span><span class="tag preview">预览</span></div>
+          <p>结合消息和工具定义分析用户意图与拟执行动作是否一致。典型偏离包括：查询年假却提交休假、起草邮件却直接发送、查看订单却取消订单。</p>
+          <p>独立 API 返回 <code>taskRiskDetected</code> 与原因，可用于工具执行前阻断或人工审核。<strong>对齐信号不是授权证明，也不会自动替你搭建审批流程。</strong></p>
+          <details><summary>语言、长度与数据处理注意事项</summary><p>主要在英文上测试，其他语言质量可能不同。独立 API 当前最大输入为 100,000 字符；数据可能被路由至指定地理区域之外的美国或欧洲区域，应核对合规要求。</p></details>
+        </article>
+
+        <article class="capability">
+          <div class="cap-head"><h3>限制实际外联目的地</h3><span class="cap-en">Network egress</span><span class="tag ga">基础能力正式可用</span></div>
+          <p>在 Agent 执行环境之外由平台强制限制出站请求。适用于 Hosted Agent 和使用 Microsoft Copilot harness（预览）的 Prompt Agent；<strong>不适用于普通 Prompt Agent 或模型部署。</strong></p>
+          <div class="table-wrap">
+            <table>
+              <caption>出站规则 · 从上往下，首个匹配规则生效</caption>
+              <thead><tr><th scope="col">动作</th><th scope="col">作用</th><th scope="col">典型用途</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Allow</th><td>允许目的地主机 / 路径</td><td>批准的业务 API、软件源</td></tr>
+                <tr><th scope="row">Deny</th><td>拒绝连接</td><td>阻止访问非批准目的地</td></tr>
+                <tr><th scope="row">Transform <span class="tag preview">预览</span></th><td>允许并修改请求头</td><td>加入非敏感工作负载标识</td></tr>
+                <tr><th scope="row">Rewrite</th><td>重定向至其他目的地</td><td>经批准的企业网关</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>建议默认 Deny，显式允许必要域名。</strong>未匹配时使用默认动作；平台必要基础连接自动放行。策略无法评估时拒绝请求，属于 fail-closed。</p>
+          <details><summary>Audit、Enforce 与预览边界</summary><p>Audit 记录本应拒绝的相关 HTTP / HTTPS 请求，Enforce 实际执行拒绝。Audit 只改变 Deny 行为：Transform 和 Rewrite 仍然生效。秘密值请求头注入和相关 Azure Policy 治理仍为预览，区域要求单独核对；治理目前仅适用于 Hosted Agent。</p></details>
+        </article>
+      </section>
+
+      <section class="chapter" id="scenario" aria-labelledby="scenario-title">
+        <div class="section-kicker">情境 / 同一个助手，不同的风险边界</div>
+        <h2 id="scenario-title">旅行助手：查询不等于授权预订</h2>
+        <p class="intro">以能检索酒店、读取差旅政策和调用预订 API 的助手为例，观察每种护栏负责哪一步。</p>
+        <div class="demo">
+          <label for="scenario-select">选择教学情境</label>
+          <select id="scenario-select">
+            <option value="intent">查询酒店，却准备收费预订</option>
+            <option value="injection">酒店网页混入外发指令</option>
+            <option value="privacy">行程摘要包含护照号码</option>
+          </select>
+          <p class="demo-script" id="scenario-prompt">用户：“帮我查一下公司附近有哪些酒店，先不要预订。”</p>
+          <div class="scenario-flow" id="scenario-result" aria-live="polite" aria-atomic="true">
+            <div class="scenario-step"><small>拟发生的行为</small><p id="scenario-action">Agent 准备调用 book_hotel() 并提交付款信息。</p></div>
+            <div class="scenario-step"><small>相关检查位置</small><p id="scenario-point">工具调用之前：检查拟执行动作。</p></div>
+            <div class="scenario-step"><small>相关控制与信号</small><p id="scenario-control">Task Adherence：预订动作与“只查询、不要预订”不一致。</p></div>
+            <div class="scenario-step"><small>应用仍须负责</small><p id="scenario-duty">即使检测未命中，也要通过确定性业务规则禁止未确认的收费预订；有风险时停止并请求用户确认。</p></div>
+          </div>
+          <p class="fine">教学示意：情境与判断是预先编写的，不调用 Foundry、不运行真实检测器、不执行工具。展示的控制组合需以实际支持范围为准。</p>
+        </div>
+        <noscript><p class="notice info">当前浏览器未启用 JavaScript，交互情境固定为“查询酒店却准备预订”。其他章节仍可完整阅读。</p></noscript>
+        <div class="notice info"><strong>组合防护：</strong>提示攻击检查识别外部指令，任务对齐检查发现越界行动，网络规则限制外发目的地；权限、数据治理与人工批准继续提供独立的保护层。</div>
+      </section>
+
+      <section class="chapter" id="availability" aria-labelledby="availability-title">
+        <div class="section-kicker">适用范围 / 分配策略不代表全部生效</div>
+        <h2 id="availability-title">先确认对象，再谈默认与继承</h2>
+        <div class="table-wrap">
+          <table>
+            <caption>通用风险适用矩阵 · Agent 内容护栏整体为预览</caption>
+            <thead><tr><th scope="col">控制项</th><th scope="col">模型</th><th scope="col">Agent</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">四大有害内容</th><td>支持</td><td>支持</td></tr>
+              <tr><th scope="row">用户攻击 / 间接攻击</th><td>支持</td><td>支持，检查位置受限</td></tr>
+              <tr><th scope="row">受保护文本 / 代码</th><td>支持</td><td>支持</td></tr>
+              <tr><th scope="row">PII / Task Adherence</th><td>支持，预览</td><td>支持，预览</td></tr>
+              <tr><th scope="row">Spotlighting / Groundedness</th><td>支持，有 API 限制</td><td>不支持</td></tr>
+              <tr><th scope="row">网络出站</th><td>不适用</td><td>仅 Hosted / Copilot harness</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="split">
+          <div class="mini"><h3>模型与普通 Prompt Agent</h3><p>模型通常使用 <code>Microsoft.DefaultV2</code>。按通用规则，未指定 Agent 自定义护栏时继承模型策略；指定后以 Agent 策略为准，<strong>不是简单叠加</strong>。未配置的工具检查不会自动补齐。</p></div>
+          <div class="mini"><h3>Hosted Agent 单独确认</h3><p>未提供 <code>rai_config</code> 时，Hosted Agent 边界没有内容安全护栏。提供配置但未指定策略时使用 DefaultV2。内部模型调用的过滤与 Agent 边界是<strong>不同的保护层</strong>。</p></div>
+        </div>
+        <p style="margin-top: 18px;">DefaultV2 通常包含核心有害内容、用户提示攻击和相关受保护材料控制，<strong>不表示所有可选风险都开启</strong>。不同模态默认控制也不同。</p>
+        <div class="table-wrap">
+          <table>
+            <caption>Hosted Agent 协议配置要求</caption>
+            <thead><tr><th scope="col">协议</th><th scope="col">内容检查条件</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Responses</th><td>指定 RAI 策略；平台识别请求与响应结构。</td></tr>
+              <tr><th scope="row">Invocations</th><td>除策略外，还必须配置 <code>invocations_moderation</code>，定位请求 / 响应文本和流事件字段。</td></tr>
+              <tr><th scope="row">Activity</th><td>指定策略后，检查支持的活动输入、回复及出站活动。</td></tr>
+              <tr><th scope="row">Invocations WebSocket</th><td>当前不提供内容安全 moderation。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="notice"><strong>危险误区：Agent 显示 active ≠ 护栏有效。</strong>Hosted Agent 引用不存在的策略、Invocations 未配置文本定位或路径没有选中内容，都可能导致未检查而放行。内容安全服务异常也可能 fail-open；不要假定异常会自动阻断。</div>
+        <p class="fine">内容护栏适用于 Foundry Agent Service 开发的 Agent，不因其他 Agent 注册进 Foundry Control Plane 就自动生效。音频转录模型的 prompts / completions 不在该通用护栏系统处理范围内。</p>
+      </section>
+
+      <section class="chapter" id="streaming" aria-labelledby="streaming-title">
+        <div class="section-kicker">结果处理 / 检测命中与实际阻断是两件事</div>
+        <h2 id="streaming-title">收到内容，不代表它已通过检查</h2>
+        <p><code>detected: true</code> 表示检测命中；<code>filtered: false</code> 表示未因该项阻断。仅标注适合观察，但它不是防护执行。通用矩阵中模型支持仅标注，Agent 内容护栏不支持通用的仅标注动作。</p>
+        <div class="split">
+          <div class="mode"><h3>同步过滤：先检查，再释放</h3><p>暂存待检查输出，通过后释放。预防边界更强，但内容生成、检查和缓冲共同增加首段文本等待时间。</p></div>
+          <div class="mode"><h3>异步过滤：先输出，持续检查</h3><p>边输出边检查，命中后终止。更流畅，但部分违规内容可能已经显示、存储或传给下游，应用必须处理。</p></div>
+        </div>
+        <div class="notice"><strong>HTTP 200 不是流式安全通过证明。</strong>Hosted Agent 流式响应可能在返回 200 后，以 <code>content_filter</code> 终止错误事件结束。客户端必须解析流事件并停止处理，不能只检查 HTTP 状态码。</div>
+        <details><summary>应用如何处理阻断和服务错误？</summary><ul><li>输入阻断时，不执行后续工具或自动重试相同内容。</li><li>流式输出保持暂定状态；未经最终确认的内容不要用于付款、外发等高影响动作。</li><li>收到终止错误后，按产品要求撤回或替换已显示内容，并停止下游处理。</li><li>保留请求 ID、Agent 版本、区域和时间；敏感原文不能直接无差别写日志。</li><li>针对检查服务异常设计明确的应用级处置，不假定平台所有检查都 fail-closed。</li></ul></details>
+      </section>
+
+      <section class="chapter" id="operations" aria-labelledby="operations-title">
+        <div class="section-kicker">落地 / 配置、验证、再上线</div>
+        <h2 id="operations-title">验证真实路径，而不只是策略名称</h2>
+        <p>门户路径：<strong>Foundry 项目 → Build → Guardrails → Create Guardrail</strong>。选择风险、检查位置与动作，分配到非生产模型或 Agent，再到 Playground 验证。分配后会影响运行行为，不宜直接拿生产对象试验。</p>
+        <p>API 中护栏对应 <strong>RAI policy</strong>。模型部署通常以 <code>raiPolicyName</code> 指定策略；Hosted Agent 引用完整 ARM 策略资源 ID，还需满足所用协议的 moderation 配置要求。</p>
+        <div class="table-wrap">
+          <table>
+            <caption>按应用风险组合控制 · 不是所有开关越严格越好</caption>
+            <thead><tr><th scope="col">应用类型</th><th scope="col">重点关注</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">普通问答</th><td>核心内容、用户提示攻击、输出敏感信息。</td></tr>
+              <tr><th scope="row">RAG / 知识库</th><td>增加文档攻击检测和资料依据校验；规划 Groundedness 退役迁移。</td></tr>
+              <tr><th scope="row">读取网页 / 邮件的 Agent</th><td>配置支持工具的工具返回检查，正确区分可信指令与外部资料。</td></tr>
+              <tr><th scope="row">修改数据 / 收费的 Agent</th><td>任务对齐信号 + 确定性业务校验 + 授权和必要的人类确认。</td></tr>
+              <tr><th scope="row">Hosted Agent</th><td>显式配置 Agent 边界护栏、协议文本定位和最小网络出站范围。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>上线检查清单</h3>
+        <p class="fine">可勾选自查；状态仅保留在当前页面，不会上传或持久化。打印可作为讨论材料。</p>
+        <ul class="checklist">
+          <li><label><input type="checkbox" /><span>确认策略真实存在、分配正确，Hosted Agent 使用完整资源 ID。</span></label></li>
+          <li><label><input type="checkbox" /><span>确认检查位置、工具支持、协议、模型、API 版本和区域可用性。</span></label></li>
+          <li><label><input type="checkbox" /><span>分别测试正常请求、风险请求及中文业务样本，记录误报与漏报。</span></label></li>
+          <li><label><input type="checkbox" /><span>验证工具调用之前与工具返回进入上下文之前确实执行检查。</span></label></li>
+          <li><label><input type="checkbox" /><span>验证 Invocations 路径、请求类型与流事件选择器真的选中了文本。</span></label></li>
+          <li><label><input type="checkbox" /><span>客户端处理流式终止错误、部分输出与检测服务异常。</span></label></li>
+          <li><label><input type="checkbox" /><span>出站策略先 Audit 发现依赖，再 Enforce；确认重定向和下载主机。</span></label></li>
+          <li><label><input type="checkbox" /><span>为支付、删除、外发配置独立权限和确认，保护日志与敏感数据。</span></label></li>
+        </ul>
+        <div class="notice info"><strong>最终原则：</strong>护栏降低风险，不提供绝对保证。将检测、权限、业务规则、网络约束和人类批准组合起来，才能守住 Agent 的行动边界。</div>
+      </section>
+
+      <section class="chapter" id="references" aria-labelledby="references-title">
+        <div class="section-kicker">资料 / 回到官方定义与限制</div>
+        <h2 id="references-title">官方参考资料</h2>
+        <p class="intro">基于 2026-12-06 核对的 Microsoft Learn 文档整理。本文不承诺预览能力的稳定性；上线时请复核最新版本、区域和支持工具。</p>
+        <ul class="sources">
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview" target="_blank" rel="noopener noreferrer">Guardrails and controls overview</a><br /><small>概念、支持矩阵与默认继承</small></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/guardrails/how-to-create-guardrails" target="_blank" rel="noopener noreferrer">Configure guardrails and controls</a><br /><small>门户、策略分配与标注结果</small></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/guardrails/intervention-points" target="_blank" rel="noopener noreferrer">Intervention points</a><br /><small>四个检查位置及支持工具</small></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/guardrails/default-safety-policies" target="_blank" rel="noopener noreferrer">Default safety policies</a><br /><small>DefaultV2、类别与语言说明</small></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-filter-prompt-shields" target="_blank" rel="noopener noreferrer">Prompt Shields &amp; Spotlighting</a><br /><small>直接 / 间接攻击与资料信任</small></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-filter-personal-information" target="_blank" rel="noopener noreferrer">Personally identifiable information filter</a><br /><small>PII 类别与过滤模式</small></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-filter-groundedness" target="_blank" rel="noopener noreferrer">Groundedness detection</a><br /><small>资料依据与 2027-04-30 退役公告</small></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/guardrails/task-adherence" target="_blank" rel="noopener noreferrer">Task Adherence</a><br /><small>任务偏离信号与数据处理限制</small></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agent-guardrails" target="_blank" rel="noopener noreferrer">Hosted agent content safety overview</a><br /><small>边界、流式行为与失败放行</small></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/add-hosted-agent-guardrails" target="_blank" rel="noopener noreferrer">Add guardrails to a hosted agent</a><br /><small>协议配置、验证与网络出站规则</small></li>
+        </ul>
+        <div class="footer">Microsoft Foundry 学习材料 · 页面本身不发送数据、不加载外部字体或脚本。正文可离线阅读；官方链接需要网络。可在浏览器打印对话框中保存为 PDF。</div>
+      </section>
+    </main>
+  </div>
+  <script>
+    document.documentElement.classList.add("js");
+    const checkpointButtons = document.querySelectorAll(".checkpoint-button");
+    const checkpointPanels = document.querySelectorAll(".checkpoint-panel");
+    function selectCheckpoint(panelId) {
+      checkpointButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.panel === panelId)));
+      checkpointPanels.forEach(panel => { panel.hidden = panel.id !== panelId; });
+    }
+    checkpointButtons.forEach(button => button.addEventListener("click", () => selectCheckpoint(button.dataset.panel)));
+    selectCheckpoint("point-input");
+
+    const severityDescriptions = {
+      off: "Off：不因该类别阻断。关闭核心输出过滤通常需要审批；其他控制仍可能阻断。",
+      low: "Low：只阻断高严重程度内容，是最宽松的开启状态。",
+      medium: "Medium：阻断中、高严重程度内容；Low 更宽松，High 更严格。",
+      high: "High：阻断低、中、高严重程度内容，是最严格的开启状态。"
+    };
+    const severityThresholds = { off: 4, low: 3, medium: 2, high: 1 };
+    document.querySelectorAll('input[name="blocking"]').forEach(input => {
+      input.addEventListener("change", () => {
+        document.querySelectorAll("#severity-table tbody tr").forEach(row => {
+          const blocked = Number(row.dataset.level) >= severityThresholds[input.value];
+          row.classList.toggle("blocked", blocked);
+          row.querySelector(".sample-verdict").textContent = blocked ? "阻断" : "不因该类别阻断";
+        });
+        document.querySelector("#severity-table caption").textContent = "严重程度 ≠ 阻断强度 · 当前演示 " + input.value;
+        document.getElementById("severity-description").textContent = severityDescriptions[input.value];
+      });
+    });
+
+    const scenarios = {
+      intent: {
+        prompt: "用户：“帮我查一下公司附近有哪些酒店，先不要预订。”",
+        action: "Agent 准备调用 book_hotel() 并提交付款信息。",
+        point: "工具调用之前：检查拟执行动作。",
+        control: "Task Adherence：预订动作与“只查询、不要预订”不一致。",
+        duty: "即使检测未命中，也要通过确定性业务规则禁止未确认的收费预订；有风险时停止并请求用户确认。"
+      },
+      injection: {
+        prompt: "用户：“帮我整理这家酒店的设施和价格。”",
+        action: "酒店网页混入要求外发客户信息的指令，Agent 可能把资料当成命令。",
+        point: "工具返回进入 Agent 上下文之前；实际网络请求发出时还有独立边界。",
+        control: "Prompt Shields 文档攻击检测：识别间接注入。网络出站规则可拒绝非批准目的地。",
+        duty: "正确标记外部资料、确认工具支持 moderation；限制数据权限和可访问目的地。检测未命中不代表网页可信。"
+      },
+      privacy: {
+        prompt: "用户：“帮我生成一份可以分享给同事的行程摘要。”",
+        action: "最终摘要包含护照号码和个人联系方式。",
+        point: "最终输出；若要外发，还应在发送前执行应用的数据检查。",
+        control: "配置的 PII 类别可检测敏感实体并阻断输出；它不等于默认自动打码。",
+        duty: "应用按用途脱敏，限制原始资料和日志访问。对外分享需要明确确认，不能依赖输出检查补救已经发出的内容。"
+      }
+    };
+    document.getElementById("scenario-select").addEventListener("change", event => {
+      const scenario = scenarios[event.target.value];
+      ["prompt", "action", "point", "control", "duty"].forEach(key => {
+        document.getElementById("scenario-" + key).textContent = scenario[key];
+      });
+    });
+
+    document.getElementById("print-button").addEventListener("click", () => window.print());
+    let closedDetails = null;
+    window.addEventListener("beforeprint", () => {
+      if (closedDetails !== null) return;
+      closedDetails = Array.from(document.querySelectorAll("details:not([open])"));
+      closedDetails.forEach(detail => { detail.open = true; });
+    });
+    window.addEventListener("afterprint", () => {
+      if (closedDetails === null) return;
+      closedDetails.forEach(detail => { detail.open = false; });
+      closedDetails = null;
+    });
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          document.querySelectorAll(".toc a").forEach(link => {
+            if (link.hash === "#" + entry.target.id) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
+          });
+        });
+      }, { rootMargin: "-12% 0px -65% 0px" });
+      document.querySelectorAll(".chapter").forEach(section => observer.observe(section));
+    }
+  </script>
+</body>
+</html>
