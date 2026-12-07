@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="用旅行报销 Agent 学习 Microsoft Foundry 评估：评估维度、评分方法、云端运行、结果解读和生产监控。">
+  <meta name="description" content="学习 Microsoft Foundry 评估：评估维度、Copilot CLI / App 的 OpenTelemetry 原理与外部 Agent 接入、旅行报销案例、结果解读和生产监控。">
   <title>Microsoft Foundry 评估服务 · 从回答到证据</title>
   <style>
     :root {
@@ -78,7 +78,7 @@
     .methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.4rem; border: 1px solid var(--line); background: var(--white); }
     .methods article { padding: 1.05rem 1.15rem; border-top: 3px solid var(--blue); }
     .methods article + article { border-left: 1px solid var(--line); }
-    .methods h4, .step-body h3, .step-body h4, .ops h3 { margin: .16rem 0 .4rem; font-size: 1.08rem; }
+    .methods h4, .step-body h3, .step-body h4, .ops h3, .ops h4 { margin: .16rem 0 .4rem; font-size: 1.08rem; }
     .methods p:not(.eyebrow), .ops p { color: var(--muted); font-size: .94rem; }
     .methods p + p { margin-top: .55rem; }
     .method-block + .method-block { margin-top: 2rem; }
@@ -161,6 +161,7 @@
         <a href="#coverage">评估内容</a>
         <a href="#built-in-evaluators">内置评估器</a>
         <a href="#methods">评估方法</a>
+        <a href="#copilot-otel">Copilot OTel</a>
         <a href="#case">实战案例</a>
         <a href="#operations">生产落地</a>
       </nav>
@@ -361,7 +362,7 @@
           </div>
         </div>
         <p class="footnote"><strong>评估路径不等于评分粒度或运行方式。</strong>单轮／整段会话是评分粒度；手动／CI/CD／定时是运行方式。这五条是按证据来源归纳的常规路径。参见 <a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-overview">Microsoft Learn 评估概览</a>。</p>
-        <p class="footnote"><strong>评工具调用或多 Agent 交接，要有实际记录。</strong>直接调用时，检查结构化响应是否包含调用或交接；桌面 Agent 可把 SDK 事件整理成数据集；评线上交互可用追踪。<code>expected_behavior</code> 只描述预期，最终回答也不能证明工具已执行或任务已交接。</p>
+        <p class="footnote"><strong>评工具调用或多 Agent 交接，要有实际记录。</strong>直接调用时，检查结构化响应是否包含调用或交接；桌面 Agent 可把 SDK 事件整理成数据集；评线上交互可用追踪。<code>expected_behavior</code> 只描述预期，最终回答也不能证明工具已执行或任务已交接。<a href="#copilot-otel">查看 Copilot OTel 如何提供这些证据</a>。</p>
       </section>
       <section id="evaluator-inputs" class="method-block" aria-labelledby="evaluator-inputs-title">
         <h3 id="evaluator-inputs-title">不同评估器：用什么数据，怎么评分？</h3>
@@ -466,6 +467,213 @@
         </ol>
         <p class="footnote"><a href="#case">查看旅行报销案例</a>，对照两条候选回答如何运用这套流程。</p>
       </div>
+    </section>
+
+    <section id="copilot-otel" class="section wrap" aria-labelledby="copilot-otel-title">
+      <div class="section-head">
+        <div><p class="eyebrow">TELEMETRY / 外部 AGENT 的运行证据</p><h2 id="copilot-otel-title">Copilot OTel：从调用轨迹到评估输入</h2></div>
+        <p>Copilot CLI 和 Copilot App 可以通过 OpenTelemetry（OTel）导出运行轨迹。OTel 记录发生了什么，Foundry 评估器判断做得如何；接入遥测，不等于已经具备质量评估所需的全部证据。</p>
+      </div>
+      <p class="baseline"><strong>适用范围与示例边界：</strong>本节依据 GitHub 共享 Copilot 运行时的遥测文档，覆盖 CLI、Copilot App 和 VS Code Agent Host，不适用于 VS Code Local agent harness。以下 ID、数值、消息与工具返回均为教学示例，不是本机或差旅项目的实测记录；实际字段取决于运行时版本、采集策略及工具接口。</p>
+
+      <section id="otel-signals" class="method-block" aria-labelledby="otel-signals-title">
+        <h3 id="otel-signals-title">三类信号：追踪一次执行，统计长期趋势</h3>
+        <div class="methods">
+          <article>
+            <p class="eyebrow">TRACES</p><h4>调用轨迹</h4>
+            <p>每个 Span 记录一段操作。<code>invoke_agent</code> 包住一次用户请求，子 Span 记录模型调用 <code>chat</code> 和工具调用 <code>execute_tool</code>。通过 Trace ID 与父 Span ID 还原执行关系。</p>
+          </article>
+          <article>
+            <p class="eyebrow">METRICS</p><h4>统计指标</h4>
+            <p>按时间和维度聚合耗时、Token、工具调用数量或 MCP 连接结果，适合观察效率与可靠性趋势。聚合指标不能还原某次调用的完整对话。</p>
+          </article>
+          <article>
+            <p class="eyebrow">SPAN EVENTS</p><h4>轨迹内事件</h4>
+            <p>在活动 Span 上记录 Hook 错误、历史压缩、上下文截断或用户取消等事件。它们能解释失败背景，但不是独立的质量评分。</p>
+          </article>
+        </div>
+        <p>例如，用户要求“修复字符串处理错误，并运行相关测试”，一次执行可能形成以下结构。名称为示意；判断操作类型应读取 <code>gen_ai.operation.name</code>，不要只解析显示名称。</p>
+        <pre><code>invoke_agent                         一次用户请求
+├── chat &lt;model&gt;                     分析需求并决定调用工具
+├── execute_tool &lt;read-tool&gt;         读取文件
+├── execute_tool &lt;edit-tool&gt;         修改文件
+├── execute_tool &lt;shell-tool&gt;        运行测试
+└── chat &lt;model&gt;                     根据工具结果回复用户</code></pre>
+        <p class="footnote">同一执行链路的 Span 通过 <code>trace_id</code>、<code>span_id</code> 和 <code>parent_span_id</code> 关联，不靠上报先后排序。计划模式可能多一层 <code>plan</code>；子 Agent 会产生自己的 <code>invoke_agent</code> Span，通过上下文传播关联到链路。长期会话包含多次用户请求，不应等同于一个根 Span。</p>
+      </section>
+
+      <section id="otel-identities" class="method-block" aria-labelledby="otel-identities-title">
+        <h3 id="otel-identities-title">身份匹配：otel_agent_id 不是某次调用 ID</h3>
+        <div class="matrix" role="table" aria-labelledby="otel-identities-title">
+          <div class="matrix-row matrix-header" role="row"><span role="columnheader">字段</span><span role="columnheader">标识什么</span><span role="columnheader">如何使用</span></div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader"><code>otel_agent_id</code></span>
+            <span role="cell">Foundry 侧的外部 Agent 遥测匹配标识。</span>
+            <span role="cell">注册时配置，须与目标 <code>invoke_agent</code> Span 上的 <code>gen_ai.agent.id</code> 相同；它通常不作为这个名字的字段出现在 Copilot 上报中。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader"><code>gen_ai.agent.id</code></span>
+            <span role="cell">产生调用的 Agent 定义身份。</span>
+            <span role="cell">尽量保持稳定。当前文档中，默认顶层 Agent 使用 <code>github.copilot.default</code>；先读取实际上报值，再注册，不要猜测自定义 Agent 的 ID。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader"><code>span_id</code> / <code>parent_span_id</code></span>
+            <span role="cell">一次操作及其父操作。</span>
+            <span role="cell">每次调用有自己的 Span ID，用于构建模型、工具和子 Agent 的父子关系；不能填入 Foundry 的 OpenTelemetry ID 字段。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader"><code>trace_id</code></span>
+            <span role="cell">一条关联执行链路。</span>
+            <span role="cell">用于串联多个 Span，不是 Agent 身份，也不应被当作长期会话 ID。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader"><code>gen_ai.conversation.id</code></span>
+            <span role="cell">会话。</span>
+            <span role="cell">用于把多次用户交互归入同一会话；组装完整会话时，还需核对历史是否完整、有无重复或截断。</span>
+          </div>
+        </div>
+        <pre><code>Foundry 外部 Agent 注册：
+  otel_agent_id = "github.copilot.default"
+
+第一次 invoke_agent Span：
+  gen_ai.agent.id = "github.copilot.default"
+  span_id = "0123456789abcdef"
+
+第二次 invoke_agent Span：
+  gen_ai.agent.id = "github.copilot.default"
+  span_id = "fedcba9876543210"</code></pre>
+        <p class="footnote"><strong>invoke_agent 是操作类型，不是 ID。</strong>以上两次调用被匹配到同一个注册 Agent。若不同 Instructions、Skills 或工具配置都报告默认 ID，不能只靠该 ID 区分版本；应另外记录配置指纹与客户端来源。<code>gen_ai.agent.version</code> 在定义版本未知时可能是运行时版本，也不能自动当成配置版本。</p>
+      </section>
+
+      <section id="otel-payload" class="method-block" aria-labelledby="otel-payload-title">
+        <h3 id="otel-payload-title">典型上报：根 Span、模型调用与工具证据</h3>
+        <p>OTLP JSON 的追踪结构通常为 <code>resourceSpans → scopeSpans → spans</code>，属性使用带类型的 <code>key/value</code> 表示；原始字段如 <code>traceId</code>、<code>parentSpanId</code> 与下方展开后的名称不同。本地 JSONL 导出也应以实际样本为准，不能把教学结构当作导入格式。</p>
+        <details>
+          <summary>查看根 invoke_agent 的展开示例</summary>
+          <p class="footnote">为便于阅读，属性已展开，消息 JSON 已解码并简化成 <code>role/content</code>。省略了时间戳等字段，两个内容属性仅在相应采集策略允许时存在。</p>
+          <pre><code class="language-json">{
+  "resource": {
+    "service.name": "github-copilot",
+    "service.version": "&lt;runtime-version&gt;"
+  },
+  "span": {
+    "trace_id": "0123456789abcdef0123456789abcdef",
+    "span_id": "0123456789abcdef",
+    "name": "invoke_agent",
+    "kind": "INTERNAL",
+    "attributes": {
+      "gen_ai.operation.name": "invoke_agent",
+      "gen_ai.agent.id": "github.copilot.default",
+      "gen_ai.conversation.id": "session-demo",
+      "gen_ai.request.model": "&lt;requested-model&gt;",
+      "gen_ai.response.finish_reasons": ["stop"],
+      "github.copilot.turn_count": 2,
+      "gen_ai.usage.input_tokens": 2000,
+      "gen_ai.usage.output_tokens": 300,
+      "gen_ai.input.messages": [
+        {"role": "user", "content": "修复字符串处理错误，并运行相关测试。"}
+      ],
+      "gen_ai.output.messages": [
+        {"role": "assistant", "content": "已修复问题，相关测试通过。"}
+      ]
+    }
+  }
+}</code></pre>
+        </details>
+        <div class="matrix" role="table" aria-label="Copilot Span 的证据与判定边界">
+          <div class="matrix-row matrix-header" role="row"><span role="columnheader">操作或属性</span><span role="columnheader">提供的证据</span><span role="columnheader">解读边界</span></div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">根 <code>invoke_agent</code></span>
+            <span role="cell">Agent 身份、会话、输入输出、汇总用量、结束原因。</span>
+            <span role="cell"><code>github.copilot.turn_count</code> 是 LLM 往返次数，不是用户聊天轮数。<code>finish_reasons = ["stop"]</code> 只表示正常结束，不证明任务完成。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader"><code>chat</code></span>
+            <span role="cell">一次模型请求与响应、分项 Token、流式首块耗时。</span>
+            <span role="cell">保留 <code>gen_ai.request.model</code> 与 <code>gen_ai.response.model</code>，不要假定请求和实际响应模型永远相同；消息内容需要相应采集开关。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader"><code>execute_tool</code></span>
+            <span role="cell">工具名、调用 ID、参数、返回值或错误。</span>
+            <span role="cell"><code>gen_ai.tool.call.id</code> 用于关联模型提出的工具调用与返回结果，不等于 Span ID。参数、返回结构取决于工具接口。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader"><code>service.name</code> / <code>service.version</code></span>
+            <span role="cell">产生遥测的服务和运行时版本。</span>
+            <span role="cell">它们是 Resource 属性，不是 Agent 身份。CLI 与 App 可能共享默认服务名，需要显式补充客户端来源；App 的界面版本也不一定等于执行运行时版本。</span>
+          </div>
+        </div>
+        <details>
+          <summary>查看测试工具的属性展开示例</summary>
+          <pre><code class="language-json">{
+  "gen_ai.operation.name": "execute_tool",
+  "gen_ai.tool.name": "&lt;shell-tool&gt;",
+  "gen_ai.tool.type": "function",
+  "gen_ai.tool.call.id": "call-demo-003",
+  "gen_ai.tool.call.arguments": {
+    "command": "pytest tests/test_strings.py -q"
+  },
+  "gen_ai.tool.call.result": {
+    "exit_code": 0,
+    "output": "3 passed"
+  }
+}</code></pre>
+          <p class="footnote">该参数和返回值形状只是示意，不是 Copilot 工具的固定契约。工具没报错、命令退出成功、验收测试通过是三个不同判断；最终回复声称“测试通过”仍须对照执行记录，关键任务还应由独立验收确认。</p>
+        </details>
+      </section>
+
+      <section id="otel-capture" class="method-block" aria-labelledby="otel-capture-title">
+        <h3 id="otel-capture-title">采集开关决定能评什么，而不是只决定日志多少</h3>
+        <div class="matrix" role="table" aria-labelledby="otel-capture-title">
+          <div class="matrix-row matrix-header" role="row"><span role="columnheader">证据覆盖</span><span role="columnheader">能分析什么</span><span role="columnheader">需要核对的配置与输入</span></div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">只有元数据</span>
+            <span role="cell">耗时、错误、Token、工具数量等效率与可靠性。</span>
+            <span role="cell">默认内容策略为 <code>NO_CONTENT</code>，不包含提示词、回答或工具参数；不能仅凭这些元数据评分回答是否切题或正确。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">输入输出消息</span>
+            <span role="cell">回答质量、需求理解和指令遵循。</span>
+            <span role="cell"><code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT</code> 设为 <code>SPAN_ONLY</code> 或 <code>SPAN_AND_EVENT</code> 才开启 Span 内容采集；<code>EVENT_ONLY</code> 不开启 Span 内容。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">工具定义及执行内容</span>
+            <span role="cell">工具选择、参数准确性、结果利用及报告可信度。</span>
+            <span role="cell">工具参数和结果受内容采集控制。当前官方文档特别注明：<code>gen_ai.tool.definitions</code> 另受旧的布尔开关 <code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT</code> 控制，仅开启新开关不保证有工具定义。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">独立验收证据</span>
+            <span role="cell">代码或业务任务是否真正完成。</span>
+            <span role="cell">由本地测试、验收工具或业务系统提供，不是 OTel 自动生成的正确性结论。只提交经批准的非敏感证据，具体字段按评估器要求映射。</span>
+          </div>
+        </div>
+        <p class="footnote"><strong>验证收到的字段，而不只检查开关。</strong>原始代码、工具输出、系统指令和用户对话可能含敏感信息，应保持本地或在受控采集链路中限制字段与内容；仅导出经批准的非敏感样本。缺少证据时标记不可评估，不用空内容或模型猜测补造分数。</p>
+      </section>
+
+      <section id="otel-foundry" class="method-block" aria-labelledby="otel-foundry-title">
+        <h3 id="otel-foundry-title">接入 Foundry：保留运行位置，接入评估证据</h3>
+        <pre><code>Copilot CLI / App 的执行运行时
+  → 受控 OTel Collector（字段限制、脱敏、来源标记）
+  → Azure Monitor exporter
+  → 项目关联的 Application Insights
+  → Foundry External Agent（按 gen_ai.agent.id 匹配）
+  → 手动或定时 Trace 评估
+  → 内置 / 自定义评估器的分数、判定与理由</code></pre>
+        <p>External Agent 注册只保存元数据，不托管、代理或调用 Copilot，也不需要 AI Gateway。注册时让 <code>otel_agent_id</code> 与目标根 Span 的 Agent ID 相同；追踪来自项目关联的 Application Insights，评分使用 Foundry 原生评估功能。</p>
+        <p class="footnote"><strong>两个限制：</strong>外部 Agent 可用定时 Trace 评估，但不适用 Foundry 响应完成事件触发的原生 Continuous Evaluation；当前 Copilot OTLP HTTP exporter 要求 HTTPS，<code>http://localhost:4318</code> 也会被禁用导出。CLI、App 的本地／远程／云端执行应分别验证配置是否作用于实际进程，不能假定桌面 App 继承了终端环境变量。</p>
+        <p class="footnote"><strong>离线回归是另一条路径：</strong>将已有消息与工具记录整理成 <code>query/response</code> 或 <code>messages</code> 数据集，再显式映射到评估器。工具定义、调用 ID、返回结果和有效指令要按目标格式保留；不要直接把任意 OTLP JSON 当成评估数据集。<a href="#evaluation-paths">对照评估路径</a>，再查<a href="#evaluator-inputs">各评估器所需输入</a>。</p>
+      </section>
+
+      <section id="otel-reading" class="method-block" aria-labelledby="otel-reading-title">
+        <h3 id="otel-reading-title">读报告时，避免把运行统计当作质量结论</h3>
+        <div class="ops">
+          <article><h4>不重复计算用量</h4><p>根 <code>invoke_agent</code> 已有汇总，子 <code>chat</code> 有分项，不要将父子用量全部相加。官方要求 AIU 从根 Span 的 <code>github.copilot.nano_aiu</code> 统计，十亿 nano AIU 等于一个 AIU；<code>github.copilot.cost</code> 是计费倍率，不是金额。</p></article>
+          <article><h4>解释压缩、截断与取消</h4><p><code>github.copilot.session.compaction_complete</code>、<code>github.copilot.session.truncation</code> 和 <code>github.copilot.session.abort</code> 可解释上下文变化或用户中止。保留这些背景，不把未完成或缺记录的样本直接判为质量通过。</p></article>
+          <article><h4>先核对证据与评分覆盖</h4><p>一次 Trace 收到了，不代表每个评估器都拿到了必填字段。检查输入映射、会话粒度、评估器是否执行以及逐条理由，再计算通过率；相关性高不能替代独立测试或业务核验。</p></article>
+          <article><h4>用固定条件比较版本</h4><p>另外记录 Agent 配置指纹、模型、工具集、客户端来源和运行模式。固定任务与初始工作区，区分自主完成和人工协助完成；不要仅按默认 Agent ID 或正常结束标记宣称能力提升。</p></article>
+        </div>
+        <p class="footnote">字段与限制核对日期：2026-12-07。参见 <a href="https://docs.github.com/en/copilot/reference/enterprise-administrators/opentelemetry-reference">Copilot OpenTelemetry reference</a>、<a href="https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent">Foundry External Agent 注册</a>和<a href="https://learn.microsoft.com/azure/foundry/observability/how-to/continuous-scheduled-evaluation">定时与持续评估</a>。</p>
+      </section>
     </section>
 
     <section id="case" class="section case" aria-labelledby="case-title">
@@ -600,7 +808,7 @@
   </main>
   <footer>
     <div class="wrap">
-      <h2>Microsoft Learn · 官方参考</h2>
+      <h2>Microsoft Learn / GitHub · 官方参考</h2>
       <ul class="sources">
         <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-overview">评估概览</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/concepts/built-in-evaluators">内置评估器</a></li>
@@ -610,6 +818,10 @@
         <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation">云端评估 SDK</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-results">运行结果</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/observability/how-to/continuous-scheduled-evaluation">持续与定时评估</a></li>
+        <li><a href="https://docs.github.com/en/copilot/reference/enterprise-administrators/opentelemetry-reference">Copilot OTel 字段与采集</a></li>
+        <li><a href="https://docs.github.com/en/copilot/how-tos/copilot-sdk/observability/opentelemetry">Copilot SDK 遥测</a></li>
+        <li><a href="https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent">注册外部 Agent</a></li>
+        <li><a href="https://learn.microsoft.com/azure/azure-monitor/app/agents-view">Azure Monitor Agent 监控</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-regions-limits-virtual-network">地区与限额</a></li>
       </ul>
     </div>
