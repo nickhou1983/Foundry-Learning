@@ -306,7 +306,7 @@
     <section id="methods" class="section wrap" aria-labelledby="methods-title">
       <div class="section-head">
         <div><p class="eyebrow">METHOD / 评分与运行</p><h2 id="methods-title">评估方法与工作流</h2></div>
-        <p>评分方法决定“怎么判”，数据来源决定“拿什么来判”。选定两者后，再把样本、评估器、目标版本和通过标准组合成一次评估。<a href="#evaluation-workflow">跳到六步工作流</a></p>
+        <p>评分方法决定“怎么判”，数据来源决定“拿什么来判”。先选<a href="#evaluation-paths">评估路径</a>，再用<a href="#evaluation-workflow">六步工作流</a>把样本、评估器、目标版本和通过标准组合成一次评估。</p>
       </div>
       <div class="method-block">
         <h3>评分方法：依据什么判定？</h3>
@@ -329,15 +329,39 @@
         </div>
         <p class="footnote">确定性计算和模型评审是评分机制；安全与风险是评估方向，所用机制取决于具体评估器。</p>
       </div>
-      <div class="method-block">
-        <h3>数据来源：回答从哪里来？</h3>
-        <dl class="inputs">
-          <div><dt>给现成输出评分</dt><dd>输入保存的问答或完整对话，直接评这些输出，不重新调用目标。适合审查一批已有答复，或验证不同评估器的判定是否一致。</dd></div>
-          <div><dt>运行目标再评分</dt><dd>输入问题和参考资料，指定模型或 Agent 版本。Foundry 调用目标生成新回答，再评分；数据集里已有的回答不会作为本次被评分的回答。适合版本回归。</dd></div>
-          <div><dt>模拟多轮用户</dt><dd>输入用户目标、背景和行为限制，由模拟器扮演用户与 Agent 交互。可以测试 Agent 是否会追问、记住约束并最终完成任务；仍需用真实样本校验代表性。</dd></div>
-          <div><dt>给生产交互评分</dt><dd>用已部署的响应或追踪记录（Trace）评估真实流量，不重放业务操作。适合发现测试集没覆盖的问题，将失败样本脱敏后补入回归集。</dd></div>
-        </dl>
-      </div>
+      <section id="evaluation-paths" class="method-block" aria-labelledby="evaluation-paths-title">
+        <h3 id="evaluation-paths-title">五条评估路径：评分证据从哪里来？</h3>
+        <div class="matrix" role="table" aria-labelledby="evaluation-paths-title">
+          <div class="matrix-row matrix-header" role="row"><span role="columnheader">评估路径</span><span role="columnheader">适合场景</span><span role="columnheader">Foundry 拿什么评分</span></div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">数据集评估</span>
+            <span role="cell">桌面 Copilot SDK Agent、外部 Agent、离线回归。</span>
+            <span role="cell">用你提供的已有问答或完整会话评分，可附工具调用和结果；不重新执行 Agent。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">直接调用目标评估</span>
+            <span role="cell">用固定问题比较版本，例如本页的<a href="#case-config">差旅项目基线</a>。</span>
+            <span role="cell">你提供测试问题，Foundry 调用已部署的模型或 Agent，对新生成的输出评分，而不是对数据集里已有的回答评分。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">按响应 ID 评估</span>
+            <span role="cell">复查某次已知的 Foundry 交互。</span>
+            <span role="cell">用 <code>response_id</code> 取回 Foundry 已保存的响应，不重新执行原请求。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">基于追踪评估</span>
+            <span role="cell">抽查真实流量、定时评估外部 Agent。</span>
+            <span role="cell">从项目关联的 <span lang="en">Application Insights</span> 读取已采集的交互追踪，不重放原请求。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">模拟对话评估</span>
+            <span role="cell">上线前测试追问、澄清和跨轮约束。</span>
+            <span role="cell">用模型扮演用户，根据给定或自动生成的场景与被测 Agent 进行多轮交互，再对整段会话评分。</span>
+          </div>
+        </div>
+        <p class="footnote"><strong>评估路径不等于评分粒度或运行方式。</strong>单轮／整段会话是评分粒度；手动／CI/CD／定时是运行方式。这五条是按证据来源归纳的常规路径。参见 <a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-overview">Microsoft Learn 评估概览</a>。</p>
+        <p class="footnote"><strong>评工具调用或多 Agent 交接，要有实际记录。</strong>直接调用时，检查结构化响应是否包含调用或交接；桌面 Agent 可把 SDK 事件整理成数据集；评线上交互可用追踪。<code>expected_behavior</code> 只描述预期，最终回答也不能证明工具已执行或任务已交接。</p>
+      </section>
       <div class="method-block" id="evaluation-workflow">
         <h3>从准备样本到发布决策：六步工作流</h3>
         <ol class="steps">
