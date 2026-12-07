@@ -83,6 +83,7 @@
     .methods p + p { margin-top: .55rem; }
     .method-block + .method-block { margin-top: 2rem; }
     .method-block > h3, .evaluator-catalog > h3 { margin-bottom: .65rem; font-size: 1.25rem; }
+    .method-block > p + .matrix { margin-top: .65rem; }
     .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
     .inputs div { padding: .8rem 1rem; background: var(--paper); }
     .inputs dt { color: var(--ink); font-weight: 750; }
@@ -299,14 +300,14 @@
             <span role="cell" lang="en">Model Labeler, String Checker, Text Similarity, Model Scorer</span>
           </div>
         </div>
-        <p class="footnote"><strong>对应差旅案例：</strong>项目用 Relevance、Task Adherence、Intent Resolution 和一个自定义 Rubric，未用 F1 或 ROUGE。要用 Tool Call Success 判断工具是否成功执行，应先确保评估能收到调用记录。<a href="#case-config">查看项目评估器配置</a>。</p>
+        <p class="footnote"><strong>对应差旅案例：</strong>项目用 Relevance、Task Adherence、Intent Resolution 和一个自定义 Rubric，未用 F1 或 ROUGE。<a href="#evaluator-inputs">查看各评估器需要的证据</a>，或<a href="#case-config">查看项目评估器配置</a>。</p>
       </section>
     </section>
 
     <section id="methods" class="section wrap" aria-labelledby="methods-title">
       <div class="section-head">
         <div><p class="eyebrow">METHOD / 评分与运行</p><h2 id="methods-title">评估方法与工作流</h2></div>
-        <p>评分方法决定“怎么判”，数据来源决定“拿什么来判”。先选<a href="#evaluation-paths">评估路径</a>，再用<a href="#evaluation-workflow">六步工作流</a>把样本、评估器、目标版本和通过标准组合成一次评估。</p>
+        <p>先选<a href="#evaluation-paths">评估路径</a>确定证据从哪来，再查<a href="#evaluator-inputs">各评估器需要哪些输入、怎么评分</a>。最后用<a href="#evaluation-workflow">六步工作流</a>把样本、评估器、目标版本和通过标准组合成一次评估。</p>
       </div>
       <div class="method-block">
         <h3>评分方法：依据什么判定？</h3>
@@ -361,6 +362,74 @@
         </div>
         <p class="footnote"><strong>评估路径不等于评分粒度或运行方式。</strong>单轮／整段会话是评分粒度；手动／CI/CD／定时是运行方式。这五条是按证据来源归纳的常规路径。参见 <a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-overview">Microsoft Learn 评估概览</a>。</p>
         <p class="footnote"><strong>评工具调用或多 Agent 交接，要有实际记录。</strong>直接调用时，检查结构化响应是否包含调用或交接；桌面 Agent 可把 SDK 事件整理成数据集；评线上交互可用追踪。<code>expected_behavior</code> 只描述预期，最终回答也不能证明工具已执行或任务已交接。</p>
+      </section>
+      <section id="evaluator-inputs" class="method-block" aria-labelledby="evaluator-inputs-title">
+        <h3 id="evaluator-inputs-title">不同评估器：用什么数据，怎么评分？</h3>
+        <p>同一句“最多可报销 1,960 元”，可能很切题，却没有政策依据，也不能证明 Agent 调过计算工具。下表按评估目标列出典型输入和判定方式；实际必填字段和粒度以所选评估器为准。</p>
+        <div class="matrix" role="table" aria-labelledby="evaluator-inputs-title">
+          <div class="matrix-row matrix-header" role="row"><span role="columnheader">评估器</span><span role="columnheader">需要的证据</span><span role="columnheader">评分方式与判定边界</span></div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">相关性、连贯性、流畅性</span>
+            <span role="cell">问题和回答（<code>query</code>、<code>response</code>）或会话消息 <code>messages</code>；流畅性仅需回答或消息。</span>
+            <span role="cell"><strong>模型评审。</strong>Relevance 看是否切题，Coherence 看逻辑是否连贯，Fluency 看表达是否自然。不需要参考答案，也不能据此判定业务结论正确。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Similarity / Response Completeness</span>
+            <span role="cell">回答和参考答案 <code>ground_truth</code>；Similarity 还使用问题，或用 <code>messages</code> 提供会话。</span>
+            <span role="cell"><strong>模型评审。</strong>Similarity 比较语义是否接近；Response Completeness 检查回答是否遗漏参考答案的要点，不以措辞一致为准。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">F1、ROUGE、BLEU、GLEU、METEOR</span>
+            <span role="cell">实际回答和参考答案 <code>ground_truth</code>。</span>
+            <span role="cell"><strong>文本算法。</strong>比较词元重合、词组重合或文本对齐，不需要部署评审模型。即使只把“不能报销”改成“能报销”，文字仍可能高度相似。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Retrieval / Document Retrieval</span>
+            <span role="cell">Retrieval 用问题和实际检索片段；Document Retrieval 用检索列表 <code>retrieved_documents</code> 和文档相关性标注 <code>retrieval_ground_truth</code>。</span>
+            <span role="cell"><strong>模型评审 / 排序算法。</strong>前者判检索片段对问题是否有用；后者用 NDCG 等指标检查相关文档是否被找到并排在前面。不评最终回答是否用了这些资料。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Groundedness / Groundedness Pro</span>
+            <span role="cell">回答及支撑材料，如实际检索的政策原文或消息中记录的工具结果；Pro 要求 <code>query</code>、<code>response</code>、<code>context</code>。</span>
+            <span role="cell"><strong>模型评审 / 安全服务。</strong>Groundedness 判断回答是否有给定证据支撑；Pro 用 Azure AI Content Safety 严格核对并给出二元判定。两者都不证明来源本身正确或最新。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Intent Resolution / Task Adherence / Task Completion</span>
+            <span role="cell">问题和回答，或会话消息。评约束和执行过程时，应附生效的指令、相关历史和实际动作。</span>
+            <span role="cell"><strong>模型评审。</strong>分别判是否理解需求、是否遵守指令、是否完成目标。Task Adherence 返回二元判定；没有实际动作时，不能用它证明某个操作确实执行过。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">工具选择、参数、执行成功、结果利用</span>
+            <span role="cell">按指标提供工具定义 <code>tool_definitions</code>、实际工具调用及参数、工具返回值或错误。</span>
+            <span role="cell"><strong>模型评审。</strong>Tool Selection 看选得对不对，Tool Input Accuracy 看传参，Tool Call Success 看执行是否成功，Tool Output Utilization 看结果有没有正确用到回答里。只有调用请求，不能证明执行成功。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Task Navigation Efficiency</span>
+            <span role="cell">实际步骤 <code>actions</code> 或 <code>messages</code>，以及预期步骤 <code>expected_actions</code>。</span>
+            <span role="cell"><strong>规则匹配。</strong>可要求完全匹配、按顺序出现或不限定顺序。适合核对必经步骤；多 Agent 交接须先转换成评估器可识别的动作，不能指望它自动读取任意追踪事件。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">风险与安全</span>
+            <span role="cell">问题和回答，或会话消息。查违规操作或敏感数据泄露时，提供工具调用 <code>tool_calls</code> 或包含调用的消息；无依据的属性推断还需要 <code>context</code>。</span>
+            <span role="cell"><strong>取决于风险类型。</strong>受保护内容检测用 Azure AI Content Safety；其他风险按对应评估器的规则和输入判定。识别有害文本，不等于查证 Agent 实际做过什么。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Rubric / 自定义评估</span>
+            <span role="cell">待评回答或会话、自定义评分标准，以及标准需要的政策条文、工具结果等证据。</span>
+            <span role="cell"><strong>模型评审 / 代码断言。</strong>Rubric 可按业务维度加权评分或逐项判通过；金额、日期和审批级别等有明确标准的字段，更适合用代码直接和预期值比较。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Azure OpenAI Graders</span>
+            <span role="cell">映射待评内容，按类型提供标签和评分指令，或提供用于比较的参考文本。</span>
+            <span role="cell"><strong>模型评审 / 文本规则。</strong>Model Labeler 和 Model Scorer 使用指定模型分类或打分；String Checker 和 Text Similarity 按配置的规则或指标比较文本。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">音频评估器</span>
+            <span role="cell">完整会话录音，而不只是转写文本。</span>
+            <span role="cell"><strong>音频模型评审。</strong>用 <code>gpt-realtime</code> 系列模型对整段会话评任务完成、连贯性、满意度或有据性。</span>
+          </div>
+        </div>
+        <p class="footnote"><strong>字段存在，不等于评估器会读取。</strong><code>ground_truth</code> 是参考答案，<code>context</code> 是用于核对的证据，<code>expected_behavior</code> 是预期行为；后者不是实际调用或交接记录。按评估器要求显式映射，并从逐条结果核对评估器实际收到了什么。参见<a href="https://learn.microsoft.com/azure/foundry/observability/how-to/evaluation-dataset-schema">评估数据集格式</a>，或<a href="#case-evaluator-evidence">用上海差旅样本对照</a>。</p>
       </section>
       <div class="method-block" id="evaluation-workflow">
         <h3>从准备样本到发布决策：六步工作流</h3>
@@ -472,6 +541,14 @@
             <div><dt><code>context</code> · 场景标签</dt><dd>这里存的是 <code>happy_path_domestic</code> 这类标签，不是政策正文。与上面的教学样本不同，不能把这个字段直接当作 Groundedness 的政策证据。</dd></div>
           </dl>
           <p class="footnote"><strong>字段存在，不等于评分器会用。</strong>当前 YAML 没有显式字段映射。要确认参考答案、预期行为和工具记录是否进入评分，需查看云端评估定义及逐条运行结果。</p>
+
+          <h4 id="case-evaluator-evidence">上海出差样本：把回答、交接和工具分开验证</h4>
+          <ul>
+            <li><strong>答得怎么样：</strong>Relevance 用问题和回复判断是否切题。要核对政策依据，则给 Groundedness 提供实际检索的条文；要核对金额，则将结构化金额与参考值 <strong>1,960 元</strong>比较，并用 Rubric 评政策解释是否准确。</li>
+            <li><strong>派得对不对：</strong>用实际 <code>handoff_sent</code> 记录断言是否由 <code>triage_agent</code> 交给 <code>domestic_specialist</code>，而不是看回复有没有自称“境内差旅专家”。</li>
+            <li><strong>做得对不对：</strong>核对实际调用的是 <code>calculate_travel_allowance</code>，城市为上海、天数为 3、特批为否（<code>has_director_special_approval</code>），并检查对应工具返回值。只有请求而没有结果时，不能判定执行成功。</li>
+          </ul>
+          <p class="footnote"><strong>这些是建议补上的检查，不是现有基线的结果。</strong>已完成的云端基线没有映射 <code>expected_behavior</code>、<code>ground_truth</code> 或 <code>context</code>，也没有向评估器暴露专家交接。因此，现有评分不能验证预期路由；没有记录不代表没有交接。<a href="#evaluator-inputs">返回评估器输入对照表</a>。</p>
 
           <h4>评分：四个评估器怎么分工？</h4>
           <dl class="inputs">
