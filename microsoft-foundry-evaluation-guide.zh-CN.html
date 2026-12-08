@@ -475,6 +475,7 @@
         <p>Copilot CLI 和 Copilot App 可以通过 OpenTelemetry（OTel）导出运行轨迹。OTel 记录发生了什么，Foundry 评估器判断做得如何；接入遥测，不等于已经具备质量评估所需的全部证据。</p>
       </div>
       <p class="baseline"><strong>适用范围与示例边界：</strong>本节依据 GitHub 共享 Copilot 运行时的遥测文档，覆盖 CLI、Copilot App 和 VS Code Agent Host，不适用于 VS Code Local agent harness。以下 ID、数值、消息与工具返回均为教学示例，不是本机或差旅项目的实测记录；实际字段取决于运行时版本、采集策略及工具接口。</p>
+      <p class="footnote">阅读路线：<a href="#otel-identities">身份匹配</a> · <a href="#otel-payload">上报示例</a> · <a href="#otel-capture">内容采集</a> · <a href="#otel-components">实现组件</a> · <a href="#otel-rollout">最小落地方案</a>。</p>
 
       <section id="otel-signals" class="method-block" aria-labelledby="otel-signals-title">
         <h3 id="otel-signals-title">三类信号：追踪一次执行，统计长期趋势</h3>
@@ -653,15 +654,151 @@
       <section id="otel-foundry" class="method-block" aria-labelledby="otel-foundry-title">
         <h3 id="otel-foundry-title">接入 Foundry：保留运行位置，接入评估证据</h3>
         <pre><code>Copilot CLI / App 的执行运行时
-  → 受控 OTel Collector（字段限制、脱敏、来源标记）
-  → Azure Monitor exporter
-  → 项目关联的 Application Insights
+  └─ 内置 OTel 埋点与 Exporter
+       │ OTLP / HTTPS
+       ▼
+受控 OTel Collector（一个进程中的多个插件）
+  Receiver：接收 OTLP
+    → Processors：过滤、脱敏、来源标记、批处理
+    → Azure Monitor Exporter：转换并发送
+       │
+       ▼
+项目关联的 Application Insights / Log Analytics
   → Foundry External Agent（按 gen_ai.agent.id 匹配）
   → 手动或定时 Trace 评估
   → 内置 / 自定义评估器的分数、判定与理由</code></pre>
         <p>External Agent 注册只保存元数据，不托管、代理或调用 Copilot，也不需要 AI Gateway。注册时让 <code>otel_agent_id</code> 与目标根 Span 的 Agent ID 相同；追踪来自项目关联的 Application Insights，评分使用 Foundry 原生评估功能。</p>
         <p class="footnote"><strong>两个限制：</strong>外部 Agent 可用定时 Trace 评估，但不适用 Foundry 响应完成事件触发的原生 Continuous Evaluation；当前 Copilot OTLP HTTP exporter 要求 HTTPS，<code>http://localhost:4318</code> 也会被禁用导出。CLI、App 的本地／远程／云端执行应分别验证配置是否作用于实际进程，不能假定桌面 App 继承了终端环境变量。</p>
         <p class="footnote"><strong>离线回归是另一条路径：</strong>将已有消息与工具记录整理成 <code>query/response</code> 或 <code>messages</code> 数据集，再显式映射到评估器。工具定义、调用 ID、返回结果和有效指令要按目标格式保留；不要直接把任意 OTLP JSON 当成评估数据集。<a href="#evaluation-paths">对照评估路径</a>，再查<a href="#evaluator-inputs">各评估器所需输入</a>。</p>
+      </section>
+
+      <section id="otel-components" class="method-block" aria-labelledby="otel-components-title">
+        <h3 id="otel-components-title">实现组件：哪些已有，哪些需要部署？</h3>
+        <p>复用 Copilot 内置埋点，部署一个包含 Azure Monitor exporter 的 <code>otelcol-contrib</code>，再配置 Azure 存储与 Foundry 评估。Collector 的 Receiver、Processors、Exporter 是同一进程内的插件，不是三个独立服务；Foundry 是评估层，不是 OTLP 接收器。</p>
+        <div class="matrix" role="table" aria-labelledby="otel-components-title">
+          <div class="matrix-row matrix-header" role="row"><span role="columnheader">组件</span><span role="columnheader">负责什么</span><span role="columnheader">需要实施的工作</span></div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Copilot 内置埋点</span>
+            <span role="cell">记录 Agent、模型和工具 Span，以及用量与轨迹内事件。</span>
+            <span role="cell">已有能力，开启遥测并选择内容策略。不需要向 Copilot 注入 Python OTel 包，也不需要让模型通过 MCP 主动上报；MCP 工具调用是被观测对象之一。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Copilot Exporter</span>
+            <span role="cell">把运行时数据导出为 OTLP，或写入本地文件。</span>
+            <span role="cell">已有能力，配置端点、协议、证书与认证；作用于实际执行进程。本地文件可用于排查，但不是可直接导入 Foundry 的评估数据集。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">OTel Collector</span>
+            <span role="cell">统一接收、治理、转换和转发遥测。</span>
+            <span role="cell">部署并维护。选用包含所需插件的发行版，固定版本，配置管线、数据限制和运行监控；通常不需要自写 Receiver 或 Exporter。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Application Insights</span>
+            <span role="cell">摄取遥测、关联执行链路，提供查询与追踪查看。</span>
+            <span role="cell">创建资源并关联 Foundry Project，配置摄取权限与连接信息。Copilot 向 Collector 的认证和 Collector 向 Azure 的认证是两段独立配置。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Log Analytics</span>
+            <span role="cell">为工作区型 Application Insights 提供日志存储和查询。</span>
+            <span role="cell">配置关联工作区、保留期、访问权限和预算；不是另建一套自有数据库。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Foundry External Agent</span>
+            <span role="cell">把上报的 Agent 身份关联到 Foundry 中的注册记录。</span>
+            <span role="cell">注册并匹配 <code>otel_agent_id</code> 与 <code>gen_ai.agent.id</code>；不接收 OTLP，也不负责执行 Copilot。</span>
+          </div>
+          <div class="matrix-row" role="row">
+            <span role="rowheader">Foundry Evaluator / Judge</span>
+            <span role="cell">根据消息、工具结果和标准生成判定、分数与理由。</span>
+            <span role="cell">选择评估器，按需准备评审模型部署，配置输入映射、阈值及定时规则；不把传输成功视为质量通过。</span>
+          </div>
+        </div>
+
+        <details id="otel-collector-plugins">
+          <summary>展开 Collector 插件清单：接收、处理、导出与可靠性</summary>
+          <p>按需要选择插件，并在 <code>service.pipelines</code> 中启用；仅声明配置不等于已加入管线。Extensions 则通过 <code>service.extensions</code> 启用。Copilot 的 Traces 和 Metrics 分别进入对应管线，Span Events 随追踪处理，不等同于单独的 Logs 数据源。</p>
+          <div class="matrix" role="table" aria-label="OTel Collector 推荐插件与配置边界">
+            <div class="matrix-row matrix-header" role="row"><span role="columnheader">插件</span><span role="columnheader">作用</span><span role="columnheader">配置边界</span></div>
+            <div class="matrix-row" role="row">
+              <span role="rowheader">Receiver：<code>otlp</code></span>
+              <span role="cell">通过 HTTP 接口接收 Copilot 的 OTLP。</span>
+              <span role="cell">按客户端选择 <code>http/json</code> 或 <code>http/protobuf</code>，不要默认按 gRPC 配置。Receiver 可直接配置 TLS，不必额外部署 Nginx；本机绑定回环地址，共享入口还需认证和网络控制。</span>
+            </div>
+            <div class="matrix-row" role="row">
+              <span role="rowheader">Processor：<code>memory_limiter</code></span>
+              <span role="cell">限制内存压力，避免流量高峰耗尽资源。</span>
+              <span role="cell">通常放在处理链前部；达到限制可能拒收，需要监控，不能把它视为无损缓冲。</span>
+            </div>
+            <div class="matrix-row" role="row">
+              <span role="rowheader">Processor：<code>filter</code></span>
+              <span role="cell">丢弃禁止导出或不在采集范围内的记录。</span>
+              <span role="cell">过滤可能破坏执行证据的完整性。固定基准优先保留完整测试轨迹；必须过滤时记录范围，不能把缺失当作未执行。</span>
+            </div>
+            <div class="matrix-row" role="row">
+              <span role="rowheader">Processors：<code>attributes</code> / <code>resource</code></span>
+              <span role="cell">补充属性，区分客户端、环境和配置版本。</span>
+              <span role="cell">在相应层级保留来源标签，不随意覆盖 Agent 身份、Trace ID 或父子关系；额外标记配置指纹更便于回溯。</span>
+            </div>
+            <div class="matrix-row" role="row">
+              <span role="rowheader">Processor：<code>transform</code></span>
+              <span role="cell">转换、删除属性，实施字段和内容限制。</span>
+              <span role="cell">在离开受控环境前完成治理，优先使用白名单和非敏感样本。简单正则替换不是完整脱敏保证，不能据此放行原始代码、凭据或私人对话。</span>
+            </div>
+            <div class="matrix-row" role="row">
+              <span role="rowheader">Processor：<code>batch</code></span>
+              <span role="cell">合并发送，降低请求开销。</span>
+              <span role="cell">放在过滤与必要转换之后，按吞吐和延迟配置；批处理不等于持久化存储。</span>
+            </div>
+            <div class="matrix-row" role="row">
+              <span role="rowheader">Exporter：<code>azuremonitor</code></span>
+              <span role="cell">转换为 Application Insights 数据模型并发送。</span>
+              <span role="cell">按版本配置连接和认证，保护连接字符串。需要轨迹内事件时核对 <code>spaneventsenabled</code>；当前默认是 <code>false</code>。</span>
+            </div>
+            <div class="matrix-row" role="row">
+              <span role="rowheader">Extension：<code>health_check</code></span>
+              <span role="cell">提供 Collector 健康检查端点。</span>
+              <span role="cell">存活或就绪不代表数据已成功入库；还需观察发送失败、拒收与队列积压。</span>
+            </div>
+            <div class="matrix-row" role="row">
+              <span role="rowheader">Extension：<code>file_storage</code></span>
+              <span role="cell">为支持持久化发送队列的 Exporter 提供磁盘存储。</span>
+              <span role="cell">须同时配置发送队列和存储引用。限制容量、保护缓存内容并治理保留时间；队列、重试与优雅停机都不能保证绝不丢失。</span>
+            </div>
+          </div>
+        </details>
+        <div class="ops">
+          <article><h4>查对存储类型，避免误判没上报</h4><p>当前 Azure Monitor exporter 将 <code>INTERNAL</code>、<code>CLIENT</code> Span 映射为 Dependency。Copilot 的根 <code>invoke_agent</code> 是 <code>INTERNAL</code>，只查 <code>requests</code> 或 <code>traces</code> 可能漏掉它；应按实际查询范围查看 <code>dependencies</code> 或对应的工作区表。</p></article>
+          <article><h4>固定版本，明确支持边界</h4><p>当前该 Exporter 的 Traces、Metrics、Logs 支持为 Beta；正式环境不要直接使用 <code>latest</code>。Collector 和 Azure Monitor exporter 由社区支持，Application Insights、Log Analytics 等 Azure 服务由 Azure 支持。升级后复核映射和事件保留。</p></article>
+        </div>
+      </section>
+
+      <section id="otel-rollout" class="method-block" aria-labelledby="otel-rollout-title">
+        <h3 id="otel-rollout-title">最小落地方案：先打通链路，再补自动化</h3>
+        <p class="baseline"><strong>推荐起步组合：</strong>Copilot 原生遥测 + 一个带 TLS 和数据过滤的 Collector + Application Insights / 关联工作区 + Foundry 外部 Agent 与评估配置。Grafana、自建数据库、消息队列和多级 Collector 都不是起步必需项。以下是实施建议，不代表这些资源已部署。</p>
+        <ol class="steps">
+          <li><div class="step-body">
+            <h4>验证 Copilot 产出和接收端</h4>
+            <p>使用非敏感固定任务，先确认运行时实际导出的 Agent ID、消息、工具参数与结果。部署受控 Collector，配置 HTTPS、对应协议及必要的认证；分别验证 CLI 和 App 的执行位置，不假定两者共享环境配置。</p>
+          </div></li>
+          <li><div class="step-body">
+            <h4>验证 Azure 入库与身份关联</h4>
+            <p>过滤后仅发送经批准的数据，检查根 Span、模型与工具子 Span 的关联以及所需事件是否保留。连接 Foundry Project 与 Application Insights，按实际上报值注册 External Agent，再确认轨迹可在对应 Agent 下查看。</p>
+          </div></li>
+          <li><div class="step-body">
+            <h4>用已知对错样本校准评估</h4>
+            <p>选择少量内置评估器，补齐所需证据与映射，确认逐条评分及理由后再配置定时规则。关键代码任务增加独立验收；随后按需要启用持久队列、共享采集和版本回归，而不是一次部署完整监控平台。</p>
+          </div></li>
+        </ol>
+        <details>
+          <summary>哪些部分可能需要少量自定义开发？</summary>
+          <dl class="inputs">
+            <div><dt>配置版本标记</dt><dd>区分 Instructions、Skills、MCP 工具集和运行模式；已有属性配置无法提供时再补采集逻辑。</dd></div>
+            <div><dt>离线评估适配器</dt><dd>把轨迹或 SDK 事件转成固定版本的数据集，保留消息、工具调用关联和证据；走原生 Trace 评估不必先自建适配器。</dd></div>
+            <div><dt>独立验收执行器</dt><dd>在隔离测试环境核对代码或业务产物，不依赖 Agent 自己声称“完成”；经批准的验收摘要可补充评估。</dd></div>
+            <div><dt>自定义 Rubric</dt><dd>内置评估器无法表达业务约束时，在 Foundry 中补充评分标准，不另建通用 LLM 打分引擎。</dd></div>
+          </dl>
+        </details>
+        <p class="footnote"><strong>分四层确认成功：</strong>传输成功 → 轨迹可关联 → 消息与工具证据完整 → 评估器实际执行。每一层都需要自己的证据，不能仅凭健康检查、HTTP 成功或 Agent 正常结束推断整条链路可评。</p>
       </section>
 
       <section id="otel-reading" class="method-block" aria-labelledby="otel-reading-title">
@@ -672,7 +809,7 @@
           <article><h4>先核对证据与评分覆盖</h4><p>一次 Trace 收到了，不代表每个评估器都拿到了必填字段。检查输入映射、会话粒度、评估器是否执行以及逐条理由，再计算通过率；相关性高不能替代独立测试或业务核验。</p></article>
           <article><h4>用固定条件比较版本</h4><p>另外记录 Agent 配置指纹、模型、工具集、客户端来源和运行模式。固定任务与初始工作区，区分自主完成和人工协助完成；不要仅按默认 Agent ID 或正常结束标记宣称能力提升。</p></article>
         </div>
-        <p class="footnote">字段与限制核对日期：2026-12-07。参见 <a href="https://docs.github.com/en/copilot/reference/enterprise-administrators/opentelemetry-reference">Copilot OpenTelemetry reference</a>、<a href="https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent">Foundry External Agent 注册</a>和<a href="https://learn.microsoft.com/azure/foundry/observability/how-to/continuous-scheduled-evaluation">定时与持续评估</a>。</p>
+        <p class="footnote">字段与组件资料核对日期：2026-12-08。参见 <a href="https://docs.github.com/en/copilot/reference/enterprise-administrators/opentelemetry-reference">Copilot OpenTelemetry reference</a>、<a href="https://opentelemetry.io/docs/collector/configuration/">Collector 配置</a>、<a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/azuremonitorexporter">Azure Monitor exporter</a>、<a href="https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent">Foundry External Agent 注册</a>和<a href="https://learn.microsoft.com/azure/foundry/observability/how-to/continuous-scheduled-evaluation">定时与持续评估</a>。</p>
       </section>
     </section>
 
@@ -808,7 +945,7 @@
   </main>
   <footer>
     <div class="wrap">
-      <h2>Microsoft Learn / GitHub · 官方参考</h2>
+      <h2>Microsoft Learn / GitHub / OpenTelemetry · 官方参考</h2>
       <ul class="sources">
         <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-overview">评估概览</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/concepts/built-in-evaluators">内置评估器</a></li>
@@ -822,6 +959,9 @@
         <li><a href="https://docs.github.com/en/copilot/how-tos/copilot-sdk/observability/opentelemetry">Copilot SDK 遥测</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent">注册外部 Agent</a></li>
         <li><a href="https://learn.microsoft.com/azure/azure-monitor/app/agents-view">Azure Monitor Agent 监控</a></li>
+        <li><a href="https://opentelemetry.io/docs/collector/configuration/">OTel Collector 配置</a></li>
+        <li><a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/azuremonitorexporter">Azure Monitor exporter</a></li>
+        <li><a href="https://learn.microsoft.com/azure/managed-grafana/grafana-opentelemetry-app-insights">Coding Agent 遥测接入架构</a></li>
         <li><a href="https://learn.microsoft.com/azure/foundry/concepts/evaluation-regions-limits-virtual-network">地区与限额</a></li>
       </ul>
     </div>
