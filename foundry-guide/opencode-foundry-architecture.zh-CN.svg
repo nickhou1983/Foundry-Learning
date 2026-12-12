@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660" role="img" aria-labelledby="title description">
+  <title id="title">OpenCode on Foundry 运行架构</title>
+  <desc id="description">Foundry Responses 将请求转交给 Hosted Agent 沙盒中的 Python 适配层。普通消息由 OpenCode Pilot 处理并使用持久工作区；网页先由 Python 抓取，文件由适配层读取，两者都交给无工具的 OpenCode Reader。Pilot 和 Reader 都通过 Entra ID 调用 Azure OpenAI。</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#111c35"/>
+      <stop offset="1" stop-color="#0b1020"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#87a8d4"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+      .title { fill: #f0f4ff; font-size: 32px; font-weight: 750; }
+      .heading { fill: #f0f4ff; font-size: 21px; font-weight: 700; }
+      .copy { fill: #b4c4e3; font-size: 16px; }
+      .label { fill: #b9d0f4; font-size: 15px; font-weight: 600; }
+      .ink { fill: #f0f4ff; }
+      .cyan { fill: #7dd3fc; }
+      .violet { fill: #d8b4fe; }
+      .mint { fill: #6ee7b7; }
+      .node { fill: #18243e; stroke: #3b5379; }
+      .wire { fill: none; stroke: #87a8d4; stroke-width: 2; stroke-linejoin: round; }
+      .to { marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1120" height="660" rx="20" fill="url(#background)"/>
+  <rect x="1" y="1" width="1118" height="658" rx="19" fill="none" stroke="#30466b"/>
+  <text class="title" x="40" y="51">OpenCode on Foundry 运行架构</text>
+  <text class="copy" x="40" y="77">普通对话可恢复会话；网页和文件摘要使用独立的无工具 Reader。</text>
+  <rect x="934" y="28" width="146" height="32" rx="16" fill="#172d46" stroke="#315777"/>
+  <text class="label cyan" x="1007" y="49" text-anchor="middle">opencode-pilot v3</text>
+
+  <rect x="36" y="193" width="1048" height="283" rx="18" fill="#121c33" stroke="#5878a5" stroke-dasharray="6 5"/>
+  <text class="label cyan" x="56" y="220">Foundry Hosted Agent · 会话沙盒</text>
+
+  <g class="wire">
+    <path class="to" d="M560 165V231"/>
+    <path d="M560 295V313M210 313H910"/>
+    <path class="to" d="M210 313V356M560 313V356M910 313V356"/>
+    <path class="to" d="M766 412H702" stroke-dasharray="4 4"/>
+    <path class="to" d="M210 448V544M560 448V544M910 448V544"/>
+    <path class="to" d="M258 448V499H492V544"/>
+  </g>
+
+  <g text-anchor="middle">
+    <rect class="node" x="344" y="100" width="432" height="65" rx="12"/>
+    <text class="heading" x="560" y="127">Microsoft Foundry Responses</text>
+    <text class="copy" x="560" y="151">Playground / 客户端入口 · 传递调用者和会话 ID</text>
+
+    <rect class="node" x="319" y="231" width="482" height="64" rx="12"/>
+    <text class="heading" x="560" y="258">Python Responses 适配层</text>
+    <text class="copy" x="560" y="282">校验文本和身份 · 分流请求 · 返回结果并附网页来源</text>
+
+    <text class="label cyan" x="222" y="343" text-anchor="start">普通消息</text>
+    <text class="label violet" x="548" y="343" text-anchor="end">/review · 读取工作区文件</text>
+    <text class="label mint" x="898" y="343" text-anchor="end">/web 或以 HTTPS URL 开头</text>
+
+    <rect class="node" x="68" y="356" width="284" height="92" rx="12"/>
+    <text class="heading cyan" x="210" y="386">OpenCode Pilot</text>
+    <text class="copy" x="210" y="412">启动或恢复普通会话</text>
+    <text class="copy" x="210" y="433">仅在会话工作区读写文件</text>
+
+    <rect class="node" x="418" y="356" width="284" height="92" rx="12"/>
+    <text class="heading violet" x="560" y="386">OpenCode Reader</text>
+    <text class="copy" x="560" y="412">接收指令、来源和限长文本</text>
+    <text class="copy" x="560" y="433">无工具 · 无普通会话历史</text>
+
+    <rect class="node" x="768" y="356" width="284" height="92" rx="12"/>
+    <text class="heading mint" x="910" y="386">Python 网页读取器</text>
+    <text class="copy" x="910" y="412">检查公开地址和重定向</text>
+    <text class="copy" x="910" y="433">提取文本或 Changelog 条目</text>
+
+    <text class="label" x="735" y="399">网页文本</text>
+
+    <text class="label" x="198" y="524" text-anchor="end">读写</text>
+    <text class="label" x="451" y="490" text-anchor="end">Pilot 推理</text>
+    <text class="label" x="574" y="524" text-anchor="start">Reader 推理</text>
+    <text class="label" x="924" y="524" text-anchor="start">匿名 HTTPS GET</text>
+
+    <rect class="node" x="68" y="544" width="284" height="73" rx="12"/>
+    <text class="heading" x="210" y="574">持久会话存储 $HOME</text>
+    <text class="copy" x="210" y="599">按调用者和会话划分工作区</text>
+
+    <rect class="node" x="418" y="544" width="284" height="73" rx="12"/>
+    <text class="heading" x="560" y="574">Azure OpenAI</text>
+    <text class="copy" x="560" y="599">gpt-5-mini · Entra ID</text>
+
+    <rect class="node" x="768" y="544" width="284" height="73" rx="12"/>
+    <text class="heading" x="910" y="574">公开 HTTPS 网站</text>
+    <text class="copy" x="910" y="599">例如 GitHub Changelog</text>
+  </g>
+  <text class="copy" x="40" y="642">虚线箭头：网页提取结果经 Python 适配层传给 Reader，模型不直接访问网站。</text>
+</svg>
