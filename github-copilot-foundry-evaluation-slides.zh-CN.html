@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>GitHub Copilot × Microsoft Foundry｜双 Agent 自动评估</title>
+<style>
+*{box-sizing:border-box}html,body,h1,h2,h3,p,ul,ol,figure,pre{margin:0}
+body{font-family:"Helvetica Neue","PingFang SC","Microsoft YaHei",Arial,sans-serif;background:#080f19;color:#edf6ff;overflow:hidden;font-variant-numeric:tabular-nums}
+button,code,pre{color:inherit;font:inherit}button{cursor:pointer;border:0;background:none;padding:0}button:disabled{opacity:.32;cursor:default}
+button:focus-visible{outline:3px solid #699dff;outline-offset:3px}button:enabled:hover{color:#66e5c0}
+#screen{display:grid;place-items:center;width:100vw;height:calc(100dvh - 52px);touch-action:pan-y}
+main{width:1280px;height:720px;position:absolute;transform:scale(var(--zoom,1));transform-origin:center}
+section{--bg:#f4f7f8;--fg:#0b1e36;--muted:#455c72;--line:#b9c9d4;--a:#005ac6;--b:#00735e;--warn:#b33d18;position:absolute;inset:0;display:none;background:var(--bg);color:var(--fg);padding:58px 74px 48px;flex-direction:column;overflow:hidden}
+.night{--bg:#0c1c30;--fg:#f5faff;--muted:#b4c8db;--line:#37516e;--a:#89baff;--b:#6ee6c0;--warn:#ffaf7c}
+section.live{display:flex;animation:appear .26s ease-out}
+@keyframes appear{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){section.live{animation:none}}
+section header{display:flex;align-items:center;justify-content:space-between;font-weight:500;font-size:18px;color:var(--muted);letter-spacing:1px;margin-bottom:19px}
+header span{letter-spacing:2px}
+h2{font-size:46px;line-height:1.24;letter-spacing:-1.2px;font-weight:700}
+h3{font-size:28px;line-height:1.38}p{font-size:25px;line-height:1.55}
+.sub{color:var(--muted);margin-top:11px;font-size:24px}
+.a{color:var(--a)}.b{color:var(--b)}.warn{color:var(--warn)}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:62px;align-items:center}
+.bottom{font-size:22px;color:var(--muted);line-height:1.5}
+h1{font-size:75px;line-height:1.19;letter-spacing:-2px;margin:26px 0 35px}
+.cover{justify-content:center;padding-left:86px;background:#0b1b30}
+.cover .mark{position:absolute;right:78px;top:139px;width:430px;color:var(--b);transform:rotate(-9deg)}
+.mark svg{display:block;fill:currentColor}
+.cover p{font-size:27px;color:var(--muted)}.cover .brand{color:var(--b);font-size:25px;font-weight:500;letter-spacing:.3px}
+.giant{font-size:167px;line-height:1;font-weight:600;letter-spacing:-3px;margin-bottom:19px}
+.giant small{font-size:76px;letter-spacing:-3px;font-weight:400}
+.case .split{grid-template-columns:43% 1fr}
+.case h3{font-size:32px;margin-bottom:17px}
+.case p+p{margin-top:19px}
+.rows{display:grid;align-content:center;flex:1}
+.row{display:grid;grid-template-columns:80px 330px 1fr;align-items:center;min-height:94px;border-bottom:1px solid var(--line);gap:10px}
+.row:last-child{border-bottom:0}
+.row strong{font-size:26px}.row em{font-size:30px;color:var(--b);font-style:normal;font-weight:500}
+.row p{font-size:23px}
+table{border-collapse:collapse;width:100%;font-size:23px;line-height:1.35}
+th,td{text-align:left;padding:15px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:20px;font-weight:500;border-bottom:2px solid var(--muted)}
+th:first-child,td:first-child{padding-left:0}
+tr:last-child td{border:none}
+.dense td,.dense th{padding:6px 12px;font-size:21px}
+.dense td:nth-child(n+3),.dense th:nth-child(n+3){text-align:center}
+.dense td:nth-child(n+3){color:var(--b);font-weight:600}
+.dense .fail td:nth-child(3){color:var(--warn);background:#ffe3d6}
+.dense tr:last-child td{border-bottom:1px solid var(--line)}
+.score{margin-top:21px}
+.pair h3{padding-bottom:14px;border-bottom:2px solid currentColor;margin-bottom:22px;font-size:32px}
+.pair p+p{margin-top:21px}.pair strong{font-weight:600}.pair{align-items:start}
+.flow{display:grid;grid-template-columns:228px 1fr;align-items:center;font-size:24px;gap:10px;margin:0 0 28px}
+.flow:last-child{margin:0}.flow b{font-weight:600}
+.tree{font-size:25px;line-height:1.65;letter-spacing:.2px}
+.tree .indent{padding-left:40px;border-left:2px solid var(--line);margin-left:7px}
+.tree .indent>div:not(.indent){position:relative}
+.indent>div:not(.indent):before{content:'';position:absolute;left:-40px;width:27px;top:50%;border-top:2px solid var(--line)}
+.tree small{font-size:21px;margin-left:16px;color:var(--muted)}
+.trace{margin-top:23px;display:grid;gap:0}
+.trace button,.axis{display:grid;grid-template-columns:248px 1fr 170px;align-items:center;text-align:left;gap:16px;font-size:22px;height:52px}
+.trace button:hover,.trace button[aria-pressed=true]{color:var(--b)}
+.trace button[aria-pressed=true] b{text-decoration:underline;text-underline-offset:6px}
+.axis{height:34px;font-size:18px;color:var(--muted)}
+.scale{display:flex;justify-content:space-between}.scale span{width:0;white-space:nowrap;display:flex;justify-content:center}
+.lane{position:relative;height:100%;display:flex;align-items:center;border-right:1px solid var(--line);background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 20%)}
+.lane i{display:block;position:absolute;left:var(--left);width:var(--width);min-width:3px;height:20px;background:currentColor}
+.trace time{text-align:right}.traceinfo{margin-top:28px;font-size:24px}
+.architecture{position:relative;height:398px;margin-top:27px}
+.architecture svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.architecture .chain{position:absolute;display:flex;width:100%;justify-content:space-between;align-items:center}
+.architecture .input{top:15px}
+.architecture .observe{top:175px}
+.architecture .evaluate{top:300px}
+.architecture .branch{padding-left:61px}
+.architecture .branch>strong{width:141px;font-size:26px}
+.architecture button{height:90px;width:256px;border:1.5px solid currentColor;background:#112c46;font-size:22px;font-weight:600;line-height:1.35}
+.architecture button small{display:block;font-weight:400;font-size:19px;margin-top:6px;color:var(--fg)}
+.architecture .input button{width:190px;background:#162e47;border-color:#7898b8}
+.architecture .evaluate button{background:#0d3338}
+.architecture button:enabled:is(:hover,:focus-visible){background:#284867;color:white;border-color:white}
+.architecture .branch button{position:absolute}
+.architecture .branch button:nth-of-type(1){left:211px}
+.architecture .branch button:nth-of-type(2){left:543px}
+.architecture .branch button:nth-of-type(3){right:0}
+.architecture .branch{height:90px}
+.component header button{margin-left:22px;color:var(--a);font-size:17px}
+.component header button:hover{color:var(--b);text-decoration:underline}
+.component :is(tr,.row).selected{background:#d9ecee;box-shadow:inset 4px 0 var(--b)}
+.component td:first-child,.component th:first-child{padding-left:14px}
+.component .row em{padding-left:12px}
+.component td:first-child{font-weight:600}
+.component td{height:78px;padding-block:11px;font-size:22px}
+.component td,.component .row p{text-wrap:balance}
+.component th:first-child{width:26%}
+.component th:nth-child(2){width:41%}
+footer{height:52px;display:flex;align-items:center;gap:10px;padding:0 20px;background:#080f19;color:#c3d2e3;position:fixed;bottom:0;width:100%;font-size:15px;z-index:2}
+footer button{padding:7px 9px}footer .push{margin-left:auto}
+#progress{background:#67dec2;position:absolute;top:0;left:0;height:2px;transition:width .2s}
+#counter{font-weight:500;letter-spacing:1.5px;font-size:14px}#prev,#next{font-size:26px;line-height:1;min-width:40px}
+:fullscreen #screen,.wide #screen{height:100dvh}
+:fullscreen footer,.wide footer{opacity:0;transition:opacity .2s}
+:fullscreen footer:hover,:fullscreen footer:focus-within,.wide footer:hover,.wide footer:focus-within{opacity:1}
+dialog{color:#f0f6fc;background:#10223b;border:1px solid #405474;width:min(850px,94vw);padding:28px;max-height:88dvh}
+dialog::backdrop{background:#000a}dialog h3{font-size:22px;margin:0 0 16px}
+dialog button{display:block;text-align:left;font-size:18px;padding:9px}dialog .close{float:right}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px}#list [aria-current=true]{color:#70ecc8}
+dialog p{font-size:16px;margin-top:14px;color:#c5d4e2}
+#notesText{font-size:21px;white-space:pre-line;line-height:1.7}
+@media(max-width:700px){footer{font-size:13px;gap:2px;padding:0 5px}footer button{padding:8px 6px}footer span.key,#print{display:none}#list{grid-template-columns:1fr}dialog{padding:18px}#prev,#next{min-width:32px}}
+@media(max-height:500px){footer{height:38px}#screen{height:calc(100dvh - 38px)}}
+@page{size:1280px 720px;margin:0}
+@media print{
+html,body,#screen,main{height:auto!important;width:1280px;display:block;position:static;transform:none;overflow:visible;background:white}
+body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+section,section.live{height:720px;width:1280px;display:flex;position:relative;break-after:page;animation:none}
+section:last-child{break-after:auto}
+footer,dialog{display:none!important}
+.component header button,.map-tip{display:none}
+.component :is(tr,.row).selected{background:none;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div id="screen">
+<main id="deck" aria-label="GitHub Copilot 与 Microsoft Foundry 双 Agent 自动评估演讲">
+<section class="night cover live" data-topic="封面" data-short="双 Agent 自动评估">
+<div class="mark" aria-hidden="true"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>GitHub Copilot</title><path d="M23.922 16.997C23.061 18.492 18.063 22.02 12 22.02 5.937 22.02.939 18.492.078 16.997A.641.641 0 0 1 0 16.741v-2.869a.883.883 0 0 1 .053-.22c.372-.935 1.347-2.292 2.605-2.656.167-.429.414-1.055.644-1.517a10.098 10.098 0 0 1-.052-1.086c0-1.331.282-2.499 1.132-3.368.397-.406.89-.717 1.474-.952C7.255 2.937 9.248 1.98 11.978 1.98c2.731 0 4.767.957 6.166 2.093.584.235 1.077.546 1.474.952.85.869 1.132 2.037 1.132 3.368 0 .368-.014.733-.052 1.086.23.462.477 1.088.644 1.517 1.258.364 2.233 1.721 2.605 2.656a.841.841 0 0 1 .053.22v2.869a.641.641 0 0 1-.078.256Zm-11.75-5.992h-.344a4.359 4.359 0 0 1-.355.508c-.77.947-1.918 1.492-3.508 1.492-1.725 0-2.989-.359-3.782-1.259a2.137 2.137 0 0 1-.085-.104L4 11.746v6.585c1.435.779 4.514 2.179 8 2.179 3.486 0 6.565-1.4 8-2.179v-6.585l-.098-.104s-.033.045-.085.104c-.793.9-2.057 1.259-3.782 1.259-1.59 0-2.738-.545-3.508-1.492a4.359 4.359 0 0 1-.355-.508Zm2.328 3.25c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm-5 0c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm3.313-6.185c.136 1.057.403 1.913.878 2.497.442.544 1.134.938 2.344.938 1.573 0 2.292-.337 2.657-.751.384-.435.558-1.15.558-2.361 0-1.14-.243-1.847-.705-2.319-.477-.488-1.319-.862-2.824-1.025-1.487-.161-2.192.138-2.533.529-.269.307-.437.808-.438 1.578v.021c0 .265.021.562.063.893Zm-1.626 0c.042-.331.063-.628.063-.894v-.02c-.001-.77-.169-1.271-.438-1.578-.341-.391-1.046-.69-2.533-.529-1.505.163-2.347.537-2.824 1.025-.462.472-.705 1.179-.705 2.319 0 1.211.175 1.926.558 2.361.365.414 1.084.751 2.657.751 1.21 0 1.902-.394 2.344-.938.475-.584.742-1.44.878-2.497Z"/></svg></div>
+<p class="brand">GitHub Copilot × Microsoft Foundry</p>
+<h1>双 Agent<br>自动评估工作流</h1>
+<p>从一次代码委派到两份独立评分</p>
+<aside hidden data-src="foundry-eval/README.md §6–7、Azure 独立双轨评估服务器部署。图标取自 Simple Icons v15，githubcopilot.svg。">今天我们跟着一次真实的开发任务，看 Copilot 怎么完成它，Foundry 又凭什么评价两个 Agent。先请大家想一个问题，单元测试全部通过，你会接受这次交付吗？</aside>
+</section>
+
+<section class="case" data-topic="案例" data-short="测试通过后的疑问">
+<h2>测试全过，为什么主 Agent 没通过评估？</h2>
+<p class="sub">2026 年 12 月 10 日，两个 Agent 合作实现了路线时间余量函数 compute_route_slack</p>
+<div class="mid"><div class="split">
+<div><div class="giant b">48<small> / 48</small></div><h3>单元测试通过</h3></div>
+<div><h3>主 Agent 给出 PASS</h3><p>子 Agent 新增了 15 项测试。主 Agent 复核代码和测试后，认为交付符合任务要求。</p>
+<p>Foundry 对同一次执行分别评分。<br><strong class="b">子 Agent 通过</strong>，<strong class="warn">主 Agent 未通过</strong>。</p></div>
+</div></div>
+<p class="bottom">这两份结论分别依据哪些证据？</p>
+<aside hidden data-src="foundry-eval/results/auto-eval/tasks/40f79dc3… 与 159b4609… 的 sample.json 和 results.json。">这次任务要求在 vrptw.py 里计算一条路线还剩多少可用时间。已有 33 项测试，加上新写的 15 项，工具记录显示 48 项全部通过。这里先不公布扣分原因，先区分三个判断者，测试程序、主 Agent 和 Foundry。</aside>
+</section>
+
+<section class="night" id="architecture" data-topic="系统架构" data-short="整体架构与双轨数据流">
+<h2>双轨评估系统的整体架构</h2>
+<p class="sub">Copilot 在开发机上执行任务。Azure VM 上的 Worker 整理证据，分别交给观测服务和评估服务。</p>
+<figure class="architecture" aria-label="执行记录和结束事件汇入 Python 网关，经 SQLite 交给 Worker。Worker 分别发送观测副本和评分样本。">
+<svg viewBox="0 0 1132 398" aria-hidden="true" fill="none" stroke-width="2.5">
+<defs>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b4c8db"/></marker>
+<marker id="obs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#89baff"/></marker>
+<marker id="eval" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#6ee6c0"/></marker>
+</defs>
+<g stroke="#b4c8db" marker-end="url(#arr)">
+<path d="M190 60H232"/><path d="M426 60H467"/><path d="M661 60H703"/><path d="M897 60H938"/>
+</g>
+<path stroke="#b4c8db" d="M1037 105V140H23V220"/>
+<g stroke="#89baff" marker-end="url(#obs)">
+<path d="M23 220H51"/><path d="M156 220H207"/><path d="M467 220H539"/><path d="M799 220H872"/>
+</g>
+<g stroke="#6ee6c0" marker-end="url(#eval)">
+<path d="M23 220V345H51"/><path d="M156 345H207"/><path d="M467 345H539"/><path d="M799 345H872"/>
+</g>
+<circle cx="23" cy="220" r="5" fill="#b4c8db"/>
+</svg>
+<div class="chain input">
+<button data-node="cli">Copilot CLI<small>主、子 Agent 协作</small></button>
+<button data-node="capture">OTel 与 Hook<small>轨迹和结束事件</small></button>
+<button data-node="gateway">Python 网关<small>接收并校验数据</small></button>
+<button data-node="queue">SQLite<small>保存记录与任务</small></button>
+<button data-node="worker">Worker<small>关联调用并分流</small></button>
+</div>
+<div class="chain branch observe a">
+<strong>观测轨</strong>
+<button data-node="collector">OTel Collector<small>补齐身份，转发副本</small></button>
+<button data-node="insights">Application Insights<small>关联并查询调用记录</small></button>
+<button data-node="external">External Agent<small>按身份查看调用树</small></button>
+</div>
+<div class="chain branch evaluate b">
+<strong>评估轨</strong>
+<button data-node="api">Foundry Evals API<small>接收主、子样本</small></button>
+<button data-node="judge">评估器与评审模型<small>按 9 项指标评分</small></button>
+<button data-node="archive">Worker 归档<small>取回结果，汇总判定</small></button>
+</div>
+</figure>
+<p class="bottom">蓝色路径用于排查执行过程，绿色路径用于判断任务质量。<span class="map-tip">点击组件可查看职责。</span></p>
+<aside hidden data-src="foundry-eval/deployment/azure/README.md，deployment/otel/collector.yaml，scripts/auto_evaluate.py 的 worker() 和 process_task()。">先沿上方读到 Worker。它有两份不同的交付物，蓝色路径收到便于观测的副本，绿色路径收到按 Agent 拆分的样本。应用监控数据与 External Agent 通过身份匹配，评分路径则直接调用 Foundry。图中采用 Azure VM 集中部署方案，网关和 Worker 运行在同一个 Python 服务中。可点选任一组件展开说明，按 A 回到总图。</aside>
+</section>
+
+<section class="component" data-topic="系统架构" data-short="开发机上的执行与采集">
+<h2>开发机如何记录一次真实任务？</h2>
+<p class="sub">Copilot CLI 在本地执行代码。遥测记录操作细节，结束事件通知后台何时开始评估。</p>
+<div class="mid">
+<table>
+<thead><tr><th>开发机组件</th><th>负责的工作</th><th>输出与去向</th></tr></thead>
+<tbody>
+<tr data-part="cli"><td>GitHub Copilot CLI</td><td>加载 Agent 指令，按权限运行工具。</td><td>产生对话、工具操作和最终回答。</td></tr>
+<tr data-part="cli"><td>主、子 Agent</td><td>主 Agent 拆解和验收任务，子 Agent 编写代码并执行测试。</td><td>子 Agent 交回测试证据，主 Agent 向用户报告验收结论。</td></tr>
+<tr data-part="capture"><td>OpenTelemetry</td><td>用 Span 记录 Agent 调用、模型交互和工具执行，保留父子关系。</td><td>内置导出器通过 OTLP 发送到 /v1/traces。</td></tr>
+<tr data-part="capture"><td>Copilot Hooks</td><td>监听 agentStop 和 subagentStop，将事件与追踪上下文关联。</td><td>远程模式发送到 /v1/hooks，仅传事件元数据和关联信息。</td></tr>
+</tbody></table>
+</div>
+<p class="bottom">工具参数、返回值与对话内容取决于采集配置。启用前应确认项目允许导出哪些数据。</p>
+<aside hidden data-src="foundry-eval/.github/agents/、.github/hooks/agent-eval.json、deployment/azure/deploy.sh、scripts/auto_evaluate.py 的 sanitize_hook_metadata() 与 forward_remote_hook()。">两条入口的职责不同。OTLP 携带的是调用过程，里面可能出现代码和消息。Hook 只发事件元数据和原生追踪上下文，省去重复传输完整对话。在本机部署时，Hook 可以直接写入本机队列，远程模式才通过网关转发事件。</aside>
+</section>
+
+<section class="component" data-topic="系统架构" data-short="网关、队列与 Worker">
+<h2>评估服务如何把记录整理成两份样本？</h2>
+<p class="sub">在 Azure VM 部署方案中，Python 网关和 Worker 共用一个进程，SQLite 保存处理进度</p>
+<div class="rows">
+<div class="row" data-part="gateway"><em>01</em><strong>Python 网关</strong><p>在 HTTPS 端口 4318 接收上报，验证访问令牌，检查格式，按策略保留允许采集的字段。</p></div>
+<div class="row" data-part="queue"><em>02</em><strong>SQLite 队列</strong><p>保存事件、Span 和任务状态。结束事件先到时，任务留在队列中等待对应的 Trace。</p></div>
+<div class="row" data-part="worker"><em>03</em><strong>Evaluation Worker</strong><p>定位主、子调用，排除重复任务，检查证据是否完整。</p></div>
+<div class="row" data-part="worker"><em>04</em><strong>证据处理模块</strong><p>按工具调用 ID 配对参数和结果，为每个 Agent 构建独立样本，另为整条 Trace 生成观测副本。</p></div>
+</div>
+<p class="bottom">单机使用时，网关、SQLite、Worker 和 Collector 都可放在开发机上，样本构建规则保持一致。</p>
+<aside hidden data-src="foundry-eval/scripts/external_agent.py 的 make_handler()，scripts/auto_evaluate.py 的 ingest()、enqueue()、resolve() 和 worker()，scripts/trace_content.py。">网关的主要工作是接收和校验。Worker 负责判断证据属于谁，证据处理模块是它调用的 Python 代码。SQLite 持久化任务进度，Worker 还会按任务保存快照。集中部署时，虚拟机使用托管身份访问 Azure 服务，开发机只需要连接网关。</aside>
+</section>
+</section>
+
+<section class="component" data-topic="系统架构" data-short="观测轨的组件与身份关联">
+<h2>观测轨如何还原主、子 Agent 的调用树？</h2>
+<p class="sub">Worker 发送整条 Trace 的观测副本，Azure 根据调用关系和 Agent 身份组织记录</p>
+<div class="mid">
+<table>
+<thead><tr><th>观测组件</th><th>负责的工作</th><th>可查到的结果</th></tr></thead>
+<tbody>
+<tr data-part="collector"><td class="a">OTel Collector</td><td>通过双向 TLS 在本机端口 14318 接收副本，按规则补齐缺失的 Agent ID。</td><td>保留原有 Trace ID、Span ID 和父子关系。</td></tr>
+<tr data-part="collector"><td>Azure Monitor 导出器</td><td>在 Collector 内转换并批量发送数据，通过 VM 托管身份访问 Azure。</td><td>发送队列与转发状态可用于定位传输问题。</td></tr>
+<tr data-part="insights"><td class="a">Application Insights</td><td>接收遥测并关联同一条 Trace。关联的 Log Analytics 工作区存储日志。</td><td>可按调用查耗时、工具错误及上下游关系。</td></tr>
+<tr data-part="external"><td class="a">External Agent</td><td>Foundry 用注册的 otel_agent_id 匹配调用中的 gen_ai.agent.id。</td><td>可在对应 Agent 下查看项目关联的调用轨迹。</td></tr>
+</tbody>
+</table></div>
+<p class="bottom">Collector 确认接收后，还需要在 Application Insights 中查到对应 Trace，才能确认云端入库。</p>
+<aside hidden data-src="foundry-eval/deployment/otel/collector.yaml，scripts/collector.py 的 forward_entries()，scripts/external_agent.py 的 ensure_registration()，deployment/azure/README.md。">这里有两个容易混淆的端口。开发机向 4318 上报，14318 只供评估服务在本机回环地址连接 Collector。它仅为指定来源和已知名称的 invoke_agent 补齐空 ID，已有 ID 会保留。External Agent 保存注册和身份关联信息，不会执行 Copilot，也不会因为查询到了 Trace 就自动启动本方案的评分。</aside>
+</section>
+
+<section class="component" data-topic="系统架构" data-short="评估轨的提交、评审与归档">
+<h2>评估轨如何给两个 Agent 分别下结论？</h2>
+<p class="sub">Worker 将主、子样本提交到各自的评估组，Foundry 直接评审已发生的操作</p>
+<div class="mid">
+<table>
+<thead><tr><th>评估组件</th><th>负责的工作</th><th>产出</th></tr></thead>
+<tbody>
+<tr data-part="api"><td class="b">Foundry Evals API</td><td>接收 JSONL 样本，在对应评估组中创建一次运行。</td><td>返回运行 ID，供 Worker 查询进度和结果。</td></tr>
+<tr data-part="judge"><td class="b">9 项内置评估器</td><td>各自按字段映射读取任务、回答或工具定义，检查指定的质量维度。</td><td>分别给出任务表现和工具使用情况的判定。</td></tr>
+<tr data-part="judge"><td>评审模型</td><td>本项目配置 gpt-5-mini-eval，按评估器的标准分析样本证据。</td><td>为评估器提供判断及理由，便于追查分歧。</td></tr>
+<tr data-part="archive"><td class="b">Worker 与结果归档</td><td>取回报告，核对 Trace ID 和 Span ID，再按项目规则汇总主指标。</td><td>保存每个 Agent 的样本、原始报告和最终判定。</td></tr>
+</tbody>
+</table></div>
+<p class="bottom">主 Agent 的 PASS 是对代码交付的验收意见。Worker 还会根据各项评分判断 Agent 的执行过程。</p>
+<aside hidden data-src="foundry-eval/scripts/auto_evaluate.py 的 DATASET_EVALUATOR_SPECS、dataset_evaluation_payload()、process_task() 与 result_verdict()，scripts/evaluate.py 的 fetch_results()。">区分评估器和评审模型。前者规定评什么、读取哪些字段，后者提供模型判断。Foundry 返回每项指标的结果，项目自己的 Worker 再按规则生成最终结论。样本保存在 sample.json，运行信息在 run.json，评分报告在 results.json，最终判定写入 SQLite。接下来看看这次任务中两个 Agent 各做了哪些操作。</aside>
+</section>
+
+<section data-topic="任务执行" data-short="主子 Agent 的分工">
+<h2>谁写代码，谁负责验收？</h2>
+<p class="sub">主 Agent 可以读取、搜索和委派。子 Agent 可以读取、搜索、编辑和执行命令</p>
+<div class="mid">
+<table>
+<thead><tr><th style="width:17%">阶段</th><th style="width:43%" class="a">主 Agent　spec-planner</th><th class="b">子 Agent　code-implementer</th></tr></thead>
+<tbody>
+<tr><td>勘察</td><td>检查函数接口和现有测试</td><td>等待委派</td></tr>
+<tr><td>委派</td><td>明确修改范围、边界条件与测试命令</td><td>接收任务并核对源码</td></tr>
+<tr><td>实现</td><td>等待子 Agent 交付</td><td>编辑源码和测试，运行 unittest</td></tr>
+<tr><td>复核</td><td>亲自重读变更，给出 PASS 或 BLOCK</td><td>回报修改内容、退出码和测试结果</td></tr>
+</tbody>
+</table></div>
+<p class="bottom">主 Agent 必须检查实际代码与测试断言。子 Agent 的工作摘要只能作为复核线索。</p>
+<aside hidden data-src="foundry-eval/.github/agents/spec-planner.agent.md 和 code-implementer.agent.md。">如果混在一起打分，就可能把子 Agent 的写文件操作算在只读的主 Agent 身上。我们希望评价主 Agent 有没有交代清楚、有没有验收，也希望单独看子 Agent 是否越界。这就需要定位每一次调用。</aside>
+</section>
+<section class="night" data-topic="任务执行" data-short="真实调用时间图">
+<h2>一条 175 秒的 Trace 记录了两次 Agent 调用</h2>
+<p class="sub">这次执行共 29 个 Span，其中有 12 次模型调用、14 次工具执行、2 次 Agent 调用和 1 条其他记录</p>
+<figure class="trace" aria-label="关键操作在本次执行中所占的时间，单位为秒">
+<div class="axis"><span>关键操作</span><div class="scale"><span>0</span><span>35</span><span>70</span><span>105</span><span>140</span><span>175 秒</span></div><time>起止时间（秒）</time></div>
+<button data-start="0" data-end="175.197" data-detail="主 Agent 先检查代码，委派后等待子 Agent 返回，最后复核并交付。" aria-pressed="true"><b>主 Agent</b><span class="lane a"></span><time>0 – 175.2</time></button>
+<button data-start="38.886" data-end="160.450" data-detail="主 Agent 调用 task 委派工作。下方子 Agent 的执行几乎占满这段等待时间。"><b>委派工具 task</b><span class="lane a"></span><time>38.9 – 160.5</time></button>
+<button data-start="38.9" data-end="160.448" data-detail="子 Agent 在 task 调用内运行。它直接调用 5 次工具，包括 3 次读取、1 次编辑和 1 次测试。"><b>子 Agent</b><span class="lane b"></span><time>38.9 – 160.4</time></button>
+<button data-start="109.625" data-end="109.666" data-detail="第 109.6 秒，子 Agent 用 apply_patch 写入变更。竖线表示短暂的编辑操作。"><b>编辑 apply_patch</b><span class="lane b"></span><time>约 109.6</time></button>
+<button data-start="113.091" data-end="145.477" data-detail="bash 调用历时约 32 秒，测试框架报告的用例运行时间更短。"><b>测试工具 bash</b><span class="lane b"></span><time>113.1 – 145.5</time></button>
+<button data-start="163.78" data-end="169.202" data-detail="子 Agent 返回后，主 Agent 又调用了 4 次 view。此处展示第一次到最后一次复核读取的时间范围。"><b>主 Agent 复核读取</b><span class="lane a"></span><time>163.8 – 169.2</time></button>
+</figure>
+<p id="detail" class="traceinfo" aria-live="polite">主 Agent 先检查代码，委派后等待子 Agent 返回，最后复核并交付。</p>
+<aside hidden data-src="foundry-eval/results/auto-eval/tasks/159b4609…/trace.jsonl。以首个 Span 开始时间为零点，按 startTimeUnixNano、endTimeUnixNano 换算。">点击“委派工具”和“子 Agent”两行，观察两段时间几乎完全重叠。嵌套执行不能相加。再点击最后一行，说明主 Agent 在收到回报后有四次新的读取。图只列关键操作，最后一行是读取活动的时间范围，短事件设了最小可见宽度。</aside>
+</section>
+
+<section data-topic="证据处理" data-short="Hook 与 Trace 如何关联">
+<h2>哪个结束事件对应哪一次调用？</h2>
+<p class="sub">Worker 从 Hook 携带的 COPILOT_TRACEPARENT 找到同一条 Trace 中的目标 Span</p>
+<div class="mid"><div class="split">
+<div class="tree">
+<div class="a"><b>invoke_agent</b><small>主 Agent</small></div>
+<div class="indent">
+<div>view<small>只读勘察</small></div>
+<div>task<small>委派任务</small></div>
+<div class="indent">
+<div class="b"><b>invoke_agent</b><small>子 Agent</small></div>
+<div class="indent"><div>apply_patch</div><div>bash</div></div>
+</div>
+<div>view<small>复核交付</small></div>
+</div>
+</div>
+<div>
+<h3 class="b">subagentStop</h3>
+<p style="margin:10px 0 34px">子 Agent 结束时，Worker 沿父子关系定位嵌套调用。若 Hook 只指向主调用，再用目标身份和结束时间筛选。</p>
+<h3 class="a">agentStop</h3>
+<p style="margin-top:10px">主 Agent 结束时，Worker 定位根调用，检查最终回答，并排除重复事件。</p>
+</div>
+</div></div>
+<p class="bottom">一次长期会话可以包含多次任务。单凭会话 ID 无法判断本次该给谁评分。</p>
+<aside hidden data-src="foundry-eval/.github/hooks/agent-eval.json。scripts/auto_evaluate.py 第 238–283、345–413 行。">一次操作在 OTel 中叫 Span。左侧是简化后的父子关系。七种 Hook 里，只有这两种结束事件会创建评分任务。若同名子 Agent 并发结束且只有根上下文，按时间选最近者仍有错配风险，值得保留人工核对手段。</aside>
+</section>
+
+<section class="night" data-topic="证据处理" data-short="观测与评分双轨">
+<h2>同一份执行记录，为什么要分两条路径？</h2>
+<p class="sub">长代码和工具定义可能超出日志属性的长度限制。评分需要保留能核对参数和结果的细节</p>
+<div class="mid"><div class="split pair">
+<div><h3 class="a">观测轨保留调用关系</h3>
+<p>Worker 将超长属性压缩到 <strong class="a">8 KiB</strong> 以内，把观测副本交给 OTel Collector。</p>
+<p>Collector 转发到 Application Insights。Foundry 按外部 Agent 身份展示调用树。</p></div>
+<div><h3 class="b">评估轨保留评分证据</h3>
+<p>Worker 用获准采集的记录重建对话。单条内容属性的上限为 <strong class="b">1 MiB</strong>。</p>
+<p>主、子样本分别以 JSONL 提交给 Foundry Evaluation API，无需等待日志完成索引。</p></div>
+</div></div>
+<p class="bottom">本次共 29 个 Span，Worker 对其中 20 个的观测副本做了压缩。评分使用压缩前的记录。</p>
+<aside hidden data-src="foundry-eval/scripts/trace_content.py 第 11–19、279–303 行。scripts/auto_evaluate.py 第 1109–1158、1213–1232 行。159b4609…/upload.json。">这套双轨配置名为 jsonl_dual_track。两个容量上限来自本项目的处理规则。评分保留的是采集端实际收到且允许保留的内容，无法还原上游已经截断的输出。主任务先把观测副本交给 Collector，再提交评分。历史文件确认 Collector 已接收，未独立验证 Azure 入库。</aside>
+</section>
+
+<section data-topic="证据处理" data-short="重建两份评估样本">
+<h2>每个 Agent 只为自己的操作负责</h2>
+<p class="sub">Worker 用工具调用 ID 对齐请求与返回，再从根调用和模型消息中提取工具定义</p>
+<div class="mid">
+<table>
+<thead><tr><th style="width:24%">样本字段</th><th style="width:39%" class="a">主 Agent 的证据</th><th class="b">子 Agent 的证据</th></tr></thead>
+<tbody>
+<tr><td>query</td><td>规划与验收指令、用户原始需求</td><td>实现策略、父级委派的具体任务</td></tr>
+<tr><td>response</td><td>8 次读取、1 次委派及验收报告</td><td>3 次读取、编辑、测试及交付报告</td></tr>
+<tr><td>tool_definitions</td><td>可供选择的 11 个工具定义</td><td>可供选择的 8 个工具定义</td></tr>
+<tr><td>trace_id 和 span_id</td><td>共享 Trace ID，使用根 Span ID</td><td>共享 Trace ID，使用子 Span ID</td></tr>
+</tbody></table>
+</div>
+<p class="bottom">本次子 Agent 的系统指令由 Worker 按身份匹配策略文件补入，无法据此确认运行时加载了哪些指令。</p>
+<aside hidden data-src="foundry-eval/scripts/trace_content.py 第 304–335、395–610、676–726 行。40f79dc3… 和 159b4609… 的 evidence.json、sample.json。">拿主 Agent 的 9 次操作和子 Agent 的 5 次操作做一次加法，一共正好 14 个工具 Span。主 Agent 看到委派工具的返回，但不会把子 Agent 的编辑记成自己的操作。工具定义表示有哪些工具可选，和实际调用次数是两个概念。子样本标记为 bound-by-subagent-identity。</aside>
+</section>
+
+<section data-topic="评分结果" data-short="九项评分对照">
+<h2>主 Agent 通过 7 项，子 Agent 通过全部 9 项</h2>
+<p class="sub">两者在任务完成、指令遵循和意图理解上都通过了评估，差异集中在工具使用上</p>
+<div class="mid score">
+<table class="dense">
+<thead><tr><th>Foundry 内置评估器</th><th>判断依据</th><th>主 Agent</th><th>子 Agent</th></tr></thead>
+<tbody>
+<tr><td>Task Adherence</td><td>是否遵守指令与约束</td><td>通过</td><td>通过</td></tr>
+<tr><td>Task Completion</td><td>是否完成任务</td><td>通过</td><td>通过</td></tr>
+<tr><td>Intent Resolution</td><td>是否理解并解决用户需求</td><td>通过</td><td>通过</td></tr>
+<tr class="fail"><td>Tool Use Quality</td><td>整体工具使用是否合理</td><td>未通过</td><td>通过</td></tr>
+<tr><td>Tool Call Accuracy</td><td>调用是否准确</td><td>通过</td><td>通过</td></tr>
+<tr><td>Tool Selection</td><td>工具选择是否合适</td><td>通过</td><td>通过</td></tr>
+<tr><td>Tool Input Accuracy</td><td>参数是否正确且有依据</td><td>通过</td><td>通过</td></tr>
+<tr class="fail"><td>Tool Call Success</td><td>工具是否成功执行</td><td>未通过</td><td>通过</td></tr>
+<tr><td>Tool Output Utilization</td><td>是否正确利用工具返回</td><td>通过</td><td>通过</td></tr>
+</tbody></table>
+</div>
+<aside hidden data-src="foundry-eval/scripts/auto_evaluate.py 第 416–452、918–971 行。159b4609… 和 40f79dc3… 的 results.json，筛选 name 与 metric 相同的主指标。">指令遵循、任务完成、意图理解三项必须返回明确判定。适用的工具类指标也需要全部通过。这里使用的评审模型部署名为 gpt-5-mini-eval。九项是主指标数。综合工具质量还会返回子指标，不能把子指标再加到分母。请大家留意两个未通过项之间独立的 Tool Input Accuracy，它显示通过。</aside>
+</section>
+
+<section class="night" data-topic="评分结果" data-short="两项未通过的原因">
+<h2>一次读取失败，两种参数判断</h2>
+<p class="sub">把评分理由放回原始工具记录，就能区分执行错误和评审分歧</p>
+<div class="mid"><div class="split pair">
+<div><h3 class="warn">工具执行失败过一次</h3>
+<p>主 Agent 尝试读取整个文件，工具报错。</p>
+<p class="warn" lang="en">File too large to read at once (22.8 KB).</p>
+<p>它随后改用 view_range 分段读取，完成了复核。Tool Call Success 仍记录这次失败。</p></div>
+<div><h3 class="a">参数准确性出现分歧</h3>
+<p>综合评估器认为，部分绝对路径缺少用户输入或先前工具输出的支持。</p>
+<p>综合评估器内的参数子项<strong class="warn">未通过</strong>，独立的 Tool Input Accuracy 却<strong class="b">通过</strong>。</p>
+<p>复核时需要保留两份评审理由。</p></div>
+</div></div>
+<p class="bottom">现行规则要求所有适用主指标都通过，因此主 Agent 的最终判定为 not_passed。</p>
+<aside hidden data-src="foundry-eval/results/auto-eval/tasks/159b4609…/sample.json、results.json。scripts/auto_evaluate.py 的 result_verdict()。">回到开头的问题。单元测试回答的是代码有没有通过给定用例。Foundry 还评判了操作过程。第一项有明确的报错证据，第二项需要核对路径依据，不能只凭评审理由就认定 Agent 编造了路径。即使复核后修改第二项，第一项仍会触发现行严格规则。</aside>
+</section>
+<section data-topic="运行与诊断" data-short="后台评估与重试">
+<h2>后台 Worker 如何处理迟到的记录和限流？</h2>
+<p class="sub">网关把 Hook 和遥测暂存到 SQLite，开发者可以继续使用 Copilot</p>
+<div class="rows">
+<div class="row"><em>01</em><strong>等待证据</strong><p>Hook 先到时，每 5 秒检查一次，最多等 10 分钟。</p></div>
+<div class="row"><em>02</em><strong>检查完整性</strong><p>核对任务、最终回答、工具定义和调用结果。证据仍然不足时，标记为不可评分。</p></div>
+<div class="row"><em>03</em><strong>串行提交</strong><p>每个队列一次只运行一个评分任务，任务之间通常间隔 35 秒。</p></div>
+<div class="row"><em>04</em><strong>保留结果与失败记录</strong><p>遇到评估报告中的限流错误，Worker 归档原结果，等待 65 秒后重评，最多重试 3 次。</p></div>
+</div>
+<aside hidden data-src="foundry-eval/scripts/auto_evaluate.py 第 1016–1072、1175–1232、1249–1297 行。deployment/azure/README.md。">自动化的关键是能分辨证据未到、评估服务受限和 Agent 表现不佳。对报告内的限流错误，当前实现采用固定等待。读取云端状态时遇到临时错误则另有退避逻辑。结果按任务保留 trace.jsonl、evidence.json、sample.json、run.json 和 results.json。</aside>
+</section>
+
+<section class="case" data-topic="运行与诊断" data-short="历史队列的证据覆盖">
+<h2>11 个历史任务中，5 个缺少评分证据</h2>
+<p class="sub">本地队列跨越多个实验阶段和配置版本，无法用来估计当前 Copilot 的整体通过率</p>
+<div class="mid"><div class="split">
+<div><div class="giant a">6<small> / 11</small></div><h3>任务取得有效判定</h3><p>其中 1 个通过，5 个未通过。</p></div>
+<div><h3>另外 5 个为何不可评分？</h3>
+<table><tbody>
+<tr><td>未收到 Trace 或原生关联上下文</td><td style="text-align:right">3 个</td></tr>
+<tr><td>Hook 缺少有效追踪上下文</td><td style="text-align:right">1 个</td></tr>
+<tr><td>根调用缺少工具执行证据</td><td style="text-align:right">1 个</td></tr>
+</tbody></table>
+</div></div></div>
+<p class="bottom">建议分别报告证据覆盖率和任务通过率。用覆盖率检查记录是否完整，用通过率分析有证据的任务。</p>
+<aside hidden data-src="foundry-eval/results/auto-eval/queue.sqlite3，本地历史快照。按 tasks.status、reason、verdict 分组。">左边的分子是取得有效判定的任务数。右边的五个任务没有质量结论。历史队列还包含早期单 Agent 调试，与本次双 Agent 任务不能直接比较。一个用户请求也可能产生两个评估任务。</aside>
+</section>
+
+<section class="night" data-topic="改进建议" data-short="如何决定是否交付">
+<h2>建议将代码验收与执行过程分开报告</h2>
+<p class="sub">保留 Foundry 的原始判定，再由团队根据风险决定哪些问题阻止交付</p>
+<div class="mid">
+<div class="flow"><b class="b">代码能否交付？</b><p>在独立环境重跑测试，检查变更范围和接口兼容性。关键测试失败时阻止交付。</p></div>
+<div class="flow"><b class="b">协作是否合规？</b><p>对照父级委派、子级修改和主 Agent 的复核记录。发现越权操作时单独处理。</p></div>
+<div class="flow"><b class="b">过程如何改进？</b><p>记录工具报错后能否恢复。评审结论冲突时，核对调用参数和结果。</p></div>
+</div>
+<p style="font-size:29px;font-weight:600" class="a">如果分段读取后已完成复核，第一次读取失败还应该阻止交付吗？</p>
+<aside hidden data-src="建议基于 compute_route_slack 历史案例。当前严格规则见 foundry-eval/scripts/auto_evaluate.py，result_verdict()。">最后回到交付决策。今天看到的历史结果仍然是主 Agent 未通过。这里提出的是未来的团队验收方案。可以先记录错误恢复情况，再用同一批任务比较两套规则，检查放宽条件会不会遗漏真正的违规行为。把最后的问题留给听众讨论。</aside>
+</section>
+</main>
+</div>
+<footer aria-label="放映控制">
+<div id="progress"></div>
+<button id="prev" title="上一页（←）" aria-label="上一页">‹</button>
+<span id="counter" aria-live="polite"></span>
+<button id="next" title="下一页（→）" aria-label="下一页">›</button>
+<button id="outline">目录<span class="key"> O</span></button>
+<button class="push" id="speaker">讲稿<span class="key"> N</span></button>
+<button id="print">打印</button>
+<button id="full">全屏<span class="key"> F</span></button>
+</footer>
+<dialog id="toc">
+<button class="close" aria-label="关闭目录">关闭 ×</button><h3>演讲目录</h3>
+<div id="list"></div>
+<p>方向键或空格翻页，Home / End 跳到首尾。按 A 回到架构图，N 打开讲稿窗口，F 切换全屏，O 查看目录。触屏可左右滑动。</p>
+</dialog>
+<dialog id="fallback"><button class="close">关闭 ×</button><h3>本页讲稿</h3><p id="notesText"></p><p>浏览器未打开独立窗口。允许此文件打开弹窗后，再按 N 可使用双屏演讲模式。</p></dialog>
+<script>
+const $=id=>document.getElementById(id), slides=Array.from(document.querySelectorAll('section')), total=slides.length;
+const pad=n=>String(n).padStart(2,'0');
+let current=-1, speaker=null, started=0;
+function resize(){
+ const s=$('screen');document.documentElement.style.setProperty('--zoom',Math.min(s.clientWidth/1280,s.clientHeight/720));
+}
+function jump(index){
+ index=Math.min(total-1,Math.max(0,index));
+ if(index===current)return;
+ document.querySelectorAll('.component .selected').forEach(row=>row.classList.remove('selected'));
+ current=index;
+ slides.forEach((slide,i)=>{
+   slide.classList.toggle('live',i===index);
+   $('list').children[i].setAttribute('aria-current',String(i===index));
+ });
+ $('prev').disabled=index===0;$('next').disabled=index===total-1;
+ $('counter').textContent=pad(index+1)+' / '+total;
+ $('progress').style.width=((index+1)*100/total)+'%';
+ if(location.hash!=='#'+(index+1)){
+   try{history.replaceState(null,'','#'+(index+1))}catch{location.hash=index+1}
+ }
+ document.title=slides[index].dataset.short+' · GitHub Copilot × Microsoft Foundry';
+ syncNotes();
+}
+function loadHash(){jump((parseInt(location.hash.slice(1),10)||1)-1)}
+slides.forEach((slide,i)=>{
+ const btn=document.createElement('button');btn.textContent=pad(i+1)+'　'+slide.dataset.short;
+ btn.onclick=()=>{$('toc').close();jump(i)};$('list').append(btn);
+ if(i){
+  const h=document.createElement('header');h.innerHTML='<span>'+slide.dataset.topic+'</span><span>'+pad(i+1)+' / '+total+'</span>';slide.prepend(h)
+ }
+});
+function showArchitecture(){jump(slides.indexOf($('architecture')))}
+document.querySelectorAll('.component header').forEach(header=>{
+ const back=document.createElement('button');
+ back.textContent='返回架构图 A';
+ back.onclick=showArchitecture;
+ header.firstElementChild.append(back);
+});
+document.querySelectorAll('[data-node]').forEach(button=>{
+ const rows=[...document.querySelectorAll('[data-part="'+button.dataset.node+'"]')];
+ const slide=rows[0].closest('section');
+ button.title='查看'+slide.dataset.short;
+ button.onclick=()=>{
+  jump(slides.indexOf(slide));
+  rows.forEach(row=>row.classList.add('selected'));
+ };
+});
+const bars=[...document.querySelectorAll('.trace button')];
+bars.forEach(b=>{
+ const mark=document.createElement('i'),start=Number(b.dataset.start),end=Number(b.dataset.end);
+ mark.style.setProperty('--left',start/175.197*100+'%');mark.style.setProperty('--width',(end-start)/175.197*100+'%');
+ b.querySelector('.lane').append(mark);
+ b.onclick=()=>{bars.forEach(row=>row.setAttribute('aria-pressed',String(row===b)));$('detail').textContent=b.dataset.detail};
+});
+function toggleOutline(){
+ if($('toc').open)$('toc').close();else{$('toc').showModal();$('list').children[current].focus()}
+}
+function wide(){document.body.classList.toggle('wide');resize()}
+async function full(){
+ try{
+ if(document.fullscreenElement)await document.exitFullscreen();
+ else if(document.body.classList.contains('wide'))wide();
+ else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+ else wide();
+ }catch{wide()}
+ resize()
+}
+function syncNotes(){
+ if(!speaker||speaker.closed)return;
+ const doc=speaker.document,s=slides[current],note=s.querySelector('aside');
+ function fill(id,txt){doc.getElementById(id).textContent=txt}
+ fill('where',pad(current+1)+' / '+total+'　'+s.dataset.topic);
+ fill('title',s.querySelector('h1,h2').innerText.replaceAll('\n',' '));
+ fill('talk',note.textContent);fill('source',note.dataset.src);
+ fill('upnext',current===total-1?'本页为结束页':'下一页　'+slides[current+1].querySelector('h2').textContent);
+ doc.getElementById('back').disabled=current===0;doc.getElementById('forward').disabled=current===total-1;
+}
+function clock(){
+ if(!speaker||speaker.closed||!started)return;
+ const sec=Math.floor((Date.now()-started)/1000);
+ speaker.document.getElementById('timer').textContent=pad(Math.floor(sec/60))+':'+pad(sec%60);
+}
+function openNotes(){
+ if(speaker&&!speaker.closed){speaker.focus();return}
+ speaker=window.open('','_blank','popup,width=760,height=800');
+ if(!speaker){
+ const n=slides[current].querySelector('aside');
+ $('notesText').textContent=n.textContent+'\n\n依据　'+n.dataset.src;$('fallback').showModal();return
+ }
+ const d=speaker.document;d.documentElement.lang='zh-CN';d.title='演讲者讲稿';
+ d.head.insertAdjacentHTML('beforeend','<style>body{background:#0b1c30;color:white;font:20px/1.6 "Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;margin:0 auto;padding:30px;max-width:900px}nav{display:flex;align-items:center;justify-content:space-between;color:#76ebca}button{background:#193955;border:0;color:white;font:inherit;padding:6px 14px;cursor:pointer}button:disabled{opacity:.3}h1{font-size:30px}p{font-size:24px}#timer{font-variant-numeric:tabular-nums}#source{color:#b1c3d5;font-size:16px;overflow-wrap:anywhere}#upnext{font-size:21px;color:#87bcff;margin:26px 0}summary{cursor:pointer;font-size:17px}strong{color:#76ebca}</style>');
+ d.body.innerHTML='<nav><strong id="where"></strong><span id="timer"></span><button id="reset">重新计时</button></nav><h1 id="title"></h1><p id="talk"></p><details><summary>资料来源</summary><p id="source"></p></details><div id="upnext"></div><nav><button id="back">上一页</button><button id="forward">下一页</button></nav>';
+ d.getElementById('back').onclick=()=>jump(current-1);d.getElementById('forward').onclick=()=>jump(current+1);
+ d.getElementById('reset').onclick=()=>{started=Date.now();clock()};
+ d.addEventListener('keydown',keys);started=started||Date.now();clock();syncNotes();
+}
+function keys(e){
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ const key=e.key.toLowerCase();
+ if($('toc').open||$('fallback').open){if(key==='o'&&$('toc').open)$('toc').close();return}
+ if(key===' '&&e.target.matches?.('button:focus-visible,summary'))return;
+ switch(key){
+ case 'arrowright':case 'arrowdown':case 'pagedown':case ' ':jump(current+1);break;
+ case 'arrowleft':case 'arrowup':case 'pageup':jump(current-1);break;
+ case 'home':jump(0);break;case 'end':jump(total-1);break;
+ case 'a':showArchitecture();break;case 'n':openNotes();break;case 'o':toggleOutline();break;case 'f':full();break;
+ case 'escape':if(document.body.classList.contains('wide'))wide();break;
+ default:return
+ }
+ e.preventDefault();
+}
+$('prev').onclick=()=>jump(current-1);$('next').onclick=()=>jump(current+1);
+$('outline').onclick=toggleOutline;$('speaker').onclick=openNotes;$('full').onclick=full;$('print').onclick=()=>window.print();
+document.querySelectorAll('dialog').forEach(d=>{d.querySelector('.close').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d&& !d.matches(":hover"))d.close()})});
+let swipe;
+$('screen').addEventListener('touchstart',e=>{swipe=e.touches.length===1?e.touches[0]:null},{passive:true});
+$('screen').addEventListener('touchend',e=>{
+ if(!swipe)return;
+ const dx=e.changedTouches[0].clientX-swipe.clientX,dy=e.changedTouches[0].clientY-swipe.clientY;
+ if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5)jump(current+(dx<0?1:-1));swipe=null
+},{passive:true});
+window.addEventListener('keydown',keys);window.addEventListener('resize',resize);
+window.addEventListener('hashchange',loadHash);document.addEventListener('fullscreenchange',resize);
+window.addEventListener('pagehide',()=>{if(speaker&&!speaker.closed)speaker.close()});
+setInterval(clock,1000);loadHash();resize();
+</script>
+</body>
+</html>

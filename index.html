@@ -307,6 +307,7 @@
     }
 
     .html-card {
+      scroll-margin-top: 12rem;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
@@ -333,6 +334,7 @@
     }
 
     .doc-Path {
+      overflow-wrap: anywhere;
       font-family: "JetBrains Mono", monospace;
       font-size: 0.78rem;
       color: var(--text-muted);
@@ -595,7 +597,7 @@
         <span>Microsoft Foundry 技术文档与演示门户</span>
       </a>
       <nav class="nav-links">
-        <a href="#html-docs">交互式 HTML 文档 (6)</a>
+        <a href="#html-docs">交互式 HTML 文档 (7)</a>
         <a href="#live-preview">在线同屏预览</a>
         <a href="#manuals">配套实战手册与工程 (13)</a>
         <a href="https://github.com/nickhou1983/Foundry-Learning" target="_blank" rel="noopener" class="repo-btn">GitHub 仓库 ↗</a>
@@ -621,8 +623,8 @@
           <input type="search" id="searchInput" placeholder="搜索文档标题、关键词（如 Memory、BM25、MCP、Harness、Guardrails、护栏）..." aria-label="搜索文档" />
         </div>
         <div class="filter-pills">
-          <button class="filter-btn active" data-filter="all">全部资源 (19)</button>
-          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (6)</button>
+          <button class="filter-btn active" data-filter="all">全部资源 (20)</button>
+          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (7)</button>
           <button class="filter-btn" data-filter="manual">Markdown 深度手册 (10)</button>
           <button class="filter-btn" data-filter="project">架构图与示例工程 (3)</button>
         </div>
@@ -860,6 +862,36 @@
             <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-foundry-guardrails-guide.zh-CN.html', 5)">在下方预览窗加载</button>
           </div>
         </article>
+
+        <!-- HTML Doc 6: GitHub Copilot × Microsoft Foundry -->
+        <article id="copilot-evaluation" class="html-card filterable" data-category="html" data-keywords="github copilot cli microsoft foundry evaluation 自动评估 双 Agent 多智能体 双轨架构 slides 演讲 幻灯片 OpenTelemetry OTel Hook Trace Collector Application Insights 外部 Agent spec-planner code-implementer">
+          <div>
+            <div class="card-top">
+              <span class="tag indigo">16:9 交互式演示文稿 · 17 页</span>
+              <span class="doc-Path">github-copilot-foundry-evaluation-slides.zh-CN.html</span>
+            </div>
+            <h3><a href="./github-copilot-foundry-evaluation-slides.zh-CN.html">GitHub Copilot × Microsoft Foundry 双 Agent 自动评估工作流</a></h3>
+            <p class="card-desc">48 项单元测试全部通过，为什么主 Agent 仍未通过评估？跟随一次真实的代码委派，了解 Foundry 如何分别评价主 Agent 的验收过程和子 Agent 的实现。</p>
+            <ul class="feature-list">
+              <li>点击架构图中的组件，了解执行记录如何进入观测和评估两条路径</li>
+              <li>沿 175 秒的调用时间图查看委派、测试与复核，对比 9 项指标的判定</li>
+              <li>按 A 返回架构图，按 N 打开演讲者讲稿，按 F 切换全屏</li>
+            </ul>
+            <div class="quick-jumps">
+              <span class="quick-jumps-label">章节快速直达</span>
+              <div class="jump-links">
+                <a href="./github-copilot-foundry-evaluation-slides.zh-CN.html#3">整体架构</a>
+                <a href="./github-copilot-foundry-evaluation-slides.zh-CN.html#9">调用时间图</a>
+                <a href="./github-copilot-foundry-evaluation-slides.zh-CN.html#13">九项评分对照</a>
+                <a href="./github-copilot-foundry-evaluation-slides.zh-CN.html#14">未通过的原因</a>
+              </div>
+            </div>
+          </div>
+          <div class="card-actions">
+            <a href="./github-copilot-foundry-evaluation-slides.zh-CN.html" class="btn btn-primary">打开交互式幻灯片 →</a>
+            <button type="button" class="btn btn-secondary" onclick="switchPreview('./github-copilot-foundry-evaluation-slides.zh-CN.html', 6)">在下方预览窗加载</button>
+          </div>
+        </article>
       </div>
 
       <!-- Inline Live Preview Stage -->
@@ -883,6 +915,9 @@
             </button>
             <button type="button" class="preview-tab" id="tab-5" onclick="switchPreview('./microsoft-foundry-guardrails-guide.zh-CN.html', 5)">
               预览：Microsoft Foundry 护栏
+            </button>
+            <button type="button" class="preview-tab" id="tab-6" onclick="switchPreview('./github-copilot-foundry-evaluation-slides.zh-CN.html', 6)">
+              预览：Copilot 双 Agent 自动评估
             </button>
           </div>
           <a id="previewOpenLink" href="https://nickhou1983.github.io/Foundry-Learning/foundry-guide/" target="_blank" rel="noopener" class="btn btn-secondary" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;">
