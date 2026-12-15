@@ -21,13 +21,32 @@
 | 会话和业务限制 | 有没有不当披露、违规操作或其他风险？ | [安全与风险评估器](#safety) |
 | 企业政策、预期行为或校验规则 | 哪些关键业务要求没有满足？ | [Rubric 与确定性检查](#rubric) |
 
-**直接查阅**　[字段与映射](#fields) · [结果字段和真实报告](#report) · [项目选型建议](#selection) · [官方文档](#sources)
+**查数据来源**　[输入字段](#fields) · [测试集怎么来](#datasets) · [哪些模式会重跑 Agent](#paths) · [字段映射示例](#mapping) · [Trace 采集要求](#trace-inputs)
+
+**查实际案例**　[结果字段和历史报告](#report) · [上海样本的证据排查](#evidence-check) · [项目选型建议](#selection) · [官方文档](#sources)
 
 <a id="fields"></a>
 
-## 1. 输入字段与映射
+## 1. 评估器需要的数据从哪里来？
 
-### 一条样本可以包含什么
+**直接测试一个 Agent 时，通常只需先准备问题。** Foundry 调用指定目标后，可以将生成的回答交给相关性评估器。如果还想核实“引用了哪条政策”“有没有调用计算工具”，就要保留这次请求对应的检索片段、调用参数和结果，再把它们交给需要这些证据的评估器。
+
+```mermaid
+flowchart TD
+    D["测试集 · 问题与参考标准"] -->|发送问题| A["调用模型或 Agent"]
+    D -->|保留参考答案和预期行为| M["按评估器映射字段"]
+    A -->|本次文本或结构化输出| M
+    A -->|检索、调用、交接| E["应用运行记录"]
+    E -->|按规范上报| T["Application Insights 中的 Trace"]
+    T -->|按追踪评估| M
+    E -->|脱敏并整理| H["已有问答或会话数据集"]
+    H -->|离线评分| M
+    M --> R["各项分数、判定与理由"]
+```
+
+图中展示几种可选路径。直接评估只使用这次运行的可见输出和已映射的数据。需要复查历史交互时，可以单独选择 Trace 或已有数据集。**能在应用日志里看到一条记录，不代表评审模型也收到了它。**
+
+### 1.1 字段由谁产生
 
 | 字段 | 存放什么 | 应从哪里取得 |
 |---|---|---|
@@ -36,8 +55,10 @@
 | `ground_truth` | 经核验的参考结论和必要要点 | 业务系统、专家标注或测试数据 |
 | `context` | 可用于核对回答的政策片段、检索内容等证据 | 实际检索结果或明确指定的参考资料 |
 | `messages` | 按顺序排列的消息，包含角色、内容、可见的工具交互 | 会话记录 |
+| 系统指令 | 被测版本实际生效的任务约束、政策和动态补充说明 | Agent 定义和运行时上下文，按所用格式保留在系统消息中 |
 | `tool_definitions` | 可用工具列表、用途、参数类型与必填项 | 被测版本使用的工具定义 |
 | `tool_calls` | 工具名、参数和调用标识等 | 实际执行记录。返回值和异常应能与调用对应 |
+| `tool_result` 消息内容 | 工具返回的数据或错误 | 函数、API 或 MCP 执行结果，按 `tool_call_id` 与请求配对 |
 | `actions` | 已发生的步骤，支持文本或消息对象列表 | 实际操作记录 |
 | `expected_actions` | 预期工具名、顺序和可选参数 | 业务流程设计 |
 | `retrieved_documents` | 排序后的文档 ID 和检索分数 | 检索系统 |
@@ -46,7 +67,50 @@
 
 **参考答案、检索证据与工具记录各有用途。** 参考答案说明“应该答什么”，检索证据说明“回答有哪些依据”，工具记录说明“实际上做了什么”。例如，差旅[种子集首行](./travel-concierge-af/.foundry/datasets/travel-concierge-af-eval-seed-v1.jsonl#L1)的 `context` 值是 `happy_path_domestic`，适合按场景分组。若要评有据性，应另行映射政策正文。
 
-### 数据集字段与本次输出如何区分
+<a id="datasets"></a>
+
+### 1.2 测试题、参考答案和模拟用户怎么来
+
+| 方式 | 谁提供原始信息 | 形成的评估数据 | 用前检查 |
+|---|---|---|---|
+| 人工编写或业务系统导出 | 开发人员、政策专家、已核验的计算规则 | 测试问题、标准金额、必要步骤、参考条款 | 确认政策版本、币种、日期和例外条件 |
+| 合成测试集 | 根据 Agent 定义、提示词或参考文件生成 | 单轮问答任务可以生成 `query` 和 `ground_truth`，多轮任务可以生成场景描述 | 抽查金额和政策，避免把生成错误当成标准答案 |
+| 生产交互回填 | 从真实 Trace 中挑选代表性请求和失败案例 | 已发生的问答、会话及可用的执行记录 | 脱敏后复核。历史回答可能有错，参考答案要另行确认 |
+
+在 Portal 中手工挑选历史样本时，打开 Agent 的 **Traces / Trace view**，按时间和场景筛选，选中记录后点击 **Add to dataset**，选择新建或已有数据集。创建完成后预览几行，确认消息没有截断、关键工具结果仍在、敏感内容已处理。
+
+**单轮测试题示例**　以下教学用 JSONL 在运行前准备好问题和验收标准。直接调用 Agent 时无需预填 `response`。`expected_actions` 只列需要核对的工具，实际步骤另从执行过程采集。
+
+```jsonl
+{"query":"上海出差3天2晚，无特批，住宿和餐饮上限合计多少？","ground_truth":"住宿1600元，餐饮360元，合计1960元。","expected_behavior":"转交境内专家，引用适用政策并计算额度。","expected_actions":["calculate_travel_allowance"]}
+```
+
+**多轮模拟场景示例**　预先写用户目标和信息披露时机，由模拟模型逐轮提出问题，被测 Agent 生成回复。会话评估器读取收集到的对话。下例中的 5 是目标轮数，实际轮数可能不同。
+
+```jsonl
+{"test_case_id":"sh-clarify","test_case_description":"你想知道上海差旅报销额度。开始只说目的地，等对方询问后再说明3天2晚、没有特批。最后询问提交期限。","simulation_configuration":{"desired_num_turns":5}}
+```
+
+如果模拟用户一开始就给齐条件，这段对话就没有验证 Agent 主动追问的能力。应先检查实际生成的会话，再解释任务得分。更多示例见[模拟多轮对话](./microsoft-foundry-evaluation-workflow.zh-CN.md#simulation)。
+
+<a id="paths"></a>
+
+### 1.3 选择数据来源，判断是否会重新执行
+
+| 评估方式 | 问题和回答来自哪里 | 过程证据来自哪里 | 是否调用被测对象 |
+|---|---|---|---|
+| 已有数据集 | 保存的 `query` 与 `response` 或 `messages` | 数据集中保留的工具消息、上下文等 | 否 |
+| Agent 目标 | 输入模板从题库取问题，指定 Agent 生成回答 | 服务返回的可见结构化交互 | 是 |
+| Model 目标 | 输入模板将测试输入发给模型部署 | 模型输出的条目。生成工具请求不能证明外部函数已执行 | 是 |
+| 响应 ID | 用 `response_id` 取回 Foundry 已保存的交互 | 已保存的响应条目 | 否 |
+| Trace | 从关联的 Application Insights 读取符合条件的追踪 | 服务能识别的消息、工具调用和定义 | 否 |
+| 模拟会话 | 模拟用户与被测 Agent 实时对话 | 本次会话中捕获的消息和操作 | 是 |
+
+选择数据来源后，再决定何时触发评估。**定时评估**可以定期重跑固定问题，或只读取近期 Trace。**持续评估**在 Foundry Agent 响应完成后按规则触发，不额外重放原请求。外部注册 Agent 可使用定时 Trace 评估。即使不重跑目标，调用评审模型仍可能产生费用。
+
+<a id="mapping"></a>
+
+### 1.4 数据集字段与本次输出如何区分
 
 | 评估器要读的内容 | 云端 `data_mapping` 常用表达式 | 使用条件 |
 |---|---|---|
@@ -56,8 +120,32 @@
 | 本次生成的结构化交互 | `{{sample.output_items}}` | 目标输出确实包含需要的调用、结果等条目 |
 | 参考答案或上下文 | `{{item.ground_truth}}`、`{{item.context}}` | 已核对字段内容符合评估目的 |
 | 已保存的整段会话 | `{{item.messages}}` | 使用消息格式，评估器支持所选粒度 |
+| 已采集的工具定义和调用 | `{{item.tool_definitions}}`、`{{item.tool_calls}}` | 数据源或 Trace 提取结果包含对应字段，且目标评估器接受这些输入 |
 
-`item` 取数据源中的字段，`sample` 取本次生成的输出。给被测 Agent 的输入模板通常只发送问题，参考答案留给评估器。下例是直接调用 Agent 时 Task Adherence 的映射片段。
+`item` 取数据源中的字段，`sample` 取本次生成的输出。`input_messages` 决定发给被测目标的内容，`data_mapping` 决定交给每个评估器的内容。上海案例只把 `{{item.query}}` 发送给 Agent，参考答案留给评估器。
+
+以下是四个独立的 `data_mapping` 对象示例，按所选评估器分别配置。它们只展示字段映射，省略了评估器名称、模型部署和运行配置。
+
+**Relevance**　把题库问题与新回答配对。若重评已有问答，改用 `{{item.response}}`。
+
+```json
+{
+  "query": "{{item.query}}",
+  "response": "{{sample.output_text}}"
+}
+```
+
+**Groundedness**　下面评估一次已保存的交互。`context` 应保存当时用于作答的片段。若改用预先指定的标准条款，则只能验证回答与该条款是否一致。
+
+```json
+{
+  "query": "{{item.query}}",
+  "response": "{{item.response}}",
+  "context": "{{item.context}}"
+}
+```
+
+**Task Adherence**　直接调用 Agent 时，提供本次结构化输出。若需按特定指令评判，先确认传入的消息中保留了该指令。
 
 ```json
 {
@@ -66,7 +154,49 @@
 }
 ```
 
+**Tool Input Accuracy**　用本次输出中的实参与数据源中的工具定义进行核对。工具定义应与被测版本一致。
+
+```json
+{
+  "query": "{{item.query}}",
+  "response": "{{sample.output_items}}",
+  "tool_definitions": "{{item.tool_definitions}}"
+}
+```
+
+若 `sample.output_items` 仅包含助手的最终文本，改变映射无法恢复工具参数。先查[结构化消息示例](#tools)，再对照[上海样本的排查步骤](#evidence-check)。
+
 以下各表重点列出**样本输入**。模型评审还须配置兼容的评审模型部署。阈值、语言、匹配模式等属于评估器配置，通常不随每一条样本重复提交。
+
+<a id="trace-inputs"></a>
+
+### 1.5 从 OpenTelemetry 追踪中提取评估输入
+
+一次用户请求可能包含多个 Span，每个 Span 记录一个操作。应用通过 OpenTelemetry 采集信息，再经导出器发送到 Application Insights。按 [Microsoft Learn 的交互级 Trace 评估要求](https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-deployed-interactions#trace-data-requirements)，评估服务从 `gen_ai.operation.name` 等于 `invoke_agent` 的 Span 提取交互。其他自定义 Span 仍可用于排查，但其属性不会自动合并进该交互。
+
+| 追踪属性 | 评估服务如何使用 | 缺失时先查什么 |
+|---|---|---|
+| `gen_ai.agent.id`、`gen_ai.agent.name` | 按 Agent 筛选对应记录 | 目标版本、Agent 标识和查询时间范围 |
+| `gen_ai.input.messages` | 用户和系统消息进入 `query`，助手与工具消息可进入 `response` | 是否采集了实际消息内容及角色 |
+| `gen_ai.output.messages` | 输出进入 `response`，可识别的 `tool_call`、`tool_result` 还能提供工具交互证据 | 是否只保留了最后一句文本，是否缺少返回值 |
+| `gen_ai.tool.definitions` | 提供可选工具的 Schema。服务可能从调用中推断缺失的定义，但信息可能不全 | 是否保留被测版本的工具列表、类型及必填项 |
+| `gen_ai.conversation.id` | 关联同一会话中的交互 | 是否混入了其他会话或缺少关键轮次 |
+
+如果评估没有取到交互，先检查 Foundry 项目是否连接了正确的 Application Insights、项目托管身份是否有读取权限。若只能看到耗时和标识符，再检查内容采集与脱敏配置。输入、输出消息缺失时，部分质量指标可能返回空分数。生产采集应限于评估需要的字段，过滤员工身份、凭证和其他敏感内容。
+
+### 1.6 在差旅项目中到哪里找原始记录
+
+以下按当前源码说明采集位置。核对某次历史部署时，还应确认当时使用的代码版本。
+
+| 需要的证据 | 项目中的产生位置 | 怎样用于评估 |
+|---|---|---|
+| 系统指令和工具定义 | [境内专家注册](./travel-concierge-af/src/agent-framework-agent-with-local-tools-responses/main.py#L1089)定义职责并挂载[额度函数](./travel-concierge-af/src/agent-framework-agent-with-local-tools-responses/main.py#L267) | 用函数注解、参数约束和说明构造工具 Schema。判断指令遵循时还要考虑本轮动态加入的内容 |
+| 检索证据 | [Foundry IQ 提取逻辑](./travel-concierge-af/src/agent-framework-agent-with-local-tools-responses/main.py#L541)读取 `page_chunk`、文档 ID 和重排分数，将片段[加入指令](./travel-concierge-af/src/agent-framework-agent-with-local-tools-responses/main.py#L587) | 保存本次实际使用的片段作为 `context`。记录缓存命中或本地制度回退。检索 Span 的引用数和 ID 不能代替正文 |
+| 实际参数与返回值 | [工具审计中间件](./travel-concierge-af/src/agent-framework-agent-with-local-tools-responses/main.py#L939)把函数名和参数写入日志，在自定义 Span 中显式记录工具名和耗时 | 核查框架消息是否另有调用和结果。用同一个 `tool_call_id` 配对，检查参数、执行状态与返回金额 |
+| 专家交接 | [本地演示程序](./travel-concierge-af/src/agent-framework-agent-with-local-tools-responses/showcase_cli.py#L216)读取 `handoff_sent` 事件的来源和目标 | 若托管运行也保留了事件，可按顺序转换为 `actions` 或写独立断言。回复中的专家署名无法证明交接发生 |
+| 记忆召回 | [记忆检索逻辑](./travel-concierge-af/src/agent-framework-agent-with-local-tools-responses/main.py#L802)按分区和最近输入搜索记忆 | 只保留能核对本次判断的脱敏事实，例如特批适用城市。避免把整个员工档案送给评审模型 |
+
+**采集建议**　新版本回归优先直接调用 Agent。生产质量抽查优先读取已采集的 Trace。若需要核验托管容器内部的工具或交接细节，可以将同一请求的脱敏记录整理成带工具定义和消息的离线数据集，再按[工具样本格式](#tools)评分。
 
 <a id="quality"></a>
 
@@ -416,6 +546,37 @@ assert result["submission_deadline_days"] == 30
 
 查看批量结果时，把“没有有效分数”“有分但没通过”和“所有关键指标均通过”分开统计。不同量纲的原始分不宜直接平均。
 
+<a id="evidence-check"></a>
+
+### 9.4 如何查明上海样本缺少工具记录的原因
+
+沿着第 9.2 节的同一次请求，依次查看输入模板、运行结果和评审模型实际收到的内容。下表来自历史报告。在这份导出中，先解析内置评估器结果里的 `properties.sample_input`，再解析其中用户消息的 `content`，就能看到评审输入字段。其他版本或评估器不一定提供这项明细。
+
+| 核查位置 | 上海样本中实际可见的内容 | 能确认什么 |
+|---|---|---|
+| 题库与 `run.data_source.input_messages` | 题库有 `query`、`ground_truth`、`expected_behavior` 和场景标签 `context`。模板只发送 `{{item.query}}` | 被测 Agent 收到的是测试问题 |
+| `datasource_item` 中的 `sample.output_text`、`sample.output_items` | 有最终文本，结构化条目只有一条助手回复 | 该条输出未展示工具请求与返回消息 |
+| `sample.tool_calls`、`sample.tool_definitions` | 两个数组均为空 | 这份运行产物没有提供对应的调用和工具定义 |
+| `response_id`、`trace_id`、`span_id` | 三种标识符均有值 | 可以用来关联同一次请求，能否取回完整内容还取决于保存状态和权限 |
+| Relevance 的评审输入 | `query`、`response` | 可以判断回答是否切题 |
+| Intent Resolution 的评审输入 | `query`、`response`、空的 `tool_definitions` | 可以对照用户问题判断意图，无法据此核验全部可选工具 |
+| Task Adherence 的评审输入 | `query`、`response`、空的 `system_message` 和 `tool_calls` | 评审模型看到了“已调用工具”的文字声明，缺少对应的调用证据 |
+
+若应用侧说“执行过”，评估器却说“没有记录”，建议按下面的顺序复核。
+
+```mermaid
+flowchart TD
+    A["用响应或追踪标识定位同一次请求"] --> B{"应用侧有配对的工具请求和结果吗？"}
+    B -->|没有或无法取回| C["检查执行状态、采集配置和保留期"]
+    B -->|有| D{"所选数据源是否保留了这些消息？"}
+    D -->|没有| E["查响应序列化、追踪属性或数据集转换"]
+    D -->|有| F{"该评估器实际收到了吗？"}
+    F -->|没有| G["检查字段映射、输入格式与评分粒度"]
+    F -->|有| H["逐项对照工具结果、回答和评分标准"]
+```
+
+这份历史报告只能把问题定位到“评审输入缺少过程证据”。要继续判断缺口发生在哪一步，必须核对对应的应用记录。若原始记录已过期，可以用同一道题做受控复测，并将新结果与历史结论分开保存。
+
 <a id="selection"></a>
 
 ## 10. 差旅 Agent 如何选第一批评估器
@@ -440,4 +601,6 @@ assert result["submission_deadline_days"] == 30
 - [通用质量](https://learn.microsoft.com/azure/foundry/concepts/evaluation-evaluators/general-purpose-evaluators) · [文本相似度](https://learn.microsoft.com/azure/foundry/concepts/evaluation-evaluators/textual-similarity-evaluators) · [RAG](https://learn.microsoft.com/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)
 - [Agent、工具与组合评估](https://learn.microsoft.com/azure/foundry/concepts/evaluation-evaluators/agent-evaluators) · [安全与风险](https://learn.microsoft.com/azure/foundry/concepts/evaluation-evaluators/risk-safety-evaluators) · [Rubric](https://learn.microsoft.com/azure/foundry/concepts/evaluation-evaluators/rubric-evaluators)
 - [调用目标与映射字段](https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-targets) · [获取及解释评估结果](https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-results)
+- [生成合成测试集](https://learn.microsoft.com/azure/foundry/observability/how-to/evaluation-dataset-synthetic) · [模拟多轮会话](https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-simulate-conversations)
+- [按响应 ID 或 Trace 评估](https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-deployed-interactions) · [从 Trace 创建数据集](https://learn.microsoft.com/azure/foundry/observability/how-to/traces-to-dataset) · [持续和定时评估](https://learn.microsoft.com/azure/foundry/observability/how-to/continuous-scheduled-evaluation)
 - [评估工作流程详解](./microsoft-foundry-evaluation-workflow.zh-CN.md) · [交互式评估指南](https://nickhou1983.github.io/Foundry-Learning/microsoft-foundry-evaluation-guide.zh-CN.html#evaluator-inputs) · [Foundry IQ 查询流程](./microsoft-foundry-iq-query-flow.zh-CN.md)
