@@ -510,7 +510,7 @@
     /* Markdown Manuals & Samples Grid */
     .resource-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
       gap: 1rem;
     }
 
@@ -553,7 +553,12 @@
       font-size: 0.8rem;
     }
 
+    .resource-meta code {
+      overflow-wrap: anywhere;
+    }
+
     .resource-meta a {
+      flex-shrink: 0;
       color: var(--accent-cyan);
       text-decoration: none;
       font-weight: 600;
@@ -592,7 +597,7 @@
       <nav class="nav-links">
         <a href="#html-docs">交互式 HTML 文档 (6)</a>
         <a href="#live-preview">在线同屏预览</a>
-        <a href="#manuals">配套实战手册与工程 (12)</a>
+        <a href="#manuals">配套实战手册与工程 (13)</a>
         <a href="https://github.com/nickhou1983/Foundry-Learning" target="_blank" rel="noopener" class="repo-btn">GitHub 仓库 ↗</a>
       </nav>
     </div>
@@ -616,9 +621,9 @@
           <input type="search" id="searchInput" placeholder="搜索文档标题、关键词（如 Memory、BM25、MCP、Harness、Guardrails、护栏）..." aria-label="搜索文档" />
         </div>
         <div class="filter-pills">
-          <button class="filter-btn active" data-filter="all">全部资源 (18)</button>
+          <button class="filter-btn active" data-filter="all">全部资源 (19)</button>
           <button class="filter-btn" data-filter="html">交互式 HTML 文档 (6)</button>
-          <button class="filter-btn" data-filter="manual">Markdown 深度手册 (9)</button>
+          <button class="filter-btn" data-filter="manual">Markdown 深度手册 (10)</button>
           <button class="filter-btn" data-filter="project">架构图与示例工程 (3)</button>
         </div>
       </div>
@@ -901,6 +906,18 @@
       </div>
 
       <div class="resource-grid">
+        <div id="evaluators" class="resource-card filterable" data-category="manual" data-keywords="microsoft foundry evaluator 评估器 输入输出 评估指标 评分 阈值 字段映射 query response ground_truth context messages RAG retrieval groundedness relevance similarity task adherence tool selection tool calls 工具调用 组合评估器 风险 安全 rubric">
+          <div>
+            <span class="tag cyan">Markdown 速查手册</span>
+            <h4>Microsoft Foundry 评估器输入与输出速查手册</h4>
+            <p>按手里的数据选择评估器，查输入字段、评分范围和通过条件。结合差旅助手的报告，区分工具执行失败、回答转述错误和评分证据缺失。</p>
+          </div>
+          <div class="resource-meta">
+            <code>microsoft-foundry-evaluators.zh-CN.md</code>
+            <a href="https://github.com/nickhou1983/Foundry-Learning/blob/main/microsoft-foundry-evaluators.zh-CN.md" data-local-href="./microsoft-foundry-evaluators.zh-CN.md" target="_blank" rel="noopener">阅读手册 ↗</a>
+          </div>
+        </div>
+
         <div id="evaluation-workflow" class="resource-card filterable" data-category="manual" data-keywords="foundry evaluation eval workflow 评估 评估器 数据集 字段映射 多轮模拟 任务遵循 task adherence rubric judge model 回归 持续监控 travel-concierge-af">
           <div>
             <span class="tag emerald">Markdown 工作流程</span>
@@ -1057,6 +1074,12 @@
   </footer>
 
   <script>
+    if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+      document.querySelectorAll('[data-local-href]').forEach(function (link) {
+        link.href = link.dataset.localHref;
+      });
+    }
+
     // Preview Switcher
     function switchPreview(url, tabIndex) {
       var frame = document.getElementById('docPreviewFrame');
