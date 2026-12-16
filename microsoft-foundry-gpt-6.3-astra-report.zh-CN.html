@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Microsoft Foundry GPT-6.3-astra 实测报告：27 区域上线追踪、东南亚部署参数，以及原生音视频 file_id、Base64 与 video_read Server/Client 模式逐项协议实测。" />
+  <meta name="color-scheme" content="light" />
+  <title>Microsoft Foundry GPT-6.3-astra 实测报告 · 区域可用性与原生音视频协议验证</title>
+  <style>
+    :root {
+      --canvas: #edf3f8;
+      --paper: #ffffff;
+      --surface: #f5f8fc;
+      --ink: #152842;
+      --muted: #4f647a;
+      --line: #cbd8e5;
+      --blue: #2151a8;
+      --blue-soft: #e6eefb;
+      --teal: #0e6f5c;
+      --teal-soft: #e5f5f0;
+      --amber: #965213;
+      --amber-soft: #fdf3e3;
+      --red: #963829;
+      --red-soft: #fbeae7;
+      --code-bg: #101d30;
+      --code-ink: #eaf1fb;
+      --display: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      --body: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --mono: "SFMono-Regular", ui-monospace, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--body);
+      line-height: 1.76;
+    }
+    a { color: var(--blue); text-underline-offset: 4px; }
+    a:hover { text-decoration-thickness: 2px; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    ::selection { background: #cfe0fc; }
+    h1, h2, h3, h4, p, figure, pre { margin: 0; }
+    code, pre { font-family: var(--mono); }
+    code {
+      font-size: 0.87em;
+      background: var(--canvas);
+      padding: 2px 6px;
+      border-radius: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .skip {
+      position: fixed;
+      top: -80px;
+      left: 16px;
+      z-index: 20;
+      padding: 10px 14px;
+      background: var(--paper);
+      border: 1px solid var(--blue);
+      border-radius: 6px;
+    }
+    .skip:focus { top: 12px; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border: 1.5px solid var(--blue);
+      background: var(--blue-soft);
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .print-btn {
+      background: var(--ink);
+      color: var(--paper);
+      border: 0;
+      border-radius: 6px;
+      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .print-btn:hover { background: var(--blue); }
+
+    /* Hero */
+    .hero {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 50px 28px 38px;
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: block;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-family: var(--display);
+      font-size: clamp(32px, 4.1vw, 54px);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+    }
+    h1 em { font-style: normal; color: var(--blue); }
+    .hero-lead {
+      color: var(--muted);
+      font-size: 16.5px;
+      max-width: 640px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 20px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* Receipt Card */
+    .receipt {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--blue);
+      border-radius: 10px;
+      box-shadow: 0 14px 30px -18px rgba(21, 40, 66, 0.24);
+      overflow: hidden;
+    }
+    .receipt-head {
+      padding: 14px 20px;
+      border-bottom: 1px dashed var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .receipt-head span:last-child {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .receipt dl { margin: 0; padding: 4px 20px; }
+    .receipt dl div {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 12px;
+      padding: 10px 0;
+      font-size: 13.5px;
+    }
+    .receipt dl div + div { border-top: 1px dashed var(--line); }
+    .receipt dt { color: var(--muted); font-weight: 600; }
+    .receipt dd { margin: 0; }
+    .receipt-foot {
+      padding: 12px 20px;
+      background: var(--ink);
+      color: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+    .stamp {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border: 1.5px solid #ffd4a8;
+      color: #ffd4a8;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Main Layout */
+    .layout {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 0 28px 64px;
+      display: grid;
+      grid-template-columns: 210px minmax(0, 1fr);
+      gap: 34px;
+      align-items: start;
+    }
+    .toc {
+      position: sticky;
+      top: 84px;
+      padding-top: 12px;
+      font-size: 13px;
+    }
+    .toc-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .toc a {
+      display: block;
+      padding: 8px 12px;
+      color: var(--muted);
+      text-decoration: none;
+      border-left: 2px solid var(--line);
+      line-height: 1.45;
+    }
+    .toc a:hover,
+    .toc a[aria-current="location"] {
+      color: var(--blue);
+      border-left-color: var(--blue);
+      background: #e2ecf8;
+      font-weight: 600;
+    }
+    .toc-note {
+      margin-top: 16px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    main {
+      min-width: 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: clip;
+    }
+    .chapter {
+      padding: 40px 38px;
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 84px;
+    }
+    .chapter:last-child { border-bottom: 0; }
+    .kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h2 {
+      font-family: var(--display);
+      font-size: clamp(23px, 2.7vw, 31px);
+      line-height: 1.32;
+      margin-bottom: 12px;
+    }
+    h3 {
+      font-size: 17.5px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .intro {
+      color: var(--muted);
+      max-width: 820px;
+      margin-bottom: 22px;
+    }
+
+    /* Callouts & KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 22px 0;
+    }
+    .kpi-card {
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--blue);
+      border-radius: 8px;
+    }
+    .kpi-card small {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .kpi-card strong {
+      display: block;
+      font-size: 21px;
+      margin: 4px 0;
+      color: var(--ink);
+    }
+    .kpi-card span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .notice {
+      border: 1px solid #e3cfad;
+      background: var(--amber-soft);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      font-size: 14px;
+    }
+    .notice.info {
+      border-color: #bfd2ee;
+      background: #f1f6fd;
+    }
+    .notice strong { color: var(--ink); }
+
+    /* Pills & Buttons */
+    .pill-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 14px;
+    }
+    .pill-btn {
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--blue); color: var(--ink); }
+    .pill-btn[aria-pressed="true"] {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--paper);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin: 16px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13.5px;
+    }
+    th {
+      background: var(--surface);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    td:first-child { font-weight: 600; }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.pass { background: var(--teal-soft); color: var(--teal); }
+    .badge.gate { background: var(--amber-soft); color: var(--amber); }
+    .badge.block { background: var(--red-soft); color: var(--red); }
+    .badge.neutral { background: var(--blue-soft); color: var(--blue); }
+
+    /* Region Grid */
+    .region-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .region-item {
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .region-item.owned {
+      border-color: #93b4e8;
+      background: #f3f7fe;
+    }
+    .region-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .region-top code {
+      background: transparent;
+      padding: 0;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .region-skus {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    /* Interactive Probe Inspector */
+    .inspector {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      overflow: hidden;
+      margin: 22px 0;
+    }
+    .probe-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .probe-tab {
+      padding: 11px 12px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      text-align: left;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background 0.15s ease;
+    }
+    .probe-tab:nth-child(4n) { border-right: 0; }
+    .probe-tab:nth-child(n+5) { border-bottom: 0; }
+    .probe-tab:hover { background: #f2f6fc; }
+    .probe-tab[aria-selected="true"] {
+      background: var(--blue-soft);
+      box-shadow: inset 0 -3px 0 var(--blue);
+    }
+    .probe-tab strong { font-size: 13px; color: var(--ink); }
+    .probe-tab span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    .probe-body { padding: 20px; }
+    .probe-summary {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .probe-summary p {
+      font-size: 14px;
+      color: var(--ink);
+      max-width: 780px;
+      margin-top: 4px;
+    }
+    .code-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .code-box {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .code-head {
+      padding: 8px 13px;
+      background: rgba(255, 255, 255, 0.07);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #adc2de;
+    }
+    .code-box pre {
+      padding: 13px;
+      font-size: 12px;
+      line-height: 1.58;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      overflow-x: auto;
+    }
+
+    /* Server vs Client Mode Switcher */
+    .mode-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 22px;
+      margin-top: 16px;
+    }
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .flow-step {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .flow-step small {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 5px;
+    }
+    .flow-step strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .flow-step p {
+      font-size: 12.8px;
+      color: var(--muted);
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 18px;
+    }
+    .card-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+    }
+    .card-box p, .card-box li { font-size: 13.8px; color: var(--muted); }
+    .card-box ul { margin: 10px 0 0; padding-left: 20px; }
+    .card-box li + li { margin-top: 6px; }
+
+    /* Checklist & Sources */
+    .checklist { list-style: none; padding: 0; margin: 16px 0 0; }
+    .checklist li { border-bottom: 1px solid var(--line); }
+    .checklist label {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 0;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .checklist input {
+      width: 17px;
+      height: 17px;
+      margin-top: 4px;
+      accent-color: var(--teal);
+      flex-shrink: 0;
+    }
+    .checklist label:has(input:checked) { color: var(--teal); }
+
+    .sources {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 24px;
+      list-style: none;
+      padding: 0;
+      margin: 18px 0 0;
+    }
+    .sources li {
+      border-top: 1px solid var(--line);
+      padding: 10px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .footer-note {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 1040px) {
+      .hero { grid-template-columns: 1fr; gap: 24px; padding-top: 34px; }
+      .layout { grid-template-columns: 1fr; }
+      .toc { position: static; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 0; }
+      .toc-label, .toc-note { display: none; }
+      .toc a { border-left: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); padding: 6px 10px; }
+      .kpi-grid, .flow-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .probe-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .probe-tab:nth-child(2n) { border-right: 0; }
+      .probe-tab:nth-child(n+5) { border-bottom: 1px solid var(--line); }
+      .probe-tab:nth-child(n+7) { border-bottom: 0; }
+    }
+    @media (max-width: 720px) {
+      .topbar-inner, .hero, .layout { padding-inline: 16px; }
+      .chapter { padding: 28px 20px; }
+      .kpi-grid, .code-pair, .flow-steps, .split, .sources, .probe-tabs { grid-template-columns: 1fr; }
+      .probe-tab { border-right: 0 !important; border-bottom: 1px solid var(--line) !important; }
+      .probe-tab:last-child { border-bottom: 0 !important; }
+    }
+    @media print {
+      body { background: #fff; font-size: 10.5pt; }
+      .topbar, .toc, .pill-bar, .probe-tabs, .skip { display: none !important; }
+      .hero, .layout { max-width: 100%; padding: 12px 0; display: block; }
+      main, .receipt { border: 1px solid #999; box-shadow: none; }
+      .chapter { break-inside: avoid; padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main-content">跳到报告正文</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">6.3</span>
+        <span>Microsoft Foundry · GPT-6.3-astra 实测评估报告</span>
+      </a>
+      <div class="top-actions">
+        <a href="./index.html">← 返回学习门户</a>
+        <a href="#protocol-matrix">音视频协议矩阵</a>
+        <a href="#server-vs-client">Server vs Client 模式</a>
+        <button type="button" class="print-btn" onclick="window.print()">打印 / 导出 PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <span class="eyebrow">MICROSOFT FOUNDRY EMPIRICAL TEST REPORT · 2026-12-16</span>
+      <h1><em>GPT-6.3-astra</em> 区域可用性与原生音视频实测报告</h1>
+      <p class="hero-lead">
+        基于 Azure 东南亚（<code>southeastasia</code>）真实部署的 <code>gpt-6.3-astra</code>（版本 <code>2026-12-11</code>），完整记录从区域灰度到 27 区全量开放的容量核验，以及针对原生音频 <code>input_audio</code>、原生视频工具 <code>video_read</code>（<code>Server</code> 与 <code>Client</code> 模式）、<code>file_id</code> 与 <code>Base64</code> 的逐项 HTTP 实测证据。
+      </p>
+      <div class="hero-meta">
+        <span>模型版本: 2026-12-11 (GA)</span>
+        <span>上下文: 1,050K in / 128K out</span>
+        <span>鉴权: Entra ID 无密钥 Bearer</span>
+        <span>实测端点: /openai/v1/responses</span>
+      </div>
+    </div>
+
+    <figure class="receipt" aria-label="实测结论摘要卡">
+      <figcaption class="receipt-head">
+        <span>实测环境与核心判定单</span>
+        <span>2026-12-16 UTC+8</span>
+      </figcaption>
+      <dl>
+        <div>
+          <dt>部署目标</dt>
+          <dd><code>travel-policy-demo-0737-resource</code>（<code>southeastasia</code> · <code>GlobalStandard</code> · 10K TPM / 10 RPM）</dd>
+        </div>
+        <div>
+          <dt>区域覆盖</dt>
+          <dd>订阅内 <strong>27 个区域</strong>已开放 <code>gpt-6.3-astra</code>（含 <code>southeastasia</code>、<code>northcentralus</code>、<code>eastus2</code>）</dd>
+        </div>
+        <div>
+          <dt>已跑通能力</dt>
+          <dd>Responses 文本推理、多帧静态图时序识别（<code>input_image</code> Base64）均返回 <code>200 OK</code></dd>
+        </div>
+        <div>
+          <dt>音视频结论</dt>
+          <dd>网关已识别新版 Schema，但服务端返回门控错误（<code>audio_input_unavailable</code> / <code>video tool not enabled</code>）</dd>
+        </div>
+      </dl>
+      <div class="receipt-foot">
+        <span>与微软 12-15 公告标注 <em>*Perception Coming soon in Foundry</em> 一致</span>
+        <span class="stamp">SCHEMA READY · GATED</span>
+      </div>
+    </figure>
+  </section>
+
+  <div class="layout">
+    <nav class="toc" aria-label="报告目录">
+      <div class="toc-label">REPORT SECTIONS</div>
+      <a href="#rollout" aria-current="location">1. 区域上线演进与容量配额</a>
+      <a href="#protocol-matrix">2. 音视频实测矩阵 (file_id / Base64)</a>
+      <a href="#server-vs-client">3. 视频 Server vs Client 架构</a>
+      <a href="#workaround">4. 现阶段替代链路与迁移清单</a>
+      <div class="toc-note">
+        本页所有请求载荷与状态码均采自 <code>2026-12-16</code> 针对 Azure Foundry 真实端点的无密钥实测，临时探针文件已全部清理。
+      </div>
+    </nav>
+
+    <main id="main-content">
+      <!-- Chapter 1: Rollout & Capacity -->
+      <section id="rollout" class="chapter">
+        <div class="kicker">01 · REGIONAL ROLLOUT &amp; QUOTA</div>
+        <h2>区域上线演进与 27 区域容量实测</h2>
+        <p class="intro">
+          通过连续追踪同一 Azure 订阅的模型目录（<code>az cognitiveservices model list</code>）、平台容量接口（<code>modelCapacities</code>）与订阅配额（<code>usage list</code>），我们完整观测到了 <code>gpt-6.3-astra</code> 从目录未列出到多区域全量可部署的切换过程。
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <small>2026-12-13 ~ 12-14</small>
+            <strong>0 区域</strong>
+            <span>订阅内仅开放 <code>gpt-6.2-astra</code>（且 <code>eastus2</code> 当时未列出 6.2）</span>
+          </div>
+          <div class="kpi-card">
+            <small>2026-12-16 实测开放</small>
+            <strong>27 区域</strong>
+            <span><code>gpt-6.3-astra</code> (<code>2026-12-11</code>) 全量进入模型目录与配额表</span>
+          </div>
+          <div class="kpi-card">
+            <small>GlobalStandard 配额</small>
+            <strong>1,000K TPM</strong>
+            <span>单区域订阅默认额度（DataZoneStandard 为 333K TPM）</span>
+          </div>
+          <div class="kpi-card">
+            <small>控制面能力标记</small>
+            <strong>requiresZda</strong>
+            <span><code>responses: true</code> · <code>requiresZda: true</code> · <code>agentsV2: false</code></span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>时间节点</th>
+                <th>核验目标</th>
+                <th><code>gpt-6.2-astra</code> (2026-11-17)</th>
+                <th><code>gpt-6.3-astra</code> (2026-12-11)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2026-12-13 22:20</td>
+                <td>6 个既有 Foundry 项目 + 新建美中北资源</td>
+                <td><span class="badge pass">部分可部署</span> <code>southeastasia</code>、<code>northcentralus</code> 可部署；<code>eastus2</code> 未列出</td>
+                <td><span class="badge block">未列出</span> 三个区域目录均为空</td>
+              </tr>
+              <tr>
+                <td>2026-12-14 08:43</td>
+                <td>7 个 Foundry 资源复测</td>
+                <td><span class="badge pass">已部署验证</span> <code>northcentralus</code> 独立资源 10K TPM 运行正常</td>
+                <td><span class="badge block">未列出</span> 订阅级模型目录仍未开放</td>
+              </tr>
+              <tr>
+                <td>2026-12-16 11:15</td>
+                <td>全订阅区域扫描 + 东南亚实装</td>
+                <td><span class="badge neutral">并存可用</span> 原有部署保持运行</td>
+                <td><span class="badge pass">27 区全量开放</span> <code>southeastasia</code>、<code>northcentralus</code>、<code>eastus2</code> 全部就绪并完成东南亚部署</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>按部署规格与地理分布筛选开放区域</h3>
+        <div class="pill-bar" role="group" aria-label="区域筛选">
+          <button type="button" class="pill-btn" data-region-filter="all" aria-pressed="true">全部开放区域 (27)</button>
+          <button type="button" class="pill-btn" data-region-filter="owned" aria-pressed="false">当前已建资源区域 (3)</button>
+          <button type="button" class="pill-btn" data-region-filter="dzptu" aria-pressed="false">支持 DataZone PTU 区域 (6)</button>
+          <button type="button" class="pill-btn" data-region-filter="apac" aria-pressed="false">亚太区域 (6)</button>
+        </div>
+
+        <div id="regionGrid" class="region-grid"></div>
+      </section>
+
+      <!-- Chapter 2: Native Audio/Video Empirical Matrix -->
+      <section id="protocol-matrix" class="chapter">
+        <div class="kicker">02 · NATIVE AUDIO &amp; VIDEO PROTOCOL TESTS</div>
+        <h2>原生音视频理解实测矩阵：<code>file_id</code> · <code>Base64</code> · <code>Server</code> / <code>Client</code></h2>
+        <p class="intro">
+          为排除“模型靠上下文猜测答案”的伪阳性，我们在本地合成了两组严格受控的真值样本：音频样本为 <code>16 kHz</code> 单声道口播四位随机验证码加 <code>880 Hz</code> 提示音（分别编码为 <code>.wav</code>、<code>.mp3</code>、<code>.pcm</code>）；视频样本为 <code>4s</code> <code>H.264 MP4</code>（<code>0~2s</code> 纯绿画面切换至 <code>2~4s</code> 纯红画面，音轨口播独立暗语）。
+        </p>
+
+        <div class="notice">
+          <strong>核心实测发现：</strong>Azure OpenAI <code>/openai/v1/responses</code> 网关<strong>已经更新了新版多模态协议解析器</strong>（能够精确校验 <code>input_audio</code> 与 <code>input_video_reference</code> 的必填字段，而非报未知类型），但 Microsoft Foundry 服务端目前对<strong>原生音频输入</strong>和<strong>内置 <code>video_read</code> 工具</strong>均处于策略门控关闭状态，同时 Files API 尚未放行音视频扩展名。
+        </div>
+
+        <h3>交互式协议探针回放器（点击切换 8 组真实请求与响应）</h3>
+        <div class="inspector">
+          <div class="probe-tabs" role="tablist" aria-label="协议实测用例">
+            <button type="button" class="probe-tab" role="tab" aria-selected="true" data-probe="0">
+              <strong>1. Files API 上传音视频</strong>
+              <span>POST /v1/files · 400</span>
+            </button>
+            <button type="button" class="probe-tab" role="tab" aria-selected="false" data-probe="1">
+              <strong>2. 音频 · file_id 模式</strong>
+              <span>input_audio · 400</span>
+            </button>
+            <button type="button" class="probe-tab" role="tab" aria-selected="false" data-probe="2">
+              <strong>3. 音频 · Base64 Data URL</strong>
+              <span>WAV / MP3 / PCM · 400</span>
+            </button>
+            <button type="button" class="probe-tab" role="tab" aria-selected="false" data-probe="3">
+              <strong>4. 音频 · Chat Completions</strong>
+              <span>chat/completions · 400</span>
+            </button>
+            <button type="button" class="probe-tab" role="tab" aria-selected="false" data-probe="4">
+              <strong>5. 视频 · Server 模式</strong>
+              <span>execution:"server" · 400</span>
+            </button>
+            <button type="button" class="probe-tab" role="tab" aria-selected="false" data-probe="5">
+              <strong>6. 视频 · Client 模式</strong>
+              <span>execution:"client" · 400</span>
+            </button>
+            <button type="button" class="probe-tab" role="tab" aria-selected="false" data-probe="6">
+              <strong>7. 视频 · 整段 MP4 Base64</strong>
+              <span>协议边界探针 · 400</span>
+            </button>
+            <button type="button" class="probe-tab" role="tab" aria-selected="false" data-probe="7">
+              <strong>8. 对照 · 抽帧图像 Base64</strong>
+              <span>input_image · 200 OK</span>
+            </button>
+          </div>
+
+          <div class="probe-body" role="tabpanel" id="probePanel">
+            <div class="probe-summary">
+              <div>
+                <h3 id="probeTitle">1. Files API 上传音视频（.mp3 / .wav / .mp4）</h3>
+                <p id="probeDesc"></p>
+              </div>
+              <span id="probeBadge" class="badge block">HTTP 400 · invalidPayload</span>
+            </div>
+            <div class="code-pair">
+              <div class="code-box">
+                <div class="code-head">
+                  <span>实际发送请求载荷 (Request)</span>
+                  <span id="probeEndpoint">POST /openai/v1/files</span>
+                </div>
+                <pre id="probeReq"></pre>
+              </div>
+              <div class="code-box">
+                <div class="code-head">
+                  <span>服务端真实响应 (Azure Foundry Response)</span>
+                  <span id="probeStatus">HTTP 400</span>
+                </div>
+                <pre id="probeRes"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>全维度兼容性汇总表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>测试能力项</th>
+                <th>传递方式</th>
+                <th>OpenAI 6.3 Astra 协议规范</th>
+                <th>Azure Foundry 实测状态 (2026-12-16)</th>
+                <th>实测返回码与错误标识</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Files API 媒体托管</td>
+                <td><code>purpose="user_data"</code> 上传 <code>.mp3/.wav/.mp4</code></td>
+                <td>支持（单音频 ≤ 100 MiB，供 <code>file_id</code> 引用）</td>
+                <td><span class="badge block">未放行扩展名</span></td>
+                <td><code>400 invalidPayload</code>：仅允许文档与静态图片扩展名</td>
+              </tr>
+              <tr>
+                <td>原生音频理解</td>
+                <td><strong><code>file_id</code></strong>（<code>{"type":"input_audio","file_id":"..."}</code>）</td>
+                <td>Responses API 原生支持</td>
+                <td><span class="badge gate">门控暂未开放</span></td>
+                <td><code>400 audio_input_unavailable</code>：<code>Audio input is not available.</code></td>
+              </tr>
+              <tr>
+                <td>原生音频理解</td>
+                <td><strong><code>Base64</code></strong>（<code>audio_url: "data:audio/wav|mpeg|pcm;base64,..."</code>）</td>
+                <td>Responses API 原生支持（单 Data URL ≤ 50 MiB）</td>
+                <td><span class="badge gate">门控暂未开放</span></td>
+                <td>Responses 报 <code>audio_input_unavailable</code>；Chat Completions 仅支持 <code>text</code>/<code>image_url</code></td>
+              </tr>
+              <tr>
+                <td>原生视频理解 · <strong>Server 模式</strong></td>
+                <td><strong><code>file_id</code></strong> + <code>tools:[{"type":"video_read","execution":"server"}]</code></td>
+                <td>云端托管解码，单次响应完成抽帧/听音与回答</td>
+                <td><span class="badge gate">门控暂未开放</span></td>
+                <td><code>400 invalid_value</code>：<code>The video tool is not enabled for this organization.</code></td>
+              </tr>
+              <tr>
+                <td>原生视频理解 · <strong>Client 模式</strong></td>
+                <td><strong><code>video_id</code></strong> + 客户端按需回传 <strong>Base64 帧与音频切片</strong></td>
+                <td>本地保留原视频，多轮响应 <code>video_metadata_call</code> 与 <code>video_read_call</code></td>
+                <td><span class="badge gate">门控暂未开放</span></td>
+                <td>首轮即报 <code>400</code>：<code>The video tool is not enabled for this organization.</code></td>
+              </tr>
+              <tr>
+                <td>原生视频理解 · <strong>整段视频 Base64</strong></td>
+                <td>直接内联 <code>data:video/mp4;base64,...</code></td>
+                <td><strong>协议不支持</strong>（无 <code>input_video</code> 类型；<code>server</code> 强制要求 <code>file_id</code>）</td>
+                <td><span class="badge block">协议不支持</span></td>
+                <td><code>400</code>：<code>missing_required_parameter (file_id)</code> / <code>unsupported MIME video/mp4</code></td>
+              </tr>
+              <tr>
+                <td>静态多帧视觉（现阶段替代基线）</td>
+                <td><code>input_image</code> + <strong>Base64</strong> <code>data:image/png|jpeg;base64,...</code></td>
+                <td>Responses &amp; Chat Completions 均支持</td>
+                <td><span class="badge pass">已跑通可用</span></td>
+                <td><code>200 OK</code>：精准识别 <code>0.5s</code> 绿帧 → <code>2.5s</code> 红帧并返回 <code>"Green, red."</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Chapter 3: Deep Dive into Video Server vs Client Mode -->
+      <section id="server-vs-client" class="chapter">
+        <div class="kicker">03 · SERVER VS CLIENT VIDEO ARCHITECTURE</div>
+        <h2>深度解析：视频理解 <code>Server</code> 模式与 <code>Client</code> 模式的边界与 Base64 角色</h2>
+        <p class="intro">
+          不同于传统多模态模型“一次性把整段视频塞进上下文”的做法，<code>gpt-6.3-astra</code> 将视频理解设计为基于内置工具 <code>video_read</code> 的<strong>智能体按需检视（Agentic Video Perception）</strong>：模型先以低帧率巡检全局，再结合音轨线索对关键秒级区间放大高帧率细读。理解两种执行模式，是提前做好业务架构选型的关键。
+        </p>
+
+        <div class="pill-bar" role="group" aria-label="视频执行模式切换">
+          <button type="button" class="pill-btn" data-video-mode="server" aria-pressed="true">Server 托管解码模式 (execution: "server")</button>
+          <button type="button" class="pill-btn" data-video-mode="client" aria-pressed="false">Client 本地切片模式 (execution: "client")</button>
+        </div>
+
+        <div id="modeServer" class="mode-panel">
+          <h3>Server 模式：上传一次 <code>file_id</code>，云端托管抽帧与音轨读取</h3>
+          <p style="font-size:14px;color:var(--muted);margin-top:4px;">
+            适合视频允许上传至云端暂存、追求极简接入的场景。注意该模式<strong>只接受 <code>file_id</code>，不接受 Base64 视频</strong>。
+          </p>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <small>STEP 01 · UPLOAD</small>
+              <strong>Files API 上传原视频</strong>
+              <p><code>POST /v1/files</code> 传入 <code>purpose="user_data"</code>，获取 <code>file-abc123</code>。</p>
+            </div>
+            <div class="flow-step">
+              <small>STEP 02 · REFERENCE</small>
+              <strong>声明托管引用与工具</strong>
+              <p>同时设置 <code>tools:[{type:"video_read", execution:"server"}]</code> 与 <code>input_video_reference</code>。</p>
+            </div>
+            <div class="flow-step">
+              <small>STEP 03 · AGENT SKIM/ZOOM</small>
+              <strong>服务端多步自适应采样</strong>
+              <p>模型在云端内部多次发起 <code>video_read_call</code>，按需截取指定时间窗的帧与音轨。</p>
+            </div>
+            <div class="flow-step">
+              <small>STEP 04 · SINGLE RESPONSE</small>
+              <strong>单次 HTTP 返回答案</strong>
+              <p>一次响应同时包含工具调用轨迹、采样帧时间戳与最终分析结论，用毕可删除文件。</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="modeClient" class="mode-panel" hidden>
+          <h3>Client 模式：原视频不出本地，客户端按模型指令回传 Base64 帧与音频切片</h3>
+          <p style="font-size:14px;color:var(--muted);margin-top:4px;">
+            专为<strong>严格数据驻留、零数据留存（ZDR / <code>requiresZda: true</code>）或超大内网视频库</strong>设计。原视频文件及路径始终留在业务侧，<strong>Base64 在此模式中专门用于承载模型点名索取的局部帧与局部 WAV 音频</strong>。
+          </p>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <small>STEP 01 · VIRTUAL ID</small>
+              <strong>发送本地标识 <code>video_id</code></strong>
+              <p>不上传文件，传入业务自定义 <code>video_id:"clip"</code>，开启 <code>store:false</code> 与加密推理回放。</p>
+            </div>
+            <div class="flow-step">
+              <small>STEP 02 · METADATA CALL</small>
+              <strong>响应元数据查询</strong>
+              <p>模型下发 <code>video_metadata_call</code>，应用回传时长、宽高、源帧率 <code>source_fps</code> 与 <code>has_audio</code>。</p>
+            </div>
+            <div class="flow-step">
+              <small>STEP 03 · SLICED BASE64</small>
+              <strong>按区间切出 Base64 媒体</strong>
+              <p>模型下发 <code>video_read_call</code>（含起止秒数、<code>fps</code>、裁剪与缩放尺寸），客户端用 FFmpeg/PyAV 切出 JPEG 与 WAV Data URL。</p>
+            </div>
+            <div class="flow-step">
+              <small>STEP 04 · STATELESS LOOP</small>
+              <strong>无状态续传直至收敛</strong>
+              <p>将上轮 <code>output</code>（含加密推理块）连同 <code>video_read_call_output</code> 追加至 <code>input</code> 循环调用直至输出结论。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="card-box">
+            <h3>为什么协议禁止“整段 MP4 直传 Base64”？</h3>
+            <ul>
+              <li><strong>上下文与带宽失控：</strong>一段 30 分钟高清会议录像直接 Base64 编码往往超过数百 MB，远超网关单包上限且绝大部分画面为冗余静态帧。</li>
+              <li><strong>先巡检、后聚焦（Skim-then-Zoom）：</strong>在 Client 模式下，1 小时视频可先以极低帧率或音轨定位关键 20 秒，再仅对这 20 秒请求高帧率画面，大幅压缩计费 Token。</li>
+              <li><strong>硬性配额红线：</strong>单张帧编码前 ≤ <code>50 MiB</code>，单段音频 Data URL ≤ <code>50 MiB</code>，单次请求全部内联 Data URL（含历史轮次重放）总和须 <code>&lt; 512 MiB</code>，解码后音频累计上限为 <code>64 MiB</code>。</li>
+            </ul>
+          </div>
+          <div class="card-box">
+            <h3>Azure Foundry 专属注意事项：<code>requiresZda: true</code></h3>
+            <ul>
+              <li>在本次控制面元数据实测中，<code>gpt-6.3-astra</code> 带有 <code>"requiresZda": "true"</code> 标记，且推理模型不支持 <code>reasoning.effort = "none"</code>。</li>
+              <li>待 Foundry 开放 <code>video_read</code> Client 模式后，建议使用无状态模式：首轮即声明 <code>"store": false</code> 与 <code>"include": ["reasoning.encrypted_content"]</code>，并在后续轮次原样回放 <code>response.output</code>。</li>
+              <li>此外实测发现：Azure <code>/openai/v1/files</code> 下 <code>purpose="user_data"</code> 生成 <code>file-*</code> 前缀 ID，而当前 <code>input_image.file_id</code> 校验期望 <code>assistant*</code> 前缀——因此现阶段静态帧推荐统一走 <strong>Base64 <code>image_url</code></strong>，规避前缀兼容差异。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chapter 4: Actionable Workaround & Migration Checklist -->
+      <section id="workaround" class="chapter">
+        <div class="kicker">04 · PRODUCTION WORKAROUND &amp; MIGRATION</div>
+        <h2>现阶段可投产替代方案与感知开放后的平滑迁移</h2>
+        <p class="intro">
+          在 Microsoft Foundry 正式放开 <code>audio_input_unavailable</code> 与 <code>video_read</code> 组织级门控之前，可采用“<strong>客户端自适应抽帧（<code>input_image</code> Base64）+ 独立语音转写时间戳对齐</strong>”方案在已部署的东南亚 <code>gpt-6.3-astra</code> 上立即投产，并将抽帧模块封装为与未来 <code>Client</code> 模式同构的切片接口。
+        </p>
+
+        <div class="code-box" style="margin: 16px 0;">
+          <div class="code-head">
+            <span>已在东南亚 gpt-6.3-astra 实测通过的无密钥多帧视觉调用模式 (Python)</span>
+            <span>Entra ID Keyless · HTTP 200 OK</span>
+          </div>
+          <pre>import base64, subprocess
+from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+from openai import OpenAI
+
+token_provider = get_bearer_token_provider(
+    DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default"
+)
+client = OpenAI(
+    base_url="https://travel-policy-demo-0737-resource.openai.azure.com/openai/v1",
+    api_key=token_provider,
+)
+
+def extract_jpeg_data_url(video_path: str, timestamp_sec: float, size: str = "768:432") -&gt; str:
+    raw = subprocess.check_output([
+        "ffmpeg", "-loglevel", "error", "-ss", str(timestamp_sec),
+        "-i", video_path, "-frames:v", "1", "-vf", f"scale={size}",
+        "-f", "image2pipe", "-vcodec", "mjpeg", "-"
+    ])
+    return "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii")
+
+resp = client.responses.create(
+    model="gpt-6.3-astra",
+    store=False,
+    input=[{
+        "role": "user",
+        "content": [
+            {"type": "input_image", "image_url": extract_jpeg_data_url("clip.mp4", 0.5)},
+            {"type": "input_image", "image_url": extract_jpeg_data_url("clip.mp4", 2.5)},
+            {"type": "input_text", "text": "结合 0.5s 与 2.5s 关键帧（及转写字幕）分析画面状态变化。"},
+        ],
+    }],
+)
+print(resp.output_text)</pre>
+        </div>
+
+        <h3>上线与后续迁移检查清单（可勾选）</h3>
+        <ul class="checklist">
+          <li>
+            <label>
+              <input type="checkbox" checked />
+              <span><strong>区域与配额就绪：</strong>优先复用已开放 1,000K TPM <code>GlobalStandard</code> 配额的 <code>southeastasia</code>、<code>northcentralus</code> 或 <code>eastus2</code> 资源，生产流量按实际并发上调部署 TPM 容量（默认 10K TPM 对应 10 RPM）。</span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" checked />
+              <span><strong>无密钥身份治理：</strong>全程采用 <code>DefaultAzureCredential</code> / <code>ManagedIdentityCredential</code> 申请 <code>https://cognitiveservices.azure.com/.default</code> 令牌，禁止在脚本或仓库中落盘 API Key。</span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" />
+              <span><strong>预封装本地切片器（对齐未来 Client 模式）：</strong>将 FFmpeg 抽帧与 WAV 音频切片函数按 <code>(start_seconds, end_seconds, fps, width, height)</code> 签名封装；安全隔离不可信用户上传视频的解码进程。</span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" />
+              <span><strong>门控探活回归：</strong>定期用最小探针检测 <code>input_audio</code> 是否不再返回 <code>audio_input_unavailable</code>、<code>video_read</code> 是否不再返回 <code>not enabled for this organization</code>，放开后即可无缝切换至原生 <code>Client</code> / <code>Server</code> 模式。</span>
+            </label>
+          </li>
+        </ul>
+
+        <h3>官方参考资料</h3>
+        <ul class="sources">
+          <li><a href="https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/gpt-6-3-astra-is-broadly-available-in-microsoft-foundry/4582566" target="_blank" rel="noopener">Microsoft Foundry Blog · GPT-6.3 Astra is broadly available in Microsoft Foundry (2026-12-15)</a></li>
+          <li><a href="https://developers.openai.com/api/docs/guides/tools-video-understanding" target="_blank" rel="noopener">OpenAI API Docs · Video understanding (<code>video_read</code> Server &amp; Client modes)</a></li>
+          <li><a href="https://developers.openai.com/api/docs/guides/audio-understanding" target="_blank" rel="noopener">OpenAI API Docs · Audio understanding (<code>input_audio</code> file_id &amp; Base64)</a></li>
+          <li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning" target="_blank" rel="noopener">Microsoft Learn · Azure OpenAI reasoning models (GPT-6 Astra series)</a></li>
+        </ul>
+
+        <div class="footer-note">
+          <span>实测与报告生成时间：2026-12-16 · Microsoft Foundry Learning 知识门户</span>
+          <a href="./index.html">返回门户首页 →</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // 1. 27 Regions Dataset from live Azure modelCapacities query (2026-12-16)
+      var regions = [
+        { id: "southeastasia", area: "apac", owned: true, dz: true, dzPtu: false, note: "已实装 gpt-6.3-astra" },
+        { id: "northcentralus", area: "us", owned: true, dz: true, dzPtu: true, note: "4 个既有 Foundry 资源" },
+        { id: "eastus2", area: "us", owned: true, dz: true, dzPtu: true, note: "2 个既有 Foundry 资源" },
+        { id: "eastus", area: "us", owned: false, dz: true, dzPtu: true },
+        { id: "westus", area: "us", owned: false, dz: true, dzPtu: true },
+        { id: "westus3", area: "us", owned: false, dz: true, dzPtu: true },
+        { id: "southcentralus", area: "us", owned: false, dz: true, dzPtu: true },
+        { id: "centralus", area: "us", owned: false, dz: true, dzPtu: true },
+        { id: "japaneast", area: "apac", owned: false, dz: true, dzPtu: false },
+        { id: "koreacentral", area: "apac", owned: false, dz: true, dzPtu: false },
+        { id: "australiaeast", area: "apac", owned: false, dz: true, dzPtu: false },
+        { id: "southindia", area: "apac", owned: false, dz: true, dzPtu: false },
+        { id: "swedencentral", area: "eu", owned: false, dz: true, dzPtu: false },
+        { id: "westeurope", area: "eu", owned: false, dz: true, dzPtu: false },
+        { id: "francecentral", area: "eu", owned: false, dz: true, dzPtu: false },
+        { id: "germanywestcentral", area: "eu", owned: false, dz: true, dzPtu: false },
+        { id: "italynorth", area: "eu", owned: false, dz: true, dzPtu: false },
+        { id: "norwayeast", area: "eu", owned: false, dz: true, dzPtu: false },
+        { id: "polandcentral", area: "eu", owned: false, dz: true, dzPtu: false },
+        { id: "spaincentral", area: "eu", owned: false, dz: true, dzPtu: false },
+        { id: "switzerlandnorth", area: "eu", owned: false, dz: true, dzPtu: false },
+        { id: "switzerlandwest", area: "eu", owned: false, dz: false, dzPtu: false },
+        { id: "canadacentral", area: "amer", owned: false, dz: false, dzPtu: false },
+        { id: "canadaeast", area: "amer", owned: false, dz: false, dzPtu: false },
+        { id: "brazilsouth", area: "amer", owned: false, dz: false, dzPtu: false },
+        { id: "uaenorth", area: "mea", owned: false, dz: false, dzPtu: false },
+        { id: "southafricanorth", area: "mea", owned: false, dz: false, dzPtu: false }
+      ];
+
+      // Note: centralus also returned DataZoneProvisionedManaged=100 in modelCapacities; keep filter accurate:
+      var dzPtuCount = regions.filter(function (r) { return r.dzPtu; }).length;
+      var dzBtn = document.querySelector('[data-region-filter="dzptu"]');
+      if (dzBtn) dzBtn.textContent = "支持 DataZone PTU 区域 (" + dzPtuCount + ")";
+      var apacCount = regions.filter(function (r) { return r.area === "apac"; }).length;
+      var apacBtn = document.querySelector('[data-region-filter="apac"]');
+      if (apacBtn) apacBtn.textContent = "亚太区域 (" + apacCount + ")";
+
+      var regionGrid = document.getElementById("regionGrid");
+      function renderRegions(filter) {
+        regionGrid.innerHTML = "";
+        regions.forEach(function (r) {
+          if (filter === "owned" && !r.owned) return;
+          if (filter === "dzptu" && !r.dzPtu) return;
+          if (filter === "apac" && r.area !== "apac") return;
+          var card = document.createElement("div");
+          card.className = "region-item" + (r.owned ? " owned" : "");
+          var skus = ["GS 1000K"];
+          if (r.dz) skus.push("DZ 333K");
+          skus.push("PTU 200");
+          if (r.dzPtu) skus.push("DZ-PTU 100");
+          card.innerHTML =
+            '<div class="region-top">' +
+              '<code>' + r.id + '</code>' +
+              (r.owned
+                ? '<span class="badge pass">' + r.note + '</span>'
+                : '<span class="badge neutral">可部署</span>') +
+            '</div>' +
+            '<div class="region-skus">' + skus.join(" · ") + '</div>';
+          regionGrid.appendChild(card);
+        });
+      }
+      renderRegions("all");
+
+      document.querySelectorAll("[data-region-filter]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("[data-region-filter]").forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          renderRegions(btn.getAttribute("data-region-filter"));
+        });
+      });
+
+      // 2. 8 Empirical Protocol Probes
+      var probes = [
+        {
+          title: "1. Files API 上传音视频（.mp3 / .wav / .mp4）",
+          desc: "无论通过 .openai.azure.com、.services.ai.azure.com 还是项目级 /api/projects/.../openai/v1/files 上传，也无论 purpose 设为 user_data 或 assistants，均在文件名后缀白名单校验阶段被直接拦截，无法获得音视频 file_id。",
+          badgeText: "HTTP 400 · invalidPayload",
+          badgeClass: "badge block",
+          endpoint: "POST /openai/v1/files",
+          status: "HTTP 400 Bad Request",
+          req: 'POST https://travel-policy-demo-0737-resource.openai.azure.com/openai/v1/files\nContent-Type: multipart/form-data\n\npurpose="user_data"\nfile=@video_sample.mp4 (Content-Type: video/mp4)\n# 同步测试了 audio_sample.mp3 与 audio_sample.wav',
+          res: '{\n  "error": {\n    "code": "invalidPayload",\n    "message": "fileName contains an invalid filename: Unsupported extension: .mp4. Supported extensions: .txt, .md, .pdf, .csv, .json, .xml, .html, .png, .jpg, .jpeg, .gif, .tiff, .tif, .svg."\n  }\n}'
+        },
+        {
+          title: "2. 原生音频理解 · file_id 模式（Responses API）",
+          desc: "使用合法文件 ID 探测 Responses API 的 input_audio + file_id 结构：网关未报 JSON Schema 字段错误，而是返回专门的功能开关错误码 audio_input_unavailable，证明协议层已就绪但服务端尚未放开音频感知。",
+          badgeText: "HTTP 400 · audio_input_unavailable",
+          badgeClass: "badge gate",
+          endpoint: "POST /openai/v1/responses",
+          status: "HTTP 400 Bad Request",
+          req: '{\n  "model": "gpt-6.3-astra",\n  "store": false,\n  "input": [{\n    "role": "user",\n    "content": [\n      { "type": "input_audio", "file_id": "file-5d556e7b..." },\n      { "type": "input_text", "text": "What 4-digit verification code is spoken?" }\n    ]\n  }]\n}',
+          res: '{\n  "error": {\n    "message": "Audio input is not available.",\n    "type": "invalid_request_error",\n    "param": "input",\n    "code": "audio_input_unavailable"\n  }\n}'
+        },
+        {
+          title: "3. 原生音频理解 · Base64 Data URL（WAV / MP3 / s16le PCM）",
+          desc: "绕开 Files API 上传限制，按 6.3 Astra 最新规范直接内联传入 data:audio/wav;base64、data:audio/mpeg;base64 以及带 sample_rate:16000 的原始 PCM Base64，同样统一命中 audio_input_unavailable 门控。",
+          badgeText: "HTTP 400 · audio_input_unavailable",
+          badgeClass: "badge gate",
+          endpoint: "POST /openai/v1/responses",
+          status: "HTTP 400 Bad Request",
+          req: '{\n  "model": "gpt-6.3-astra",\n  "store": false,\n  "input": [{\n    "role": "user",\n    "content": [\n      {\n        "type": "input_audio",\n        "audio_url": "data:audio/pcm;base64,<124KB_s16le_b64>",\n        "format": { "type": "audio/pcm", "sample_rate": 16000 }\n      },\n      { "type": "input_text", "text": "What 4-digit verification code is spoken?" }\n    ]\n  }]\n}',
+          res: '{\n  "error": {\n    "message": "Audio input is not available.",\n    "type": "invalid_request_error",\n    "param": "input",\n    "code": "audio_input_unavailable"\n  }\n}'
+        },
+        {
+          title: "4. 音频理解 · Chat Completions Base64 兼容探针",
+          desc: "按 OpenAI Audio guide 说明，gpt-6.3-astra 音频感知仅面向 Responses API 提供；实测 /openai/v1/chat/completions 传入 input_audio 时，明确提示仅允许 text 或 image_url。",
+          badgeText: "HTTP 400 · invalid_value",
+          badgeClass: "badge block",
+          endpoint: "POST /openai/v1/chat/completions",
+          status: "HTTP 400 Bad Request",
+          req: '{\n  "model": "gpt-6.3-astra",\n  "messages": [{\n    "role": "user",\n    "content": [\n      { "type": "input_audio", "input_audio": { "data": "<wav_b64>", "format": "wav" } },\n      { "type": "text", "text": "What 4-digit verification code is spoken?" }\n    ]\n  }]\n}',
+          res: '{\n  "error": {\n    "message": "Invalid \'messages[0]\'. Content blocks are expected to be either text or image_url type.",\n    "type": "invalid_request_error",\n    "param": "messages[0]",\n    "code": "invalid_value"\n  }\n}'
+        },
+        {
+          title: "5. 原生视频理解 · Server 模式（execution: \"server\" + file_id）",
+          desc: "测试托管视频解码模式（tools 声明 video_read execution:\"server\" 并传入 input_video_reference + file_id），无论 store 设为 true 或 false，均返回组织级视频工具未启用错误。",
+          badgeText: "HTTP 400 · video tool not enabled",
+          badgeClass: "badge gate",
+          endpoint: "POST /openai/v1/responses",
+          status: "HTTP 400 Bad Request",
+          req: '{\n  "model": "gpt-6.3-astra",\n  "store": false,\n  "include": ["reasoning.encrypted_content"],\n  "tools": [{ "type": "video_read", "execution": "server" }],\n  "input": [{\n    "role": "user",\n    "content": [\n      { "type": "input_video_reference", "execution": "server", "file_id": "file-..." },\n      { "type": "input_text", "text": "What changes on screen at 2 seconds?" }\n    ]\n  }]\n}',
+          res: '{\n  "error": {\n    "message": "The video tool is not enabled for this organization.",\n    "type": "invalid_request_error",\n    "param": "tools",\n    "code": "invalid_value"\n  }\n}'
+        },
+        {
+          title: "6. 原生视频理解 · Client 模式（execution: \"client\" + video_id）",
+          desc: "Client 模式无需调用 Files API 上传 MP4，由客户端等待模型下发 video_metadata_call 与 video_read_call 后按需回传 Base64 帧与音频切片；但当前首轮握手即同样被组织级 video_read 门控拦截。",
+          badgeText: "HTTP 400 · video tool not enabled",
+          badgeClass: "badge gate",
+          endpoint: "POST /openai/v1/responses",
+          status: "HTTP 400 Bad Request",
+          req: '{\n  "model": "gpt-6.3-astra",\n  "store": false,\n  "include": ["reasoning.encrypted_content"],\n  "parallel_tool_calls": false,\n  "tools": [{ "type": "video_read", "execution": "client" }],\n  "input": [{\n    "role": "user",\n    "content": [\n      { "type": "input_text", "text": "What color is on screen at 1s vs 3s?" },\n      { "type": "input_video_reference", "execution": "client", "video_id": "clip" }\n    ]\n  }]\n}',
+          res: '{\n  "error": {\n    "message": "The video tool is not enabled for this organization.",\n    "type": "invalid_request_error",\n    "param": "tools",\n    "code": "invalid_value"\n  }\n}'
+        },
+        {
+          title: "7. 原生视频理解 · 整段 MP4 直传 Base64 边界探针",
+          desc: "分别验证 input_video、input_video_reference(video_url) 与 input_file(video/mp4)：证实协议设计本身就不允许把整段 MP4 作为 Base64 直传；Server 模式强制要求 file_id，而 Base64 仅用于 Client 模式回传抽帧与音频切片。",
+          badgeText: "HTTP 400 · 协议设计不支持",
+          badgeClass: "badge block",
+          endpoint: "POST /openai/v1/responses",
+          status: "HTTP 400 Bad Request",
+          req: '// 探针 A: input_video_reference 传 Base64 而非 file_id\n{ "type": "input_video_reference", "execution": "server", "video_url": "data:video/mp4;base64,..." }\n\n// 探针 B: input_file 传 data:video/mp4;base64\n{ "type": "input_file", "filename": "clip.mp4", "file_data": "data:video/mp4;base64,..." }',
+          res: '// 探针 A 响应:\n{ "error": { "message": "Missing required parameter: \'input[0].content[0].file_id\'.", "code": "missing_required_parameter" } }\n\n// 探针 B 响应:\n{ "error": { "message": "Invalid file data... got unsupported MIME type \'video/mp4\'.", "code": "invalid_value" } }'
+        },
+        {
+          title: "8. 基线对照 · FFmpeg 关键帧抽取 + input_image Base64",
+          desc: "将同一测试视频的第 0.5 秒（纯绿）与第 2.5 秒（纯红）抽取为 Base64 图像并通过 input_image 送入东南亚 gpt-6.3-astra，单次无状态请求即返回 200 OK 并准确输出颜色时序变化。",
+          badgeText: "HTTP 200 · 实测通过",
+          badgeClass: "badge pass",
+          endpoint: "POST /openai/v1/responses",
+          status: "HTTP 200 OK",
+          req: '{\n  "model": "gpt-6.3-astra",\n  "store": false,\n  "input": [{\n    "role": "user",\n    "content": [\n      { "type": "input_image", "image_url": "data:image/png;base64,<t0.5s_frame>" },\n      { "type": "input_image", "image_url": "data:image/png;base64,<t2.5s_frame>" },\n      { "type": "input_text", "text": "Name the two colors in order in 3 words max." }\n    ]\n  }]\n}',
+          res: '{\n  "status": "completed",\n  "model": "gpt-6.3-astra",\n  "output": [\n    { "type": "reasoning", "summary": [] },\n    {\n      "type": "message",\n      "role": "assistant",\n      "content": [{ "type": "output_text", "text": "Green, red." }]\n    }\n  ]\n}'
+        }
+      ];
+
+      var probeTitle = document.getElementById("probeTitle");
+      var probeDesc = document.getElementById("probeDesc");
+      var probeBadge = document.getElementById("probeBadge");
+      var probeEndpoint = document.getElementById("probeEndpoint");
+      var probeStatus = document.getElementById("probeStatus");
+      var probeReq = document.getElementById("probeReq");
+      var probeRes = document.getElementById("probeRes");
+
+      function selectProbe(idx) {
+        var p = probes[idx];
+        probeTitle.textContent = p.title;
+        probeDesc.textContent = p.desc;
+        probeBadge.textContent = p.badgeText;
+        probeBadge.className = p.badgeClass;
+        probeEndpoint.textContent = p.endpoint;
+        probeStatus.textContent = p.status;
+        probeReq.textContent = p.req;
+        probeRes.textContent = p.res;
+        document.querySelectorAll(".probe-tab").forEach(function (tab, i) {
+          tab.setAttribute("aria-selected", i === idx ? "true" : "false");
+        });
+      }
+      selectProbe(0);
+
+      document.querySelectorAll(".probe-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          selectProbe(parseInt(tab.getAttribute("data-probe"), 10));
+        });
+      });
+
+      // 3. Video Mode Switcher (Server vs Client)
+      var modeServer = document.getElementById("modeServer");
+      var modeClient = document.getElementById("modeClient");
+      document.querySelectorAll("[data-video-mode]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var isServer = btn.getAttribute("data-video-mode") === "server";
+          modeServer.hidden = !isServer;
+          modeClient.hidden = isServer;
+          document.querySelectorAll("[data-video-mode]").forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+        });
+      });
+
+      // 4. Active TOC highlight on scroll
+      var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+      var sections = tocLinks.map(function (a) {
+        return document.querySelector(a.getAttribute("href"));
+      }).filter(Boolean);
+
+      if ("IntersectionObserver" in window && sections.length) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              tocLinks.forEach(function (a) {
+                if (a.getAttribute("href") === "#" + entry.target.id) {
+                  a.setAttribute("aria-current", "location");
+                } else {
+                  a.removeAttribute("aria-current");
+                }
+              });
+            }
+          });
+        }, { rootMargin: "-20% 0px -65% 0px" });
+        sections.forEach(function (s) { observer.observe(s); });
+      }
+    })();
+  </script>
+</body>
+</html>

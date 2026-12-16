@@ -597,7 +597,7 @@
         <span>Microsoft Foundry 技术文档与演示门户</span>
       </a>
       <nav class="nav-links">
-        <a href="#html-docs">交互式 HTML 文档 (7)</a>
+        <a href="#html-docs">交互式 HTML 文档 (8)</a>
         <a href="#live-preview">在线同屏预览</a>
         <a href="#manuals">配套实战手册与工程 (13)</a>
         <a href="https://github.com/nickhou1983/Foundry-Learning" target="_blank" rel="noopener" class="repo-btn">GitHub 仓库 ↗</a>
@@ -623,8 +623,8 @@
           <input type="search" id="searchInput" placeholder="搜索文档标题、关键词（如 Memory、BM25、MCP、Harness、Guardrails、护栏）..." aria-label="搜索文档" />
         </div>
         <div class="filter-pills">
-          <button class="filter-btn active" data-filter="all">全部资源 (20)</button>
-          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (7)</button>
+          <button class="filter-btn active" data-filter="all">全部资源 (21)</button>
+          <button class="filter-btn" data-filter="html">交互式 HTML 文档 (8)</button>
           <button class="filter-btn" data-filter="manual">Markdown 深度手册 (10)</button>
           <button class="filter-btn" data-filter="project">架构图与示例工程 (3)</button>
         </div>
@@ -892,6 +892,36 @@
             <button type="button" class="btn btn-secondary" onclick="switchPreview('./github-copilot-foundry-evaluation-slides.zh-CN.html', 6)">在下方预览窗加载</button>
           </div>
         </article>
+
+        <!-- HTML Doc 7: Microsoft Foundry GPT-6.3-astra Empirical Test Report -->
+        <article id="gpt-6-3-astra-report" class="html-card filterable" data-category="html" data-keywords="microsoft foundry gpt-6.3-astra astra 6.3 测试报告 实测 区域容量 southeastasia northcentralus eastus2 音视频 input_audio video_read input_video_reference file_id base64 server client 模式">
+          <div>
+            <div class="card-top">
+              <span class="tag emerald">交互式实测报告 · HTML</span>
+              <span class="doc-Path">microsoft-foundry-gpt-6.3-astra-report.zh-CN.html</span>
+            </div>
+            <h3><a href="./microsoft-foundry-gpt-6.3-astra-report.zh-CN.html">Microsoft Foundry GPT-6.3-astra 区域可用性与原生音视频实测报告</a></h3>
+            <p class="card-desc">基于东南亚真实部署的 <code>gpt-6.3-astra</code>（<code>2026-12-11</code>），完整呈现 27 区域上线追踪，以及原生音频 <code>input_audio</code> 与原生视频 <code>video_read</code>（<code>Server</code> / <code>Client</code> 模式、<code>file_id</code> 与 <code>Base64</code>）的逐项协议实测结果。</p>
+            <ul class="feature-list">
+              <li>内置 <strong>27 开放区域与四类 SKU 容量筛选器</strong>（对照 <code>12-13</code> 至 <code>12-16</code> 全量推送时间线）</li>
+              <li>内置 <strong>8 组 HTTP 协议探针交互回放器</strong>，直观对照真实请求载荷与门控状态码（<code>audio_input_unavailable</code> 等）</li>
+              <li>详解 <strong>视频 <code>Server</code> 托管解码 vs <code>Client</code> 本地按需切片架构</strong>、Base64 角色边界与现阶段可投产替代代码</li>
+            </ul>
+            <div class="quick-jumps">
+              <span class="quick-jumps-label">章节快速直达：</span>
+              <div class="jump-links">
+                <a href="./microsoft-foundry-gpt-6.3-astra-report.zh-CN.html#rollout">1. 区域演进与容量</a>
+                <a href="./microsoft-foundry-gpt-6.3-astra-report.zh-CN.html#protocol-matrix">2. 音视频实测矩阵</a>
+                <a href="./microsoft-foundry-gpt-6.3-astra-report.zh-CN.html#server-vs-client">3. Server vs Client 架构</a>
+                <a href="./microsoft-foundry-gpt-6.3-astra-report.zh-CN.html#workaround">4. 现阶段替代方案</a>
+              </div>
+            </div>
+          </div>
+          <div class="card-actions">
+            <a href="./microsoft-foundry-gpt-6.3-astra-report.zh-CN.html" class="btn btn-primary">打开完整实测报告 →</a>
+            <button type="button" class="btn btn-secondary" onclick="switchPreview('./microsoft-foundry-gpt-6.3-astra-report.zh-CN.html', 7)">在下方预览窗加载</button>
+          </div>
+        </article>
       </div>
 
       <!-- Inline Live Preview Stage -->
@@ -918,6 +948,9 @@
             </button>
             <button type="button" class="preview-tab" id="tab-6" onclick="switchPreview('./github-copilot-foundry-evaluation-slides.zh-CN.html', 6)">
               预览：Copilot 双 Agent 自动评估
+            </button>
+            <button type="button" class="preview-tab" id="tab-7" onclick="switchPreview('./microsoft-foundry-gpt-6.3-astra-report.zh-CN.html', 7)">
+              预览：GPT-6.3-astra 实测报告
             </button>
           </div>
           <a id="previewOpenLink" href="https://nickhou1983.github.io/Foundry-Learning/foundry-guide/" target="_blank" rel="noopener" class="btn btn-secondary" style="padding: 0.4rem 0.85rem; font-size: 0.8rem;">
