@@ -98,6 +98,28 @@ tr:last-child td{border:none}
 .component td,.component .row p{text-wrap:balance}
 .component th:first-child{width:26%}
 .component th:nth-child(2){width:41%}
+.deploy-map{width:100%;height:397px;margin:18px 0 12px}
+.deploy-map text{font-size:19px;fill:var(--fg);text-anchor:middle}
+.deploy-map .zone{font-size:22px;fill:var(--muted);font-weight:600}
+.deploy-map .name{font-size:24px;font-weight:700}
+.deploy-map .green{fill:var(--b)}.deploy-map .blue{fill:var(--a)}
+.span-log{padding-top:42px;padding-bottom:32px}
+.span-log header{margin-bottom:12px}
+.span-log .sub{margin-top:6px;font-size:22px}
+.span-columns{display:grid;grid-template-columns:1fr 1fr;gap:38px;margin:14px 0 11px}
+.span-columns .record{width:100%;display:grid;grid-template-columns:54px 56px 1fr 95px 98px;align-items:center;text-align:left;padding:0 7px;height:27px;font-size:19px;border-bottom:1px solid #d6dfe7;line-height:1.1}
+.span-columns .record span:nth-child(2){color:var(--muted)}
+.span-columns .record span:nth-last-child(-n+2){text-align:right}
+.span-columns .columns-label{height:32px;font-size:17px;color:var(--muted);border-bottom:2px solid var(--muted)}
+.span-columns .agent-record{font-weight:700;color:var(--a)}
+.span-columns .tool-record span:nth-child(3){color:var(--b)}
+.span-columns .ancestor{background:#dceafa}
+.span-columns button[aria-pressed=true]{background:#0c3656;color:white}
+.span-columns button.record[aria-pressed=true] span{color:white}
+.span-columns button:enabled:hover{background:#c5f1e6;color:#0c1c30}
+.span-columns button.record:enabled:hover span{color:inherit}
+.span-columns button:focus-visible{outline-offset:-2px}
+#span-path{font-size:21px;line-height:1.4;font-weight:500;color:var(--a)}
 footer{height:52px;display:flex;align-items:center;gap:10px;padding:0 20px;background:#080f19;color:#c3d2e3;position:fixed;bottom:0;width:100%;font-size:15px;z-index:2}
 footer button{padding:7px 9px}footer .push{margin-left:auto}
 #progress{background:#67dec2;position:absolute;top:0;left:0;height:2px;transition:width .2s}
@@ -194,6 +216,71 @@ footer,dialog{display:none!important}
 <aside hidden data-src="foundry-eval/deployment/azure/README.md，deployment/otel/collector.yaml，scripts/auto_evaluate.py 的 worker() 和 process_task()。">先沿上方读到 Worker。它有两份不同的交付物，蓝色路径收到便于观测的副本，绿色路径收到按 Agent 拆分的样本。应用监控数据与 External Agent 通过身份匹配，评分路径则直接调用 Foundry。图中采用 Azure VM 集中部署方案，网关和 Worker 运行在同一个 Python 服务中。可点选任一组件展开说明，按 A 回到总图。</aside>
 </section>
 
+<section class="component" data-topic="系统架构" data-short="Azure VM 部署架构图">
+<h2>从开发机到 Foundry 的部署架构</h2>
+<p class="sub">客户端只向 Python 网关上报。Azure VM 使用托管身份访问 Application Insights 和 Foundry。</p>
+<svg class="deploy-map" viewBox="0 0 1132 397" role="img" aria-labelledby="deploy-title deploy-desc">
+<title id="deploy-title">Copilot 客户端、评估虚拟机和 Azure 托管服务</title>
+<desc id="deploy-desc">客户端通过 HTTPS 端口 4318 发送 Trace 和 Hook。网关与 Worker 通过 SQLite 协作。Worker 提交样本到 Foundry 并取回报告，观测副本经本机 Collector 进入 Application Insights。</desc>
+<defs>
+<marker id="vm-in" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#455c72"/></marker>
+<marker id="vm-obs" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#005ac6"/></marker>
+<marker id="vm-score" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#00735e"/></marker>
+</defs>
+<text class="zone" x="109" y="26">开发者客户端</text>
+<text class="zone" x="517" y="26">Azure Linux VM</text>
+<text class="zone" x="983" y="26">Azure 托管服务</text>
+<g stroke-width="1.6">
+<rect x="1" y="52" width="216" height="332" stroke="#96abbd" fill="#fff"/>
+<rect x="367" y="52" width="300" height="332" stroke="#6e879f" stroke-dasharray="7 4" fill="#eaf0f6"/>
+<rect x="385" y="70" width="264" height="158" stroke="#96abbd" fill="#fff"/>
+<rect x="385" y="291" width="264" height="76" stroke="#005ac6" fill="#e0edff"/>
+<rect x="835" y="52" width="296" height="143" stroke="#00735e" fill="#e0f5ed"/>
+<rect x="835" y="264" width="296" height="120" stroke="#005ac6" fill="#e0edff"/>
+</g>
+<g transform="translate(109 0)">
+<text class="name" style="font-size:21px" y="105">GitHub Copilot CLI</text>
+<text y="139">主、子 Agent 执行任务</text>
+<path d="M-85 166H85" stroke="#b9c9d4"/>
+<text class="name" y="210">OpenTelemetry</text>
+<text y="242">/v1/traces</text>
+<text class="name" y="299">Copilot Hooks</text>
+<text y="331">/v1/hooks</text>
+</g>
+<g transform="translate(517 0)">
+<text class="name" y="105">Python 网关</text>
+<text y="135">验证请求并写入 SQLite</text>
+<path d="M-111 150H111" stroke="#b9c9d4"/>
+<text class="name" y="181">Worker</text>
+<text y="211">取任务、分流并归档</text>
+<text class="name blue" y="322">OTel Collector</text>
+<text y="350">批量转发观测副本</text>
+</g>
+<g transform="translate(983 0)">
+<text class="name green" y="95">Microsoft Foundry</text>
+<text y="133">Evals API 接收样本</text>
+<text y="164">评估器返回判定与理由</text>
+<text class="name blue" y="310">Application Insights</text>
+<text y="348">关联并查询执行轨迹</text>
+</g>
+<g fill="none" stroke-width="2.5">
+<path d="M217 121H381" stroke="#455c72" marker-end="url(#vm-in)"/>
+<path d="M649 168H831" stroke="#00735e" marker-end="url(#vm-score)"/>
+<path d="M835 190H653" stroke="#00735e" marker-end="url(#vm-score)"/>
+<path d="M410 228V287" stroke="#005ac6" marker-end="url(#vm-obs)"/>
+<path d="M649 325H831" stroke="#005ac6" marker-end="url(#vm-obs)"/>
+<path d="M983 195V264" stroke="#6e879f" stroke-dasharray="5 4"/>
+</g>
+<text x="292" y="104">HTTPS 4318</text><text x="292" y="154">轨迹与事件</text>
+<text class="green" x="742" y="151">JSONL 样本</text><text class="green" x="742" y="219">评分报告</text>
+<text class="blue" x="533" y="267">本机 mTLS 14318</text>
+<text class="blue" x="742" y="309">观测副本</text>
+<rect x="927" y="215" width="112" height="29" fill="#f4f7f8"/><text x="983" y="237">项目关联</text>
+</svg>
+<p class="bottom">右侧虚线表示 Foundry 项目与监控资源的关联。Worker 直接提交评分样本，无需等待日志索引完成。</p>
+<aside hidden data-src="foundry-eval/deployment/azure/README.md 的集中部署方案、bootstrap_vm.sh、infra/azure-vm/main.bicep 与 deployment/otel/collector.yaml。">先看左边，代码执行留在开发机。客户端通过同一个 HTTPS 入口上报两类信息，网关负责验证请求，Worker 从 SQLite 取任务。中间虚拟机里的 Collector 仅监听本机回环地址，14318 端口不向客户端开放。右侧两条实线分别展示评分和观测。Foundry 项目关联 Application Insights，便于查看外部 Agent 的轨迹。图示为项目的集中部署方案，未表示云端当前运行状态。</aside>
+</section>
+
 <section class="component" data-topic="系统架构" data-short="开发机上的执行与采集">
 <h2>开发机如何记录一次真实任务？</h2>
 <p class="sub">Copilot CLI 在本地执行代码。遥测记录操作细节，结束事件通知后台何时开始评估。</p>
@@ -277,7 +364,7 @@ footer,dialog{display:none!important}
 </section>
 <section class="night" data-topic="任务执行" data-short="真实调用时间图">
 <h2>一条 175 秒的 Trace 记录了两次 Agent 调用</h2>
-<p class="sub">这次执行共 29 个 Span，其中有 12 次模型调用、14 次工具执行、2 次 Agent 调用和 1 条其他记录</p>
+<p class="sub">这次执行共 29 个 Span，其中有 12 次模型调用、14 次工具执行、2 次 Agent 调用和 1 条 otel 记录</p>
 <figure class="trace" aria-label="关键操作在本次执行中所占的时间，单位为秒">
 <div class="axis"><span>关键操作</span><div class="scale"><span>0</span><span>35</span><span>70</span><span>105</span><span>140</span><span>175 秒</span></div><time>起止时间（秒）</time></div>
 <button data-start="0" data-end="175.197" data-detail="主 Agent 先检查代码，委派后等待子 Agent 返回，最后复核并交付。" aria-pressed="true"><b>主 Agent</b><span class="lane a"></span><time>0 – 175.2</time></button>
@@ -289,6 +376,14 @@ footer,dialog{display:none!important}
 </figure>
 <p id="detail" class="traceinfo" aria-live="polite">主 Agent 先检查代码，委派后等待子 Agent 返回，最后复核并交付。</p>
 <aside hidden data-src="foundry-eval/results/auto-eval/tasks/159b4609…/trace.jsonl。以首个 Span 开始时间为零点，按 startTimeUnixNano、endTimeUnixNano 换算。">点击“委派工具”和“子 Agent”两行，观察两段时间几乎完全重叠。嵌套执行不能相加。再点击最后一行，说明主 Agent 在收到回报后有四次新的读取。图只列关键操作，最后一行是读取活动的时间范围，短事件设了最小可见宽度。</aside>
+</section>
+
+<section class="span-log" data-topic="任务执行" data-short="完整 Trace 的 29 个 Span">
+<h2>一条完整 Trace 中的 29 个 Span</h2>
+<p class="sub">两栏按开始时间排序，以主 Agent 启动为零点。父项是上级 Span 的编号。点击任一行查看调用路径。</p>
+<div class="span-columns" id="span-columns" aria-label="compute_route_slack 的全部调用记录"></div>
+<p id="span-path" aria-live="polite"></p>
+<aside hidden data-src="foundry-eval/results/auto-eval/tasks/159b4609…/trace.jsonl。按 startTimeUnixNano 稳定排序，以 parentSpanId 映射父项，时长取 endTimeUnixNano 与开始时间之差。">每一行是一段执行记录，序号只用于本页。点击任一行会高亮它和所有上级。先看 10 号 task 包含 11 号子 Agent，再从 20 号 bash 追到 21 号 otel。该条记录没有 gen_ai.operation.name，保留其原始名称。第 23 条起，操作又属于主 Agent。父子时段存在重叠，不能用所有 Span 的时长之和表示总耗时。</aside>
 </section>
 
 <section data-topic="证据处理" data-short="Hook 与 Trace 如何关联">
@@ -500,6 +595,80 @@ bars.forEach(b=>{
  b.querySelector('.lane').append(mark);
  b.onclick=()=>{bars.forEach(row=>row.setAttribute('aria-pressed',String(row===b)));$('detail').textContent=b.dataset.detail};
 });
+// Parent row, span name, agent or tool, relative start (ms), duration (ms).
+const traceSpans=[
+ [0, "invoke_agent", "spec-planner", 0, 175197],
+ [1, "chat", "", 173, 6857],
+ [1, "execute_tool", "view", 7033, 18],
+ [1, "execute_tool", "view", 7034, 21],
+ [1, "chat", "", 7072, 2340],
+ [1, "execute_tool", "view", 9413, 12],
+ [1, "chat", "", 9440, 3464],
+ [1, "execute_tool", "view", 12906, 11],
+ [1, "chat", "", 12931, 25949],
+ [1, "execute_tool", "task", 38886, 121564],
+ [10, "invoke_agent", "code-implementer", 38900, 121548],
+ [11, "chat", "", 39153, 4734],
+ [11, "execute_tool", "view", 43888, 21],
+ [11, "execute_tool", "view", 43889, 28],
+ [11, "chat", "", 43920, 2871],
+ [11, "execute_tool", "view", 46795, 14],
+ [11, "chat", "", 46812, 62808],
+ [11, "execute_tool", "apply_patch", 109625, 41],
+ [11, "chat", "", 109675, 3407],
+ [11, "execute_tool", "bash", 113091, 32386],
+ [20, "otel", "", 113218, 32148],
+ [11, "chat", "", 145486, 14681],
+ [1, "chat", "", 160475, 3304],
+ [1, "execute_tool", "view", 163780, 15],
+ [1, "execute_tool", "view", 163780, 11],
+ [1, "execute_tool", "view", 163780, 17],
+ [1, "chat", "", 163817, 5371],
+ [1, "execute_tool", "view", 169190, 12],
+ [1, "chat", "", 169219, 5741],
+];
+function renderSpanList(){
+ const rows=[];
+ const seconds=ms=>(ms/1000).toFixed(3);
+ function selectSpan(i){
+  const path=[];
+  for(let k=i;k>=0;k=traceSpans[k][0]-1)path.unshift(k);
+  rows.forEach((btn,k)=>{
+   btn.setAttribute('aria-pressed',String(k===i));
+   btn.classList.toggle('ancestor',k!==i&&path.includes(k));
+  });
+  $('span-path').textContent='调用路径　'+path.map(k=>pad(k+1)+' '+(traceSpans[k][2]||traceSpans[k][1])).join('  ›  ');
+ }
+ function fillRow(el,items){
+  for(const value of items){
+   const cell=document.createElement('span');
+   cell.textContent=value;
+   el.append(cell);
+  }
+ }
+ const split=Math.ceil(traceSpans.length/2);
+ for(let start of [0,split]){
+  const col=document.createElement('div'),head=document.createElement('div');
+  head.className='record columns-label';
+  fillRow(head,['编号','父项','操作','开始（秒）','耗时（秒）']);
+  col.append(head);
+  traceSpans.slice(start,start+split).forEach(([parent,op,name,at,ms],offset)=>{
+   const i=offset+start,btn=document.createElement('button');
+   const isTool=op==='execute_tool',isAgent=op==='invoke_agent';
+   const label=isTool?'工具 '+name:isAgent?(parent?'子 Agent':'主 Agent'):op;
+   btn.className='record'+(isTool?' tool-record':isAgent?' agent-record':'');
+   btn.title=[op,name].filter(Boolean).join(' ')+'，耗时 '+ms+' 毫秒';
+   btn.setAttribute('aria-label',pad(i+1)+' '+btn.title+'，父项 '+(parent||'无')+'，开始于 '+at+' 毫秒');
+   fillRow(btn,[pad(i+1),parent?pad(parent):'无',label,seconds(at),seconds(ms)]);
+   btn.onclick=()=>selectSpan(i);
+   rows.push(btn);
+   col.append(btn);
+  });
+  $('span-columns').append(col);
+ }
+ selectSpan(traceSpans.findIndex(s=>s[2]==='bash'));
+}
+renderSpanList();
 function toggleOutline(){
  if($('toc').open)$('toc').close();else{$('toc').showModal();$('list').children[current].focus()}
 }
