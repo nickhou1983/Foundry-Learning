@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!requirements.txt
+!main.py
+!harness.py
+!public_web.py
+!opencode.json

@@ -7,8 +7,7 @@ environments:
     evaluationSuites:
       - id: travel-concierge-af-foundry-iq-eval
         suiteName: travel-concierge-af-foundry-iq-eval
-        evalId: eval_9a8d68f2555d4343ba00fb8d5a1059b1
-        generationJobId: evaluatorgen-travel-concierge-af-evaluator-v2-d6c76148
+        evalId: eval_6b8618aeb46648c4be4f0b66ad1b7a51
         generationSource: manual-fallback
         tags:
           tier: smoke
@@ -19,7 +18,7 @@ environments:
         datasetFile: .foundry/datasets/travel-concierge-af-eval-seed-v1.jsonl
         evaluators:
           - name: travel-concierge-af-evaluator
-            version: "2"
+            version: "1"
             threshold: 0.5
             definitionFile: .foundry/evaluators/travel-concierge-af-evaluator-v2.json
           - name: builtin.relevance
@@ -31,3 +30,13 @@ environments:
           - name: builtin.intent_resolution
             version: "1"
             threshold: 3.0
+    lastEval:
+      evalId: eval_6b8618aeb46648c4be4f0b66ad1b7a51
+      evalRunId: evalrun_ebffe3d580ca48089546ad114cb0ce3c
+      runName: travel-concierge-af-dev-smoke-v1-20261217T111318Z
+      suiteName: travel-concierge-af-foundry-iq-eval
+      agentVersion: "1"
+      agentVersionPinned: false
+      startedAt: "2026-12-17T11:13:30Z"
+      status: completed
+      resultFile: .foundry/results/travel-concierge-af-dev/eval_6b8618aeb46648c4be4f0b66ad1b7a51/evalrun_ebffe3d580ca48089546ad114cb0ce3c.json

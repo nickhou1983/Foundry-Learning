@@ -1,0 +1,14 @@
+{
+  "eval_id": "eval_6b8618aeb46648c4be4f0b66ad1b7a51",
+  "run_id": "evalrun_ebffe3d580ca48089546ad114cb0ce3c",
+  "status": "completed",
+  "result_counts": {
+    "errored": 0,
+    "failed": 19,
+    "passed": 3,
+    "total": 22,
+    "skipped": 0
+  },
+  "polled_at": "2026-12-17T11:34:02Z",
+  "report_url": "https://ai.azure.com/nextgen/r/KiqBCghPTyuL_5RaWr-Wmw,rg-foundry-learning,,cog-fi2b5v5nhx7qk,foundry-learning/build/evaluations/eval_6b8618aeb46648c4be4f0b66ad1b7a51/run/evalrun_ebffe3d580ca48089546ad114cb0ce3c"
+}

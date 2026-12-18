@@ -266,6 +266,37 @@
       margin-bottom: 0.85rem;
     }
 
+    .architecture-figure {
+      margin-top: 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: clamp(0.9rem, 2vw, 1.5rem);
+    }
+
+    .architecture-scroll {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+    }
+
+    .architecture-scroll img {
+      display: block;
+      width: 100%;
+      min-width: 720px;
+      height: auto;
+    }
+
+    .architecture-figure figcaption {
+      margin-top: 0.75rem;
+      color: var(--text-secondary);
+      font-size: 0.89rem;
+    }
+
+    .architecture-figure a {
+      color: var(--accent-blue);
+      white-space: nowrap;
+    }
+
     .tag {
       font-size: 0.73rem;
       font-family: var(--font-mono);
@@ -1275,6 +1306,18 @@ services:
           </ul>
         </div>
       </div>
+
+      <figure class="architecture-figure">
+        <h3 id="opencode-runtime-title" class="card-title">实战：OpenCode on Foundry 运行架构</h3>
+        <div class="architecture-scroll" role="region" aria-labelledby="opencode-runtime-title" tabindex="0">
+          <img src="opencode-foundry-architecture.zh-CN.svg" width="1120" height="660" loading="lazy" decoding="async"
+               alt="OpenCode Pilot 处理普通会话并读写持久工作区。Python 适配层读取公开网页或工作区文件，再交给无工具的 OpenCode Reader。两种模式都通过 Entra ID 调用 Azure OpenAI。">
+        </div>
+        <figcaption>
+          <code>opencode-pilot</code> v3 是自定义 Hosted Agent，不是 Microsoft Copilot Harness。<code>/web</code> 由 Python 匿名抓取网页并附上来源，<code>/review</code> 读取当前工作区的文件；两者都不把普通会话历史传给 Reader。
+          <a href="opencode-foundry-architecture.zh-CN.svg">查看 SVG 原图</a>
+        </figcaption>
+      </figure>
     </section>
 
     <!-- Section 5: Knowledge & Tools Ecosystem -->
