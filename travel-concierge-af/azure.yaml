@@ -16,9 +16,24 @@ services:
                 version: "2025-08-07"
               name: gpt-5-mini
               sku:
+                capacity: 30
+                name: GlobalStandard
+            - model:
+                format: OpenAI
+                name: text-embedding-3-large
+                version: "1"
+              name: text-embedding-3-large
+              sku:
+                capacity: 50
+                name: GlobalStandard
+            - model:
+                format: OpenAI
+                name: gpt-6.3-astra
+                version: "2026-12-11"
+              name: gpt-6.3-astra
+              sku:
                 capacity: 10
                 name: GlobalStandard
-        endpoint: https://travel-policy-demo-0737-resource.services.ai.azure.com/api/projects/travel-policy-demo-0737
         host: azure.ai.project
     travel-concierge-af:
         codeConfiguration:

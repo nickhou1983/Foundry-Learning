@@ -43,14 +43,6 @@ from azure.search.documents.knowledgebases.models import (
 
 load_dotenv(override=True)
 
-SEARCH_ENDPOINT = os.environ.get(
-    "AZURE_SEARCH_ENDPOINT",
-    "https://travel-policy-demo-0737-srch-kvd2.search.windows.net",
-)
-AOAI_ENDPOINT = os.environ.get(
-    "AZURE_OPENAI_ENDPOINT",
-    "https://travel-policy-demo-0737-resource.openai.azure.com",
-)
 EMBEDDING_MODEL = os.environ.get("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-large")
 EMBEDDING_DIMENSIONS = 3072
 CHAT_MODEL = os.environ.get("AZURE_AI_MODEL_DEPLOYMENT_NAME", "gpt-5-mini")
@@ -127,10 +119,15 @@ POLICY_DOCUMENTS = [
 
 
 def provision_foundry_iq() -> None:
-    credential = DefaultAzureCredential()
-    index_client = SearchIndexClient(endpoint=SEARCH_ENDPOINT, credential=credential)
+    search_endpoint = os.environ.get("AZURE_SEARCH_ENDPOINT")
+    openai_endpoint = os.environ.get("AZURE_OPENAI_ENDPOINT")
+    if not search_endpoint or not openai_endpoint:
+        raise RuntimeError("Set AZURE_SEARCH_ENDPOINT and AZURE_OPENAI_ENDPOINT before provisioning Foundry IQ.")
 
-    print(f"1. Creating/updating Search Index '{INDEX_NAME}' on {SEARCH_ENDPOINT} ...")
+    credential = DefaultAzureCredential()
+    index_client = SearchIndexClient(endpoint=search_endpoint, credential=credential)
+
+    print(f"1. Creating/updating Search Index '{INDEX_NAME}' on {search_endpoint} ...")
     fields = [
         SearchField(name="id", type=SearchFieldDataType.String, key=True, filterable=True, sortable=True),
         SearchField(name="doc_title", type=SearchFieldDataType.String, searchable=True, filterable=True, retrievable=True),
@@ -154,7 +151,7 @@ def provision_foundry_iq() -> None:
             AzureOpenAIVectorizer(
                 vectorizer_name="aoai_vectorizer",
                 parameters=AzureOpenAIVectorizerParameters(
-                    resource_url=AOAI_ENDPOINT,
+                    resource_url=openai_endpoint,
                     deployment_name=EMBEDDING_MODEL,
                     model_name=EMBEDDING_MODEL,
                 ),
@@ -199,7 +196,7 @@ def provision_foundry_iq() -> None:
     print(f"2. Generating embeddings via '{EMBEDDING_MODEL}' and uploading {len(POLICY_DOCUMENTS)} policy clauses ...")
     token_provider = get_bearer_token_provider(credential, "https://cognitiveservices.azure.com/.default")
     aoai_client = AzureOpenAI(
-        azure_endpoint=AOAI_ENDPOINT,
+        azure_endpoint=openai_endpoint,
         api_version="2024-10-21",
         azure_ad_token_provider=token_provider,
     )
@@ -210,7 +207,7 @@ def provision_foundry_iq() -> None:
         payload["chunk_vector"] = emb.data[0].embedding
         docs_to_upload.append(payload)
 
-    search_client = SearchClient(endpoint=SEARCH_ENDPOINT, index_name=INDEX_NAME, credential=credential)
+    search_client = SearchClient(endpoint=search_endpoint, index_name=INDEX_NAME, credential=credential)
     upload_results = search_client.upload_documents(documents=docs_to_upload)
     succeeded = sum(1 for r in upload_results if r.succeeded)
     print(f"   [OK] Uploaded {succeeded}/{len(docs_to_upload)} documents to '{INDEX_NAME}'.")
@@ -235,7 +232,7 @@ def provision_foundry_iq() -> None:
 
     print(f"4. Creating/updating Foundry IQ KnowledgeBase '{KNOWLEDGE_BASE_NAME}' ...")
     aoai_kb_params = AzureOpenAIVectorizerParameters(
-        resource_url=AOAI_ENDPOINT,
+        resource_url=openai_endpoint,
         deployment_name=CHAT_MODEL,
         model_name=CHAT_MODEL,
     )

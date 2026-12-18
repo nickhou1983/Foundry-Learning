@@ -22,7 +22,7 @@
    - 按 `scope="employee_zhangwei"` 隔离存储与召回员工长期差旅档案（工号 `EMP-2026-089`、部门 `Cloud Engineering`、直属经理李娜、部门总监王强、分管副总裁陈明、已获批深圳驻场特批单 `#EXC-2026-089` 餐饮上限 180 RMB/天、靠近地铁无烟房偏好）。
    - 提供 [`setup_foundry_memory.py`](src/agent-framework-agent-with-local-tools-responses/setup_foundry_memory.py) 一键创建并预置 Foundry Memory Store 员工记忆档案。
 6. **OpenTelemetry + Application Insights 全链路可观测性 (`configure_foundry_observability` + `ContosoSpanRecorder` + Custom Spans)**：
-   - 基于 `agent_framework.observability.configure_otel_providers` 与 `AzureMonitorTraceExporter`，自动通过 `AIProjectClient.telemetry.get_application_insights_connection_string()` 无密钥动态发现并绑定 Foundry 项目关联的 Application Insights 实例（`travel-policy-demo-0737-appi`，位于 `southeastasia`）。
+   - 基于 `agent_framework.observability.configure_otel_providers` 与 `AzureMonitorTraceExporter`，自动通过 `AIProjectClient.telemetry.get_application_insights_connection_string()` 无密钥动态发现并绑定 Foundry 项目关联的 Application Insights 实例。
    - 同时捕获标准 `gen_ai.*` OpenTelemetry Spans（`invoke_agent`、`chat`、`execute_tool`、`invoke_workflow`）与自定义业务 Spans（`foundry_iq.agentic_retrieve`、`foundry_memory.recall`、`middleware.tool_audit`、`middleware.compliance_guardrail`）。
 7. **多模态发票/水单视觉识别审计 (`build_multimodal_receipt_message` + `Content.from_data`) & Foundry 原生托管工具 (`CodeInterpreterTool`)**：
    - 支持直接传入增值税发票/差旅水单图片（`sample_receipts/shenzhen_trip_receipt.png`），由 `triage_agent` 自动分诊至 `audit_specialist`（`HarnessAgent`），利用 `gpt-5-mini` Vision 提取票面要素并联动 Foundry IQ + Foundry Memory 完成端到端合规审计。
@@ -56,7 +56,7 @@ flowchart TB
         MS["Memory Store: contoso-travel-memory-store<br/>(scope='employee_zhangwei' · user_profile + chat_summary)"]
     end
 
-    subgraph OTEL["OpenTelemetry + Azure Monitor Application Insights (travel-policy-demo-0737-appi)"]
+    subgraph OTEL["OpenTelemetry + Azure Monitor Application Insights"]
         TR["AzureMonitorTraceExporter + ContosoSpanRecorder<br/>(invoke_agent · chat · execute_tool · foundry_iq.agentic_retrieve · foundry_memory.recall)"]
     end
 
@@ -108,7 +108,7 @@ flowchart TB
 
 ```bash
 cd src/agent-framework-agent-with-local-tools-responses
-cp .env.example .env  # 填入 FOUNDRY_PROJECT_ENDPOINT 与 AZURE_AI_MODEL_DEPLOYMENT_NAME
+cp .env.example .env  # 替换 Foundry 项目、OpenAI 与 Azure AI Search 端点的占位值
 uv sync --frozen
 .venv/bin/python showcase_cli.py
 ```
@@ -124,6 +124,8 @@ azd ai agent invoke --local "我去上海出差 3 天，无特批情况下每日
 ```
 
 ### 3. 一键部署至 Microsoft Foundry 云端并远端调用
+
+`azure.yaml` 声明模型部署，不绑定特定租户。请在目标 `azd` 环境中配置订阅、项目和 Search 端点；本地 `.env` 不随源码提交。首次创建差旅环境时，先预配基础设施，再初始化该环境的知识库与记忆库。
 
 ```bash
 azd deploy --no-prompt

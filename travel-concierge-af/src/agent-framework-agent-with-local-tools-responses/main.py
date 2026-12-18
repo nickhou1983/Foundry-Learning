@@ -73,10 +73,6 @@ logger = logging.getLogger("travel_concierge_af")
 
 POLICY_FILE = Path(__file__).with_name("travel-policy.txt")
 SAMPLE_RECEIPT_IMAGE_PATH = Path(__file__).parent / "sample_receipts" / "shenzhen_trip_receipt.png"
-DEFAULT_SEARCH_ENDPOINT = os.environ.get(
-    "AZURE_SEARCH_ENDPOINT",
-    "https://travel-policy-demo-0737-srch-kvd2.search.windows.net",
-)
 DEFAULT_KNOWLEDGE_BASE_NAME = os.environ.get(
     "AZURE_SEARCH_KNOWLEDGE_BASE_NAME",
     "contoso-travel-policy-kb",
@@ -88,7 +84,6 @@ DEFAULT_SEARCH_INDEX_NAME = os.environ.get(
 DEFAULT_PROJECT_ENDPOINT = (
     os.environ.get("FOUNDRY_PROJECT_ENDPOINT")
     or os.environ.get("AZURE_AI_PROJECT_ENDPOINT")
-    or "https://travel-policy-demo-0737-resource.services.ai.azure.com/api/projects/travel-policy-demo-0737"
 )
 DEFAULT_MEMORY_STORE_NAME = os.environ.get(
     "FOUNDRY_MEMORY_STORE_NAME",
@@ -181,7 +176,9 @@ def configure_foundry_observability(
     conn_str = os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING", "").strip()
     conn_source = "env:APPLICATIONINSIGHTS_CONNECTION_STRING" if conn_str else "none"
 
-    if not conn_str and os.environ.get("FOUNDRY_OTEL_ENABLED", "true").strip().lower() not in {"0", "false", "no"}:
+    if not conn_str and DEFAULT_PROJECT_ENDPOINT and os.environ.get(
+        "FOUNDRY_OTEL_ENABLED", "true"
+    ).strip().lower() not in {"0", "false", "no"}:
         try:
             from azure.ai.projects import AIProjectClient
 
@@ -442,7 +439,9 @@ class FoundryIQPolicyContextProvider(AzureAISearchContextProvider):
         credential: Any | None = None,
         fallback_policy_path: Path = POLICY_FILE,
     ) -> None:
-        resolved_endpoint = endpoint or os.environ.get("AZURE_SEARCH_ENDPOINT", DEFAULT_SEARCH_ENDPOINT)
+        resolved_endpoint = endpoint or os.environ.get("AZURE_SEARCH_ENDPOINT")
+        if not resolved_endpoint:
+            raise RuntimeError("Missing AZURE_SEARCH_ENDPOINT environment variable.")
         resolved_kb = knowledge_base_name or os.environ.get(
             "AZURE_SEARCH_KNOWLEDGE_BASE_NAME",
             DEFAULT_KNOWLEDGE_BASE_NAME,
@@ -645,6 +644,10 @@ class ContosoFoundryMemoryProvider(FoundryMemoryProvider):
             or os.environ.get("AZURE_AI_PROJECT_ENDPOINT")
             or DEFAULT_PROJECT_ENDPOINT
         )
+        if not resolved_endpoint:
+            raise RuntimeError(
+                "Missing FOUNDRY_PROJECT_ENDPOINT or AZURE_AI_PROJECT_ENDPOINT environment variable."
+            )
         resolved_store = memory_store_name or os.environ.get(
             "FOUNDRY_MEMORY_STORE_NAME",
             DEFAULT_MEMORY_STORE_NAME,

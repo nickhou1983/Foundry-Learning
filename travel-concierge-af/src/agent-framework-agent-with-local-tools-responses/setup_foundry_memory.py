@@ -1,7 +1,7 @@
 """Provision and seed the Foundry Memory Store (`contoso-travel-memory-store`) for Contoso Travel Concierge.
 
 Creates or updates:
-1. Foundry Memory Store (`contoso-travel-memory-store`) on Microsoft Foundry Project (`travel-policy-demo-0737`)
+1. Foundry Memory Store (`contoso-travel-memory-store`) on the configured Microsoft Foundry project
    powered by `gpt-5-mini` (memory extraction/consolidation) + `text-embedding-3-large` (semantic vector search),
    with `user_profile_enabled=True`, `chat_summary_enabled=True`, and `procedural_memory_enabled=True`.
 2. Seeds employee long-term travel profile memories under `scope="employee_zhangwei"` (Employee ID `EMP-2026-089`,
@@ -27,7 +27,6 @@ load_dotenv(override=True)
 PROJECT_ENDPOINT = (
     os.environ.get("FOUNDRY_PROJECT_ENDPOINT")
     or os.environ.get("AZURE_AI_PROJECT_ENDPOINT")
-    or "https://travel-policy-demo-0737-resource.services.ai.azure.com/api/projects/travel-policy-demo-0737"
 )
 MEMORY_STORE_NAME = os.environ.get("FOUNDRY_MEMORY_STORE_NAME", "contoso-travel-memory-store")
 RAW_SCOPE = os.environ.get("FOUNDRY_MEMORY_SCOPE", "employee_zhangwei")
@@ -59,6 +58,9 @@ SEED_CONVERSATION = [
 
 
 async def provision_and_seed_memory_store() -> None:
+    if not PROJECT_ENDPOINT:
+        raise RuntimeError("Set FOUNDRY_PROJECT_ENDPOINT or AZURE_AI_PROJECT_ENDPOINT before provisioning Foundry Memory.")
+
     print(f"[1/3] Connecting to Foundry Project: {PROJECT_ENDPOINT}")
     async with DefaultAzureCredential() as credential:
         async with AIProjectClient(
